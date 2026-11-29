@@ -1,5 +1,16 @@
 # AGENT_GATE — the quality gate for agent PRs
 
+> **STATUS: POSTPONED (owner, 29.11.2026, option A).** Priority is the
+> TırLink platform's stability at minimum cost. The workflow was disabled
+> in Actions and `.github/workflows/agent-gate.yml` removed from `main`
+> (its `checks: write` + manual run on any branch was a HIGH audit
+> finding). Tests and audits are **manual**: Codex posts TEST_REPORT,
+> Copilot posts AUDIT_REPORT on the PR (formats in this folder), the owner
+> merges. The hardened gate (no manual dispatch, verified paging, freshness,
+> fuzz tests; last commit `450101b`, Codex FAIL open) is kept in **draft
+> PR #274**, branch `claude/agent-gate-hotfix`. The text below describes the
+> gate as it was designed; it is not running.
+
 > Owner: **Claude** drafts, the **owner** approves. Stage **4A** (owner,
 > 29.11.2026): **report only**. The gate writes a neutral check and never
 > blocks a merge. It is **not** a required check in `main-protection`;

@@ -9,18 +9,22 @@ Last update: 29.11.2026 · by: claude
 
 | Item | State |
 |---|---|
-| `main` head | `6fd85be` (PR #272) |
+| `main` head | `ee42f64` (PR #273) |
 | Live site https://tirlink.app | deployed, Deploy green |
 | AutoFix CI on `main` | green |
 | `main` protection | ruleset `main-protection` active (stage 2): PR only, CI `check` required, up to date, conversations resolved, no force push / delete, no bypass, 0 approvals |
 | Labels | 33 agent labels (stage 2); `owner-approved` reserved, not created |
-| Agent gate | **report only** (stage 4A, this PR) — not required |
+| Agent gate | **off** (owner, 29.11.2026, option A): disabled in Actions, workflow file removed by this PR; hardened work kept in **draft PR #274** |
+| Tests / audits | manual: Codex TEST_REPORT, Copilot AUDIT_REPORT comments on the PR; the owner merges |
 
 ## In progress
 
 | Task | Agent | Folder | Branch | Step |
 |---|---|---|---|---|
-| Stage 4A — report-only agent gate | claude | `D:\TirLink-claude` | `claude/agents-gate-4a` | PR open, waiting for CI and owner |
+| Remove the agent gate workflow | claude | `D:\TirLink-claude` | `claude/remove-agent-gate-workflow` | PR open, waiting for CI and owner |
+
+Priority (owner, 29.11.2026): the TırLink platform's stability; agent
+tooling only where it is cheap and safe.
 
 ## Folders on the ASUS ROG (git worktrees of `D:\TirLink`, stage 3)
 
