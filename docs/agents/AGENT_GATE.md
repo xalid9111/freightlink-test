@@ -16,7 +16,7 @@ For every open PR, on its **current head SHA**, one check run
 
 | Proof | Counts as PASS only when |
 |---|---|
-| CI | AutoFix CI job `check`, created by **GitHub Actions**, succeeded on the head SHA |
+| CI | a run of the **AutoFix CI workflow itself** — numeric workflow id resolved on the default branch (today `382971589`) **and** path `.github/workflows/autofix-ci.yml` — on the head SHA, in this repository (not a fork), whose own job `check` (same check suite) succeeded; newest run per event counts (a re-run reports its latest attempt); the PR must not change `autofix-ci.yml` itself |
 | Codex test | a check run `tirlink/test` created by the **`tirlink-codex` GitHub App** (stage 4B) succeeded on the head SHA |
 | Audit | a trusted audit verdict on the head SHA — **not available yet** (see below); a Copilot review alone is never PASS |
 | Owner approval | after stage 4B: a GitHub review **APPROVED** by `xalid9111` on the head SHA, for a PR opened by an agent identity |
@@ -56,11 +56,59 @@ comments are written through the shared account. Planned trusted verdict
 unresolved review thread (the ruleset already requires conversation
 resolution) — or a check `tirlink/audit` from a separate audit App.
 
+## CI identity (Copilot audit of PR #273, MEDIUM — fixed)
+
+**Root cause.** The first version accepted any check run named `check` from
+the GitHub Actions app. Every workflow in this repository runs as that same
+app, so a job called `check` in any other workflow (also one added by a PR)
+looked identical to AutoFix CI.
+
+**Now.** The gate reads the workflow runs, not just the check name: workflow
+id + file path (resolved on the default branch) → run on the head SHA → run
+of this repository (fork = UNVERIFIED) → the run's own job `check` in the same
+check suite → conclusion. Anything else is never PASS:
+
+| Situation | Result |
+|---|---|
+| green AutoFix CI run(s) with their own green `check` job | PASS |
+| only a `check` job from another workflow / file / id | UNVERIFIED |
+| run of an older commit only | PENDING (the head SHA has no CI yet) |
+| AutoFix CI workflow id not resolvable on `main` | UNVERIFIED |
+| run from a fork / head in another repository | UNVERIFIED |
+| the PR edits `.github/workflows/autofix-ci.yml` | UNVERIFIED (a CI judging its own new definition is not proof) |
+| PR file list incomplete | UNVERIFIED |
+| any event's newest run red / cancelled | FAIL |
+| newer run or re-run attempt green after a red one | PASS |
+| skipped / neutral | UNVERIFIED |
+
+Tested in `test/agent_gate_test.dart` (group "CI: only the AutoFix CI
+workflow …").
+
+**The same question for `main-protection` (analysis only, nothing changed).**
+The ruleset requires the status check `check` with source "GitHub Actions"
+(integration id 15368, read from the API). GitHub's documentation describes
+required checks as matched by **name** and, optionally, the **source app**;
+GitHub Actions is one app for all workflows. So, by the documented
+behaviour, a job named `check` in another workflow of a PR branch could
+satisfy the rule, and a PR could also edit `autofix-ci.yml` itself.
+**Not tested here** (it would need a test branch with a fake workflow — not
+done without the owner's approval). What limits it today: all PRs come from
+agents and the owner (no outside contributors with write access; fork PRs
+cannot write to this repository), the owner reviews each diff before
+merging, and `test/workflows_test.dart` fails CI when a new workflow file
+appears — although a PR can change that test too. Options for later (owner
+decides): CODEOWNERS + "require review from Code Owners" for
+`.github/workflows/**` once agents have their own identities (4B); the
+agent gate's CI line as a required check (4F), because it checks the
+workflow identity; a unique job name for AutoFix CI is **not** a fix on its
+own (any workflow can copy a name).
+
 ## Security analysis
 
 **Least privilege (item 10).** Top-level `permissions: {}`; the job has
-`contents: read`, `pull-requests: read`, `issues: read`, `checks: write` (its
-own report only). No secrets, no write to code, labels, PRs or Pages.
+`actions: read` (AutoFix CI workflow id and runs), `contents: read`,
+`pull-requests: read`, `issues: read`, `checks: write` (its own report
+only). No secrets, no write to code, labels, PRs or Pages.
 Actions pinned to commit SHAs.
 
 **Untrusted PR code (item 10).** The workflow never checks out, builds or

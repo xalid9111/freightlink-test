@@ -5,16 +5,65 @@ import '../scripts/agent_gate/gate_logic.dart';
 
 const head = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 const old = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+const repo = 'xalid9111/freightlink-test';
+const wf = 382971589; // AutoFix CI's workflow id
+const ciPath = '.github/workflows/autofix-ci.yml';
 
 Map<String, dynamic> pr({String author = 'xalid9111', List<String> labels = const []}) => {
       'number': 300,
       'head': {'sha': head},
+      'base': {'repo': {'full_name': repo}},
       'user': {'login': author},
       'labels': [for (final l in labels) {'name': l}],
     };
 
-Map<String, dynamic> run(String name, String app, {String status = 'completed', String? conclusion = 'success'}) =>
-    {'name': name, 'app': {'slug': app}, 'status': status, 'conclusion': conclusion};
+Map<String, dynamic> run(String name, String app, {String status = 'completed', String? conclusion = 'success', int? suite}) => {
+      'name': name,
+      'app': {'slug': app},
+      'status': status,
+      'conclusion': conclusion,
+      if (suite != null) 'check_suite': {'id': suite},
+    };
+
+/// A GitHub Actions workflow run (actions/runs API shape).
+Map<String, dynamic> wfRun({
+  int workflowId = wf,
+  String path = ciPath,
+  String sha = head,
+  String event = 'pull_request',
+  int number = 10,
+  int attempt = 1,
+  String status = 'completed',
+  String? conclusion = 'success',
+  int suite = 900,
+  String repository = repo,
+  String headRepository = repo,
+}) =>
+    {
+      'workflow_id': workflowId,
+      'path': path,
+      'head_sha': sha,
+      'event': event,
+      'run_number': number,
+      'run_attempt': attempt,
+      'status': status,
+      'conclusion': conclusion,
+      'check_suite_id': suite,
+      'repository': {'full_name': repository},
+      'head_repository': {'full_name': headRepository},
+    };
+
+/// The job "check" of AutoFix CI in check suite [suite].
+Map<String, dynamic> job(int suite, {String? conclusion = 'success', String status = 'completed'}) =>
+    run('check', 'github-actions', suite: suite, conclusion: conclusion, status: status);
+
+GateItem ci({
+  List<Map<String, dynamic>> runs = const [],
+  List<Map<String, dynamic>> jobs = const [],
+  int? workflowId = wf,
+  List<String>? files = const ['lib/x.dart'],
+}) =>
+    evaluateCi(head: head, repo: repo, ciWorkflowId: workflowId, ciRuns: runs, headCheckRuns: jobs, prFiles: files);
 
 Map<String, dynamic> review(String login, String state, String sha) =>
     {'user': {'login': login}, 'state': state, 'commit_id': sha};
@@ -30,9 +79,20 @@ GateReport eval({
   List<Map<String, dynamic>> olderTest = const [],
   List<Map<String, dynamic>> reviews = const [],
   List<Map<String, dynamic>> comments = const [],
+  List<Map<String, dynamic>> ciRuns = const [],
   GateConfig config = const GateConfig(),
 }) =>
-    evaluate(pr: p ?? pr(), headCheckRuns: runs, olderTestRuns: olderTest, reviews: reviews, comments: comments, config: config);
+    evaluate(
+      pr: p ?? pr(),
+      headCheckRuns: runs,
+      olderTestRuns: olderTest,
+      reviews: reviews,
+      comments: comments,
+      ciWorkflowId: wf,
+      ciRuns: ciRuns,
+      prFiles: const ['lib/x.dart'],
+      config: config,
+    );
 
 void main() {
   test('nothing yet = PENDING everywhere, owner UNVERIFIED (shared account), never ready', () {
@@ -45,12 +105,63 @@ void main() {
     expect(r.markdown.contains('`$head`'), isTrue);
   });
 
-  test('CI: only the AutoFix CI "check" from GitHub Actions on the head SHA', () {
-    expect(eval(runs: [run('check', 'github-actions')]).item('ci').verdict, Verdict.pass);
-    expect(eval(runs: [run('check', 'github-actions'), run('check', 'github-actions', conclusion: 'failure')]).item('ci').verdict,
-        Verdict.fail);
-    expect(eval(runs: [run('check', 'github-actions', status: 'in_progress', conclusion: null)]).item('ci').verdict, Verdict.pending);
-    expect(eval(runs: [run('check', 'some-other-app')]).item('ci').verdict, Verdict.pending, reason: 'same name, other app');
+  group('CI: only the AutoFix CI workflow, bound run → job → SHA → repo (audit PR #273)', () {
+    test('green AutoFix CI runs with their own "check" jobs = PASS', () {
+      final r = ci(
+        runs: [wfRun(event: 'push', suite: 1), wfRun(event: 'pull_request', suite: 2)],
+        jobs: [job(1), job(2)],
+      );
+      expect(r.verdict, Verdict.pass);
+      expect(eval(ciRuns: [wfRun(suite: 3)], runs: [job(3)]).item('ci').verdict, Verdict.pass);
+    });
+
+    test('a job named "check" from ANOTHER workflow is never PASS', () {
+      // Only the look-alike job exists — no AutoFix CI run.
+      expect(ci(jobs: [job(7)]).verdict, Verdict.unverified);
+      // Another workflow file, or another workflow id, with a green run.
+      expect(ci(runs: [wfRun(path: '.github/workflows/fake.yml', suite: 7)], jobs: [job(7)]).verdict, Verdict.unverified);
+      expect(ci(runs: [wfRun(workflowId: 111, suite: 7)], jobs: [job(7)]).verdict, Verdict.unverified);
+      // Same name, other app: ignored (nothing from AutoFix CI yet).
+      expect(ci(jobs: [run('check', 'some-other-app')]).verdict, Verdict.pending);
+    });
+
+    test('the green run must own a green "check" job in the same check suite', () {
+      expect(ci(runs: [wfRun(suite: 1)], jobs: [job(2)]).verdict, Verdict.unverified, reason: 'job from another suite');
+      expect(ci(runs: [wfRun(suite: 1)]).verdict, Verdict.unverified, reason: 'no job at all');
+    });
+
+    test('older commit, unknown workflow id, fork and a PR that edits the CI file are not PASS', () {
+      // A run of an older commit: its job is not among the head SHA's checks.
+      expect(ci(runs: [wfRun(sha: old, suite: 1)]).verdict, Verdict.pending, reason: 'run of an older commit');
+      expect(ci(runs: [wfRun(suite: 1)], jobs: [job(1)], workflowId: null).verdict, Verdict.unverified);
+      expect(ci(runs: [wfRun(suite: 1, headRepository: 'someone/fork')], jobs: [job(1)]).verdict, Verdict.unverified);
+      expect(ci(runs: [wfRun(suite: 1, repository: 'someone/other')]).verdict, Verdict.pending,
+          reason: 'a run of another repository is ignored');
+      expect(ci(runs: [wfRun(suite: 1, repository: 'someone/other')], jobs: [job(1)]).verdict, Verdict.unverified,
+          reason: '…and its job "check" on this SHA is only a look-alike');
+      expect(ci(runs: [wfRun(suite: 1)], jobs: [job(1)], files: const [ciPath]).verdict, Verdict.unverified);
+      expect(ci(runs: [wfRun(suite: 1)], jobs: [job(1)], files: null).verdict, Verdict.unverified, reason: 'file list incomplete');
+    });
+
+    test('failures, running and re-runs', () {
+      // One event red = FAIL even if the other is green.
+      expect(ci(runs: [wfRun(event: 'push', suite: 1), wfRun(event: 'pull_request', conclusion: 'failure', suite: 2)], jobs: [job(1)])
+          .verdict, Verdict.fail);
+      expect(ci(runs: [wfRun(status: 'in_progress', conclusion: null, suite: 1)], jobs: [job(1, status: 'in_progress', conclusion: null)])
+          .verdict, Verdict.pending);
+      // A newer run of the same event replaces an older red one.
+      expect(ci(runs: [wfRun(number: 10, conclusion: 'failure', suite: 1), wfRun(number: 11, suite: 2)], jobs: [job(2)]).verdict,
+          Verdict.pass);
+      // A re-run (same run number, higher attempt) replaces its red attempt.
+      expect(ci(runs: [wfRun(attempt: 1, conclusion: 'failure', suite: 1), wfRun(attempt: 2, suite: 2)], jobs: [job(2)]).verdict,
+          Verdict.pass);
+      // …but a newer red run beats an older green one.
+      expect(ci(runs: [wfRun(number: 10, suite: 1), wfRun(number: 11, conclusion: 'failure', suite: 2)], jobs: [job(1)]).verdict,
+          Verdict.fail);
+      // Cancelled / skipped are not green.
+      expect(ci(runs: [wfRun(conclusion: 'cancelled', suite: 1)], jobs: [job(1)]).verdict, Verdict.fail);
+      expect(ci(runs: [wfRun(conclusion: 'skipped', suite: 1)], jobs: [job(1)]).verdict, Verdict.unverified);
+    });
   });
 
   test('Codex test: PASS only from the tirlink-codex app on the head SHA', () {

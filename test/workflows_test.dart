@@ -53,7 +53,8 @@ void main() {
     expect(f.contains('persist-credentials: false'), isTrue);
     // Least privilege: nothing at the top, the job reads + writes only checks.
     expect(f.contains('permissions: {}'), isTrue);
-    expect(RegExp(r'^\s+(contents|pull-requests|issues): write', multiLine: true).hasMatch(f), isFalse);
+    expect(RegExp(r'^\s+(contents|pull-requests|issues|actions): write', multiLine: true).hasMatch(f), isFalse);
+    expect(f.contains('actions: read'), isTrue, reason: 'AutoFix CI runs are read to verify the CI identity');
     expect(f.contains('checks: write'), isTrue);
     expect(RegExp(r'secrets\.').hasMatch(f), isFalse, reason: 'only the built-in token');
     // Actions pinned to a commit SHA.

@@ -6,6 +6,10 @@
 // test/agent_gate_test.dart checks the rules.
 //
 // Rules (docs/agents/AGENT_GATE.md):
+// * CI counts only from the ONE AutoFix CI workflow (numeric workflow id +
+//   file path), on the head SHA, in this repository, bound to its job
+//   "check" through the check suite; a "check" from another workflow, a
+//   fork, or a PR that edits the CI file itself is never PASS.
 // * Only evidence on the head SHA counts; evidence on an older commit of
 //   the PR is STALE (a new commit voids earlier test / audit / approval).
 // * Only identities GitHub itself records count as proof (the app that
@@ -51,6 +55,11 @@ class GateConfig {
   final String ciCheckName;
   final String ciAppSlug;
 
+  /// The ONE workflow file whose runs count as CI. Its numeric workflow id
+  /// is resolved from the default branch at run time (agent_gate.dart);
+  /// a job named "check" from any other workflow never counts.
+  final String ciWorkflowPath;
+
   /// Logins of GitHub's Copilot code reviewer.
   final Set<String> copilotLogins;
 
@@ -67,6 +76,7 @@ class GateConfig {
     this.testCheckName = 'tirlink/test',
     this.ciCheckName = 'check',
     this.ciAppSlug = 'github-actions',
+    this.ciWorkflowPath = '.github/workflows/autofix-ci.yml',
     this.copilotLogins = const {'copilot-pull-request-reviewer[bot]', 'Copilot'},
     this.identitiesSeparated = false,
     this.maxFixRounds = 3,
@@ -154,35 +164,122 @@ String? _login(Map<String, dynamic> obj) => (obj['user'] as Map?)?['login'] as S
   return (sha: sha, result: result);
 }
 
+String? _fullName(Object? repo) => (repo as Map?)?['full_name'] as String?;
+
+int _num(Object? v) => v is int ? v : 0;
+
+/// CI proof (Copilot audit of PR #273, MEDIUM: a job called "check" from ANY
+/// workflow used to count). Now only runs of the ONE AutoFix CI workflow
+/// count — identified by its numeric workflow id resolved on the default
+/// branch AND its file path — that ran on the head SHA of this repository,
+/// each bound to its job "check" through the same check suite. For every
+/// event (push / pull_request / workflow_dispatch) the newest run counts; a
+/// re-run keeps its run id and reports its latest attempt.
+GateItem evaluateCi({
+  required String head,
+  required String repo,
+  required int? ciWorkflowId,
+  required List<Map<String, dynamic>> ciRuns,
+  required List<Map<String, dynamic>> headCheckRuns,
+  required List<String>? prFiles,
+  GateConfig config = const GateConfig(),
+}) {
+  const title = 'CI (AutoFix CI `check`)';
+  GateItem item(Verdict v, String d) => GateItem('ci', title, v, d);
+  if (ciWorkflowId == null) {
+    return item(Verdict.unverified, 'the AutoFix CI workflow (`${config.ciWorkflowPath}`) could not be identified on the default branch');
+  }
+  if (prFiles == null) {
+    return item(Verdict.unverified, 'the PR\'s file list could not be read completely — a change to the CI definition cannot be ruled out');
+  }
+  if (prFiles.contains(config.ciWorkflowPath)) {
+    return item(Verdict.unverified,
+        'this PR changes `${config.ciWorkflowPath}` itself — a CI that judges its own new definition is not proof (owner review needed)');
+  }
+  String path(Map<String, dynamic> r) => (r['path'] as String? ?? '').split('@').first;
+  final runs = [
+    for (final r in ciRuns)
+      if (r['workflow_id'] == ciWorkflowId &&
+          path(r) == config.ciWorkflowPath &&
+          (r['head_sha'] as String?)?.toLowerCase() == head &&
+          _fullName(r['repository']) == repo)
+        r,
+  ];
+  if (runs.any((r) => _fullName(r['head_repository']) != repo)) {
+    return item(Verdict.unverified, 'an AutoFix CI run on this SHA comes from another repository (fork)');
+  }
+  if (runs.isEmpty) {
+    final lookalike = headCheckRuns.any((c) => c['name'] == config.ciCheckName && _appSlug(c) == config.ciAppSlug);
+    return lookalike
+        ? item(Verdict.unverified, 'a `${config.ciCheckName}` check exists on this SHA, but not from `${config.ciWorkflowPath}` (id $ciWorkflowId)')
+        : item(Verdict.pending, 'no AutoFix CI run on this SHA yet');
+  }
+  // Newest run per event (run_number, then run_attempt).
+  final latest = <String, Map<String, dynamic>>{};
+  for (final r in runs) {
+    final key = r['event'] as String? ?? '?';
+    final cur = latest[key];
+    if (cur == null ||
+        _num(r['run_number']) > _num(cur['run_number']) ||
+        (_num(r['run_number']) == _num(cur['run_number']) && _num(r['run_attempt']) > _num(cur['run_attempt']))) {
+      latest[key] = r;
+    }
+  }
+  String label(Map<String, dynamic> r) => 'run #${r['run_number']} (${r['event']}, attempt ${r['run_attempt'] ?? 1})';
+  final fails = <String>[], pending = <String>[], unverified = <String>[], passes = <String>[];
+  for (final r in latest.values) {
+    if (r['status'] != 'completed') {
+      pending.add(label(r));
+    } else if (_failConclusions.contains(r['conclusion'])) {
+      fails.add(label(r));
+    } else if (r['conclusion'] == 'success') {
+      final job = headCheckRuns.any((c) =>
+          c['name'] == config.ciCheckName &&
+          _appSlug(c) == config.ciAppSlug &&
+          (c['check_suite'] as Map?)?['id'] == r['check_suite_id'] &&
+          c['status'] == 'completed' &&
+          c['conclusion'] == 'success');
+      (job ? passes : unverified).add(label(r));
+    } else {
+      unverified.add('${label(r)}: ${r['conclusion']}');
+    }
+  }
+  if (fails.isNotEmpty) return item(Verdict.fail, 'failed: ${fails.join(', ')}');
+  if (unverified.isNotEmpty) {
+    return item(Verdict.unverified, 'no successful job `${config.ciCheckName}` bound to ${unverified.join(', ')}');
+  }
+  if (pending.isNotEmpty) return item(Verdict.pending, 'running: ${pending.join(', ')}');
+  return item(Verdict.pass, 'green on this SHA — ${passes.join(', ')} of `${config.ciWorkflowPath}`');
+}
+
 GateReport evaluate({
   required Map<String, dynamic> pr,
   required List<Map<String, dynamic>> headCheckRuns,
   required List<Map<String, dynamic>> olderTestRuns,
   required List<Map<String, dynamic>> reviews,
   required List<Map<String, dynamic>> comments,
+  required int? ciWorkflowId,
+  required List<Map<String, dynamic>> ciRuns,
+  required List<String>? prFiles,
   GateConfig config = const GateConfig(),
 }) {
   final number = pr['number'] as int;
   final head = ((pr['head'] as Map)['sha'] as String).toLowerCase();
+  final repo = _fullName((pr['base'] as Map?)?['repo']) ?? '';
   final author = _login(pr);
   final labels = [for (final l in (pr['labels'] as List? ?? const [])) (l as Map)['name'] as String];
   final notes = <String>[];
 
-  // ---- 1. CI (AutoFix CI "check", GitHub Actions) ----
-  final ci = [
-    for (final r in headCheckRuns)
-      if (r['name'] == config.ciCheckName && _appSlug(r) == config.ciAppSlug) r,
-  ];
-  GateItem ciItem;
-  if (ci.any((r) => r['status'] == 'completed' && _failConclusions.contains(r['conclusion']))) {
-    ciItem = const GateItem('ci', 'CI (AutoFix CI `check`)', Verdict.fail, 'a run on this SHA failed');
-  } else if (ci.any((r) => r['status'] != 'completed')) {
-    ciItem = const GateItem('ci', 'CI (AutoFix CI `check`)', Verdict.pending, 'running');
-  } else if (ci.any((r) => r['conclusion'] == 'success')) {
-    ciItem = const GateItem('ci', 'CI (AutoFix CI `check`)', Verdict.pass, 'green on this SHA');
-  } else {
-    ciItem = const GateItem('ci', 'CI (AutoFix CI `check`)', Verdict.pending, 'no run on this SHA yet');
-  }
+  // ---- 1. CI: only the AutoFix CI workflow, bound run → job → SHA → repo ----
+  final ciItem = evaluateCi(
+    head: head,
+    repo: repo,
+    ciWorkflowId: ciWorkflowId,
+    ciRuns: ciRuns,
+    headCheckRuns: headCheckRuns,
+    prFiles: prFiles,
+    config: config,
+  );
 
   // ---- 2. Codex test ----
   final testRuns = [for (final r in headCheckRuns) if (r['name'] == config.testCheckName) r];

@@ -75,10 +75,50 @@ Future<Set<int>> _targetPrs() async {
   }
 }
 
+/// The AutoFix CI workflow's numeric id, registered from the default branch
+/// at [GateConfig.ciWorkflowPath]; null when it cannot be confirmed.
+Future<int?> _ciWorkflowId() async {
+  const config = GateConfig();
+  final file = config.ciWorkflowPath.split('/').last;
+  try {
+    final w = await _api('GET', '/repos/$_repo/actions/workflows/$file') as Map;
+    if (w['path'] == config.ciWorkflowPath && w['state'] == 'active') return w['id'] as int;
+  } catch (e) {
+    stdout.writeln('::warning::AutoFix CI workflow not resolved: $e');
+  }
+  return null;
+}
+
+/// Every file the PR changes, or null when the list is incomplete.
+Future<List<String>?> _prFiles(int number, int expected) async {
+  final files = <String>[];
+  for (var page = 1; page <= 30; page++) {
+    final batch = await _list('/repos/$_repo/pulls/$number/files?per_page=100&page=$page');
+    files.addAll([for (final f in batch) f['filename'] as String]);
+    if (batch.length < 100) break;
+  }
+  return files.length >= expected ? files : null;
+}
+
+int? _workflowIdCache;
+var _workflowIdResolved = false;
+
 Future<GateReport?> _evaluatePr(int number) async {
   final pr = await _api('GET', '/repos/$_repo/pulls/$number') as Map<String, dynamic>;
   if (pr['state'] != 'open') return null;
   final head = (pr['head'] as Map)['sha'] as String;
+  if (!_workflowIdResolved) {
+    _workflowIdCache = await _ciWorkflowId();
+    _workflowIdResolved = true;
+  }
+  final workflowId = _workflowIdCache;
+  final ciRuns = workflowId == null
+      ? <Map<String, dynamic>>[]
+      : [
+          for (final e in ((await _api('GET', '/repos/$_repo/actions/workflows/$workflowId/runs?head_sha=$head&per_page=100')
+                  as Map)['workflow_runs'] as List))
+            e as Map<String, dynamic>,
+        ];
   final commits = await _list('/repos/$_repo/pulls/$number/commits?per_page=100');
   final older = [for (final c in commits) c['sha'] as String].where((s) => s != head).toList();
   final recent = older.length > maxOlderCommits ? older.sublist(older.length - maxOlderCommits) : older;
@@ -91,6 +131,9 @@ Future<GateReport?> _evaluatePr(int number) async {
     olderTestRuns: olderTestRuns,
     reviews: await _list('/repos/$_repo/pulls/$number/reviews?per_page=100'),
     comments: await _list('/repos/$_repo/issues/$number/comments?per_page=100'),
+    ciWorkflowId: workflowId,
+    ciRuns: ciRuns,
+    prFiles: await _prFiles(number, pr['changed_files'] as int? ?? 0),
   );
 }
 
