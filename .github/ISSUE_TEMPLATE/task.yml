@@ -1,0 +1,64 @@
+name: Tapşırıq / Task
+description: A planned change for an agent (feature, fix, chore). The owner sets status:ready.
+title: "[Task] "
+labels: ["status:draft", "type:feature"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Rules: AGENTS.md + CLAUDE.md. Public repo — no secrets, keys, phone numbers or personal data here.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Məqsəd / Goal
+      description: What should be different for the user when this is done?
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Qəbul meyarları / Acceptance criteria
+      description: Checkable points (one per line).
+      placeholder: |
+        - ...
+        - ...
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Toxunulacaq fayllar / Files expected to change
+      description: Used to avoid two PRs on the same files.
+    validations:
+      required: true
+  - type: textarea
+    id: out_of_scope
+    attributes:
+      label: Toxunulmayacaq / Out of scope
+      description: What must stay as it is (owner decisions in CLAUDE.md §5).
+  - type: dropdown
+    id: agent
+    attributes:
+      label: İcra edən agent / Author agent
+      options: [claude, codex, chatgpt, copilot, owner]
+    validations:
+      required: true
+  - type: dropdown
+    id: risk
+    attributes:
+      label: Risk
+      options: [low, medium, high]
+    validations:
+      required: true
+  - type: dropdown
+    id: sql
+    attributes:
+      label: SQL / Supabase
+      options: ["No", "Yes — a migration the owner runs by hand"]
+    validations:
+      required: true
+  - type: textarea
+    id: tests
+    attributes:
+      label: Testlər / Tests to add or run
+      description: Unit / widget / SQL tests and manual checks (CLAUDE.md §2.6).

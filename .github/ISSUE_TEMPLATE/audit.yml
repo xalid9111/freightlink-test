@@ -1,0 +1,28 @@
+name: Audit
+description: An independent check of an area or a PR (Copilot / any reviewer). Findings go into a PR or a new Issue.
+title: "[Audit] "
+labels: ["status:draft", "type:audit", "agent:copilot"]
+body:
+  - type: textarea
+    id: scope
+    attributes:
+      label: Əhatə / Scope
+      description: PR number, files or area (e.g. "RLS of fleet_* functions").
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Yoxlamalar / Checks (see .github/copilot-instructions.md)
+      options:
+        - label: Secrets / personal data
+        - label: Server checks and RLS
+        - label: Migrations forward-only
+        - label: i18n — six languages
+        - label: Scope and owner decisions (CLAUDE.md §5)
+        - label: Tests
+  - type: input
+    id: sha
+    attributes:
+      label: Head SHA (full)
+      description: The commit the audit is valid for.
