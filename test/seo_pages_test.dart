@@ -70,7 +70,7 @@ void main() {
       expect(ld.single['inLanguage'], a.hreflang);
       final pub = ld.single['publisher'] as Map<String, dynamic>;
       expect(pub['url'], 'https://tirlink.app/');
-      expect(pub['logo'], 'https://tirlink.app/icons/tirlink-logo-org-512.png');
+      expect(pub['logo'], 'https://tirlink.app/icons/tirlink-organization-v5-512.png');
       final lower = html.toLowerCase();
       for (final c in a.claims) {
         expect(lower.contains(c), isFalse, reason: 'no unproven claim on ${a.path}: $c');
@@ -130,7 +130,7 @@ void main() {
     final head = html.substring(0, html.indexOf('</head>'));
     expect(head, contains('<link rel="canonical" href="https://tirlink.app/">'));
     expect(head, contains('<meta property="og:url" content="https://tirlink.app/">'));
-    expect(head, contains('<meta property="og:image" content="https://tirlink.app/icons/tirlink-logo-org-512.png">'));
+    expect(head, contains('<meta property="og:image" content="https://tirlink.app/icons/tirlink-organization-v5-512.png">'));
     final ld = _jsonLd(head);
     expect(ld.map((e) => e['@type']), ['Organization']);
     final ns = RegExp(r'<noscript>([\s\S]*?)</noscript>').firstMatch(html);

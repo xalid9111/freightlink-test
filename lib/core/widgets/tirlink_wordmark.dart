@@ -28,7 +28,10 @@ class TirLinkWordmark extends StatelessWidget {
       this.align = CrossAxisAlignment.start});
 
   /// The logo picture (assets/images/brand, from the owner's file).
-  static const logoAsset = 'assets/images/brand/tirlink_logo.png';
+  static const logoAsset = 'assets/images/brand/tirlink-header-light-v5.png';
+  static const dayLogoAsset = 'assets/images/brand/tirlink-header-dark-v5.png';
+
+  static String get themedLogoAsset => AppColors.isDay ? dayLogoAsset : logoAsset;
 
   /// The colour of "Tır" and of the site line: white, dark only by day.
   static Color get baseColor => AppColors.isDay ? AppColors.text : Colors.white;
@@ -76,7 +79,7 @@ class TirLinkWordmark extends StatelessWidget {
               key: const ValueKey('tirlink-logo'),
               decoration: BoxDecoration(
                 image: DecorationImage(
-                  image: url == null ? const AssetImage(logoAsset) as ImageProvider : NetworkImage(url),
+                  image: url == null ? AssetImage(themedLogoAsset) as ImageProvider : NetworkImage(url),
                   fit: BoxFit.contain,
                   filterQuality: FilterQuality.medium,
                   // A missing / undecodable file never breaks the header.
