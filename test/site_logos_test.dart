@@ -47,6 +47,22 @@ void main() {
     });
   });
 
+  testWidgets('logo upload rounds the four corners while preserving the center', (t) async {
+    await t.runAsync(() async {
+      final rec = ui.PictureRecorder();
+      Canvas(rec).drawColor(const Color(0xFFFF6600), BlendMode.src);
+      final source = await rec.endRecording().toImage(64, 64);
+      final original = (await source.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
+      final png = await renderFramedSquare(original, ImageFraming.centre, 64, roundCorners: true);
+      final result = (await (await ui.instantiateImageCodec(png)).getNextFrame()).image;
+      final pixels = (await result.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+      for (final (x, y) in [(0, 0), (63, 0), (0, 63), (63, 63)]) {
+        expect(pixels.getUint8((y * 64 + x) * 4 + 3), 0);
+      }
+      expect(pixels.getUint32((32 * 64 + 32) * 4), 0xFF6600FF);
+    });
+  });
+
   testWidgets('the header follows the Baş admin\'s logo, else the built-in one', (t) async {
     await t.pumpWidget(const MaterialApp(home: Scaffold(body: TirLinkWordmark(size: 18, showLogo: true))));
     DecorationImage img() =>

@@ -31,18 +31,19 @@
   <meta name="apple-mobile-web-app-title" content="TırLink">
   <!-- TIR Link icons (owner, 14.11.2026): new file names so no browser or
        iPhone keeps the old orange icon from its cache. -->
-  <link rel="apple-touch-icon" sizes="180x180" href="icons/tirlink-apple-touch-v4.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/tirlink-apple-touch-v5.png">
 
   <!-- Android / general PWA install support -->
-  <link rel="manifest" href="manifest.json">
+  <link rel="manifest" href="manifest.json?v=5">
   <meta name="mobile-web-app-capable" content="yes">
 
   <!-- Favicon from the new T logo (owner, 22.11.2026; Google wants a square,
        a multiple of 48 px, on a stable address). -->
-  <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48"/>
-  <link rel="icon" type="image/png" sizes="32x32" href="icons/tirlink-favicon-t-32.png"/>
-  <link rel="icon" type="image/png" sizes="48x48" href="icons/tirlink-favicon-t-48.png"/>
-  <link rel="icon" type="image/png" sizes="192x192" href="icons/tirlink-favicon-t-192.png"/>
+  <link rel="icon" href="favicon-v5.ico" sizes="16x16 32x32 48x48"/>
+  <link rel="icon" type="image/png" sizes="16x16" href="icons/tirlink-favicon-v5-16.png"/>
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/tirlink-favicon-v5-32.png"/>
+  <link rel="icon" type="image/png" sizes="48x48" href="icons/tirlink-favicon-v5-48.png"/>
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/tirlink-favicon-v5-192.png"/>
   <!-- Who runs the site and its logo, for Google (no social links: none given). -->
   <link rel="canonical" href="https://tirlink.app/">
   <meta property="og:type" content="website">
@@ -50,11 +51,11 @@
   <meta property="og:title" content="TırLink — Yük Marketpleysi">
   <meta property="og:description" content="TırLink — yük və daşıyıcı platforması · www.tirlink.app">
   <meta property="og:url" content="https://tirlink.app/">
-  <meta property="og:image" content="https://tirlink.app/icons/tirlink-logo-org-512.png">
+  <meta property="og:image" content="https://tirlink.app/icons/tirlink-organization-v5-512.png">
   <meta property="og:locale" content="az_AZ">
   <meta name="twitter:card" content="summary">
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"Organization","name":"TırLink","alternateName":"TirLink","url":"https://tirlink.app/","logo":"https://tirlink.app/icons/tirlink-logo-org-512.png"}
+  {"@context":"https://schema.org","@type":"Organization","name":"TırLink","alternateName":"TirLink","url":"https://tirlink.app/","logo":"https://tirlink.app/icons/tirlink-organization-v5-512.png"}
   </script>
   <!-- Start downloading the app itself at once, in parallel with the
        start-up scripts (owner, 24.10.2026: "sayt gec yüklənir"). -->
@@ -188,7 +189,7 @@
     <p><a href="/haqqimizda/">TırLink haqqında</a> · <a href="/privacy.html">Məxfilik siyasəti</a></p>
   </noscript>
   <div id="app-loading">
-    <picture><source srcset="icons/tirlink-logo-v2-144.webp" type="image/webp"><img src="icons/tirlink-logo-v2-144.png" alt="TırLink" width="72" height="72"></picture>
+    <picture><source srcset="icons/tirlink-splash-v5-144.webp" type="image/webp"><img src="icons/tirlink-splash-v5-144.png" alt="TırLink" width="72" height="72"></picture>
     <div class="spinner"></div>
   </div>
   <!-- The Baş admin's logos (Admin → Loqolar, SQL 0124), the device's last copy. -->
@@ -211,24 +212,37 @@
     builtIn.push([l, l.getAttribute('href')]);
   });
   var manifestUrl = null;
+  var manifestPath = document.querySelector('link[rel="manifest"]').getAttribute('href');
+  var iconRevision = 0;
+
+  function releaseManifest() {
+    if (manifestUrl) URL.revokeObjectURL(manifestUrl);
+    manifestUrl = null;
+  }
 
   function applyIcon(url) {
-    if (!url) {
-      builtIn.forEach(function (p) { p[0].setAttribute('href', p[1]); });
-      return;
-    }
+    var revision = ++iconRevision;
+    // Restore the local defaults before resolving a replacement manifest.
+    builtIn.forEach(function (p) { p[0].setAttribute('href', p[1]); });
+    releaseManifest();
+    if (!url) return;
     links('link[rel="apple-touch-icon"], link[rel="icon"]').forEach(function (l) { l.setAttribute('href', url); });
     // Android reads the icon from the manifest: the same manifest with the new icon.
     try {
-      fetch('manifest.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (m) {
+      fetch(manifestPath, { cache: 'no-store' }).then(function (r) {
+        if (!r.ok) throw new Error('Manifest unavailable');
+        return r.json();
+      }).then(function (m) {
+        // An earlier request must not reinstate an icon after reset or upload.
+        if (revision !== iconRevision) return;
         m.icons = [
           { src: url, sizes: '512x512', type: 'image/png', purpose: 'any' },
           { src: url, sizes: '192x192', type: 'image/png', purpose: 'any' }
         ];
         m.start_url = location.origin + '/';
         m.scope = location.origin + '/';
+        m.id = location.origin + '/';
         var blob = new Blob([JSON.stringify(m)], { type: 'application/manifest+json' });
-        if (manifestUrl) URL.revokeObjectURL(manifestUrl);
         manifestUrl = URL.createObjectURL(blob);
         links('link[rel="manifest"]').forEach(function (l) { l.setAttribute('href', manifestUrl); });
       }).catch(function () {});
@@ -245,6 +259,12 @@
   }
 
   var saved = read();
+  if (!saved.splash && document.documentElement.classList.contains('day')) {
+    var source = document.querySelector('#app-loading picture source');
+    var image = document.querySelector('#app-loading img');
+    if (source) source.setAttribute('srcset', 'icons/tirlink-splash-day-v5-144.webp');
+    if (image) image.setAttribute('src', 'icons/tirlink-splash-day-v5-144.png');
+  }
   applySplash(saved.splash);
   applyIcon(saved.app_icon);
 

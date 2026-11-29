@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">@color/tirlink_icon_ground</item>
+        <item name="android:windowSplashScreenBackground">@color/tirlink_icon_ground</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/tirlink_launch_mark_api31</item>
+    </style>
+</resources>

@@ -41,6 +41,22 @@ void main() {
     expect(siteText.style!.color, Colors.white);
   });
 
+  testWidgets('the built-in header mark keeps contrast in both themes', (t) async {
+    for (final (palette, asset) in [
+      (AppPalette.dark, TirLinkWordmark.logoAsset),
+      (AppPalette.light, TirLinkWordmark.dayLogoAsset),
+    ]) {
+      AppColors.use(palette);
+      await t.pumpWidget(MaterialApp(
+        key: ValueKey(asset),
+        home: const Scaffold(body: Center(child: TirLinkWordmark(size: 18, showLogo: true))),
+      ));
+      final logo = t.widget<DecoratedBox>(find.byKey(const ValueKey('tirlink-logo')));
+      final image = (logo.decoration as BoxDecoration).image!.image as AssetImage;
+      expect(image.assetName, asset);
+      expect(png(asset), (128, 128, 6));
+    }
+  });
   test('the old orange chart icon is gone from the header and the sidebar', () {
     for (final p in [
       'lib/features/cargo/presentation/cargo_marketplace_screen.dart',
@@ -61,10 +77,10 @@ void main() {
     final manifest = jsonDecode(src('web/manifest.json')) as Map<String, dynamic>;
     final icons = [for (final i in manifest['icons'] as List) i as Map<String, dynamic>];
     expect(icons.map((i) => i['src']), [
-      'icons/tirlink-icon-v4-192.png',
-      'icons/tirlink-icon-v4-512.png',
-      'icons/tirlink-icon-v4-maskable-192.png',
-      'icons/tirlink-icon-v4-maskable-512.png',
+      'icons/tirlink-icon-v5-192.png',
+      'icons/tirlink-icon-v5-512.png',
+      'icons/tirlink-icon-v5-maskable-192.png',
+      'icons/tirlink-icon-v5-maskable-512.png',
     ]);
     for (final i in icons) {
       final (w, h, type) = png('web/${i['src']}');
@@ -72,46 +88,47 @@ void main() {
       expect(type, 2, reason: '${i['src']} has no transparency');
     }
     final html = src('web/index.html');
-    expect(html, contains('<link rel="apple-touch-icon" sizes="180x180" href="icons/tirlink-apple-touch-v4.png">'));
-    expect(png('web/icons/tirlink-apple-touch-v4.png'), (180, 180, 2));
+    expect(html, contains('<link rel="apple-touch-icon" sizes="180x180" href="icons/tirlink-apple-touch-v5.png">'));
+    expect(png('web/icons/tirlink-apple-touch-v5.png'), (180, 180, 2));
     // The new TırLink "t" icon (owner, 24.11.2026): every old icon file name
     // holds the new picture too, so no old icon stays as a fallback anywhere
     // (notifications use Icon-192.png).
     for (final (old, now) in [
-      ('tirlink-icon-v3-192.png', 'tirlink-icon-v4-192.png'),
-      ('tirlink-icon-v3-512.png', 'tirlink-icon-v4-512.png'),
-      ('tirlink-icon-v3-maskable-192.png', 'tirlink-icon-v4-maskable-192.png'),
-      ('tirlink-icon-v3-maskable-512.png', 'tirlink-icon-v4-maskable-512.png'),
-      ('tirlink-apple-touch-v3.png', 'tirlink-apple-touch-v4.png'),
-      ('apple-touch-icon.png', 'tirlink-apple-touch-v4.png'),
-      ('Icon-192.png', 'tirlink-icon-v4-192.png'),
-      ('Icon-512.png', 'tirlink-icon-v4-512.png'),
-      ('Icon-maskable-192.png', 'tirlink-icon-v4-maskable-192.png'),
-      ('Icon-maskable-512.png', 'tirlink-icon-v4-maskable-512.png'),
-      ('tirlink-favicon-v3-48.png', 'tirlink-favicon-t-48.png'),
+      ('tirlink-icon-v3-192.png', 'tirlink-icon-v5-192.png'),
+      ('tirlink-icon-v3-512.png', 'tirlink-icon-v5-512.png'),
+      ('tirlink-icon-v3-maskable-192.png', 'tirlink-icon-v5-maskable-192.png'),
+      ('tirlink-icon-v3-maskable-512.png', 'tirlink-icon-v5-maskable-512.png'),
+      ('tirlink-apple-touch-v3.png', 'tirlink-apple-touch-v5.png'),
+      ('apple-touch-icon.png', 'tirlink-apple-touch-v5.png'),
+      ('Icon-192.png', 'tirlink-icon-v5-192.png'),
+      ('Icon-512.png', 'tirlink-icon-v5-512.png'),
+      ('Icon-maskable-192.png', 'tirlink-icon-v5-maskable-192.png'),
+      ('Icon-maskable-512.png', 'tirlink-icon-v5-maskable-512.png'),
+      ('tirlink-favicon-v3-48.png', 'tirlink-favicon-v5-48.png'),
     ]) {
       expect(File('web/icons/$old').readAsBytesSync(), File('web/icons/$now').readAsBytesSync(), reason: old);
     }
-    expect(File('web/favicon.png').readAsBytesSync(), File('web/icons/tirlink-favicon-t-32.png').readAsBytesSync());
-    expect(File('web/favicon-v3.png').readAsBytesSync(), File('web/icons/tirlink-favicon-t-32.png').readAsBytesSync());
-    // Favicon from the new T logo (owner, 22.11.2026): square, no transparency.
-    expect(html, contains('<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48"/>'));
+    expect(File('web/favicon.png').readAsBytesSync(), File('web/icons/tirlink-favicon-v5-32.png').readAsBytesSync());
+    expect(File('web/favicon-v3.png').readAsBytesSync(), File('web/icons/tirlink-favicon-v5-32.png').readAsBytesSync());
+    // Favicon uses transparent corners around a high-contrast rounded tile.
+    expect(html, contains('<link rel="icon" href="favicon-v5.ico" sizes="16x16 32x32 48x48"/>'));
     for (final (file, size) in [
-      ('icons/tirlink-favicon-t-32.png', 32),
-      ('icons/tirlink-favicon-t-48.png', 48),
-      ('icons/tirlink-favicon-t-192.png', 192),
+      ('icons/tirlink-favicon-v5-16.png', 16),
+      ('icons/tirlink-favicon-v5-32.png', 32),
+      ('icons/tirlink-favicon-v5-48.png', 48),
+      ('icons/tirlink-favicon-v5-192.png', 192),
     ]) {
       expect(html, contains('sizes="${size}x$size" href="$file"'), reason: file);
-      expect(png('web/$file'), (size, size, 2), reason: file);
+      expect(png('web/$file'), (size, size, 6), reason: file);
     }
     expect(html, isNot(contains('href="favicon-v3.png"')));
     expect(html, isNot(contains('href="icons/tirlink-favicon-v3-48.png"')));
     // favicon.ico holds 16, 32 and 48 (ICO directory: count at 4, w / h per entry).
-    final ico = File('web/favicon.ico').readAsBytesSync();
+    final ico = File('web/favicon-v5.ico').readAsBytesSync();
     expect(ico.sublist(0, 4), [0, 0, 1, 0], reason: 'an ICO file');
     final n = ico[4] | (ico[5] << 8);
     final sizes = {for (var i = 0; i < n; i++) ico[6 + i * 16] == 0 ? 256 : ico[6 + i * 16]};
-    expect(sizes, containsAll([16, 32, 48]));
+    expect(sizes, containsAll([16, 32, 48, 64, 96, 128, 256]));
     expect(html, isNot(contains('href="icons/apple-touch-icon.png"')));
     expect(html, isNot(contains('href="favicon.png"')));
   });
@@ -137,11 +154,11 @@ void main() {
 
   test('start-up screen: the new logo (small WebP + PNG), dark ground and spinner unchanged', () {
     final html = src('web/index.html');
-    expect(html, contains('<source srcset="icons/tirlink-logo-v2-144.webp" type="image/webp">'));
-    expect(html, contains('<img src="icons/tirlink-logo-v2-144.png" alt="TırLink" width="72" height="72">'));
+    expect(html, contains('<source srcset="icons/tirlink-splash-v5-144.webp" type="image/webp">'));
+    expect(html, contains('<img src="icons/tirlink-splash-v5-144.png" alt="TırLink" width="72" height="72">'));
     expect(html, isNot(contains('<img src="icons/Icon-192.png"')));
     expect(html, contains('<div class="spinner"></div>'));
-    expect(File('web/icons/tirlink-logo-v2-144.webp').lengthSync(), lessThan(20 * 1024),
+    expect(File('web/icons/tirlink-splash-v5-144.webp').lengthSync(), lessThan(20 * 1024),
         reason: 'light, no slower start');
     // No service worker is turned back on.
     expect(html, isNot(contains('serviceWorker.register(')));
@@ -155,9 +172,9 @@ void main() {
   testWidgets('icons fill the square with their own ground (no white corners, no frame)', (t) async {
     await t.runAsync(() async {
       for (final p in [
-        'web/icons/tirlink-apple-touch-v4.png',
-        'web/icons/tirlink-icon-v4-512.png',
-        'web/icons/tirlink-icon-v4-maskable-512.png'
+        'web/icons/tirlink-apple-touch-v5.png',
+        'web/icons/tirlink-icon-v5-512.png',
+        'web/icons/tirlink-icon-v5-maskable-512.png'
       ]) {
         final codec = await ui.instantiateImageCodec(File(p).readAsBytesSync());
         final img = (await codec.getNextFrame()).image;

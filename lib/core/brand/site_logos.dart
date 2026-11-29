@@ -79,6 +79,9 @@ class SiteLogos {
   }
 }
 
+/// Corner radius as a fraction of the square logo's side.
+const double kLogoCornerFraction = 20 / 88;
+
 /// The ground of the phone icon and the start-up page (#02050C, the same as
 /// manifest.json's background / theme colour) — the icon must not be
 /// transparent.
@@ -87,13 +90,17 @@ const Color kAppIconGround = Color(0xFF02050C);
 /// The picture as it is framed in the editor (move / zoom, square), drawn
 /// into a [size]×[size] PNG. [background] fills first (the app icon must
 /// not be transparent).
-Future<Uint8List> renderFramedSquare(Uint8List source, ImageFraming f, int size, {Color? background}) async {
+Future<Uint8List> renderFramedSquare(Uint8List source, ImageFraming f, int size, {Color? background, bool roundCorners = false}) async {
   final codec = await ui.instantiateImageCodec(source);
   final img = (await codec.getNextFrame()).image;
   final rec = ui.PictureRecorder();
   final canvas = Canvas(rec);
   final s = size.toDouble();
-  if (background != null) canvas.drawRect(Rect.fromLTWH(0, 0, s, s), Paint()..color = background);
+  final bounds = Rect.fromLTWH(0, 0, s, s);
+  if (roundCorners) {
+    canvas.clipRRect(RRect.fromRectAndRadius(bounds, Radius.circular(s * kLogoCornerFraction)));
+  }
+  if (background != null) canvas.drawRect(bounds, Paint()..color = background);
   final r = framedRect(Size(img.width.toDouble(), img.height.toDouble()), s, f);
   canvas.drawImageRect(img, Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()), r,
       Paint()..filterQuality = FilterQuality.high);

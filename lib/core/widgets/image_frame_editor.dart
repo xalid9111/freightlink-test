@@ -16,6 +16,7 @@ class ImageFrameEditorScreen extends StatefulWidget {
   /// Width / height of the frame (1 for the profile picture).
   final double aspect;
   final bool circle;
+  final double? cornerFraction;
   final String title;
   final AppStrings s;
   const ImageFrameEditorScreen({
@@ -23,6 +24,7 @@ class ImageFrameEditorScreen extends StatefulWidget {
     required this.image,
     required this.aspect,
     required this.circle,
+    this.cornerFraction,
     required this.title,
     required this.s,
     this.initial = ImageFraming.centre,
@@ -102,7 +104,11 @@ class _ImageFrameEditorScreenState extends State<ImageFrameEditorScreen> {
               final shape = widget.circle
                   ? const CircleBorder(side: BorderSide(color: Colors.white, width: 2))
                   : RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Colors.white, width: 2));
+                      borderRadius: BorderRadius.circular(
+                        widget.cornerFraction == null ? 14 : frame.shortestSide * widget.cornerFraction!,
+                      ),
+                      side: const BorderSide(color: Colors.white, width: 2),
+                    );
               return Center(
                 child: GestureDetector(
                   key: const ValueKey('frame-area'),

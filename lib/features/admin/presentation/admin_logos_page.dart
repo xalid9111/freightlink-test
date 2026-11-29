@@ -27,9 +27,10 @@ class LogoPlace {
   const LogoPlace(this.slot, this.title, this.where, this.size, {this.opaque = false});
 }
 
-/// The phone / tab icon used when the Baş admin has not chosen one: the
-/// published file (web/icons, the same as manifest.json / apple-touch-icon).
-const kBuiltInAppIcon = 'icons/tirlink-icon-v4-192.png';
+/// Bundled copy of the default 192 px manifest icon for the editor preview.
+const kBuiltInAppIcon = 'assets/images/brand/tirlink-app-icon-v5.png';
+const kBuiltInSplash = 'assets/images/brand/tirlink-splash-v5.png';
+const kBuiltInDaySplash = 'assets/images/brand/tirlink-splash-day-v5.png';
 
 const kLogoPlaces = [
   LogoPlace('app_icon', 'Telefon ikonu', 'iPhone / Android "Ana ekrana əlavə et" ikonu və brauzer sekməsi', 512,
@@ -92,6 +93,7 @@ class _LogoCardState extends ConsumerState<_LogoCard> {
         image: MemoryImage(bytes),
         aspect: 1,
         circle: false,
+        cornerFraction: p.opaque ? null : kLogoCornerFraction,
         title: p.title,
         s: ref.read(stringsProvider),
       ),
@@ -99,7 +101,11 @@ class _LogoCardState extends ConsumerState<_LogoCard> {
     if (framing == null || !mounted) return;
     setState(() => _busy = true);
     try {
-      final png = await renderFramedSquare(bytes, framing, p.size, background: p.opaque ? kAppIconGround : null);
+      final png = await renderFramedSquare(
+        bytes, framing, p.size,
+        background: p.opaque ? kAppIconGround : null,
+        roundCorners: !p.opaque,
+      );
       if (!mounted) return;
       final ok = await _confirm(png);
       if (ok != true || !mounted) return;
@@ -157,11 +163,11 @@ class _LogoCardState extends ConsumerState<_LogoCard> {
           _Preview(
             image: url != null
                 ? NetworkImage(url) as ImageProvider
-                // The phone icon's built-in picture is the site's own icon
-                // file (owner, 24.11.2026: the new TırLink "t" icon).
-                : p.slot == 'app_icon'
-                    ? const NetworkImage(kBuiltInAppIcon) as ImageProvider
-                    : const AssetImage(TirLinkWordmark.logoAsset),
+                : AssetImage(switch (p.slot) {
+                    'app_icon' => kBuiltInAppIcon,
+                    'splash' => AppColors.isDay ? kBuiltInDaySplash : kBuiltInSplash,
+                    _ => TirLinkWordmark.themedLogoAsset,
+                  }),
             icon: p.opaque,
           ),
           const SizedBox(width: 14),
@@ -198,7 +204,7 @@ class _LogoCardState extends ConsumerState<_LogoCard> {
   }
 }
 
-/// The logo on a dark square; a phone icon gets the phone's rounded corners.
+/// The uploaded logo and its saved framing share the same corner radius.
 class _Preview extends StatelessWidget {
   final ImageProvider image;
   final bool icon;
@@ -209,9 +215,11 @@ class _Preview extends StatelessWidget {
     return Container(
       width: 88,
       height: 88,
-      decoration: BoxDecoration(color: kAppIconGround, borderRadius: BorderRadius.circular(icon ? 20 : 10)),
+      decoration: BoxDecoration(
+        color: icon ? kAppIconGround : null,
+        borderRadius: BorderRadius.circular(88 * kLogoCornerFraction),
+      ),
       clipBehavior: Clip.antiAlias,
-      padding: icon ? EdgeInsets.zero : const EdgeInsets.all(6),
       child: Image(image: image, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
     );
   }
