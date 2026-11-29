@@ -47,8 +47,10 @@ Map<String, dynamic> wfRun({
   int suite = 900,
   String repository = repo,
   String headRepository = repo,
+  int? id,
 }) =>
     {
+      'id': id ?? number * 100 + attempt,
       'workflow_id': workflowId,
       'path': path,
       'head_sha': sha,
@@ -245,7 +247,7 @@ void main() {
         p1: (body: {'total_count': 150, 'workflow_runs': older.sublist(0, 100)}, link: linkNext(p2)),
         p2: (body: {'total_count': 150, 'workflow_runs': [...older.sublist(100), newestRed]}, link: null),
       });
-      final all = await readEveryPage(fetch, p1, key: 'workflow_runs');
+      final all = await readEveryPage(fetch, p1, idOf: numericId, key: 'workflow_runs');
       expect(all.complete, isTrue);
       expect(all.items.length, 150);
       expect(ci(runs: all.items, jobs: [job(149)]).verdict, Verdict.fail);
@@ -255,17 +257,20 @@ void main() {
 
     test('a short read (total_count larger), too many pages or a wrong shape is incomplete', () async {
       final short = await readEveryPage(
-          pages({p1: (body: {'total_count': 150, 'workflow_runs': [wfRun()]}, link: null)}), p1, key: 'workflow_runs');
+          pages({p1: (body: {'total_count': 150, 'workflow_runs': [wfRun()]}, link: null)}), p1,
+          idOf: numericId, key: 'workflow_runs');
       expect(short.complete, isFalse);
+      // A next link back to itself (also with valid ids) is a loop, not more data.
       final endless = await readEveryPage(
-          pages({p1: (body: [<String, dynamic>{}], link: linkNext(p1))}), p1, maxPages: 3);
+          pages({p1: (body: [<String, dynamic>{'id': 1}], link: linkNext(p1))}), p1, idOf: numericId, maxPages: 3);
       expect(endless.complete, isFalse);
-      final wrong = await readEveryPage(pages({p1: (body: {'message': 'x'}, link: null)}), p1);
+      expect(endless.reason, contains('repeats'));
+      final wrong = await readEveryPage(pages({p1: (body: {'message': 'x'}, link: null)}), p1, idOf: numericId);
       expect(wrong.complete, isFalse);
     });
 
     test('an API error is thrown (that PR gets no report), never turned into data', () async {
-      expect(readEveryPage(pages({}, fail: {p1}), p1), throwsException);
+      expect(readEveryPage(pages({}, fail: {p1}), p1, idOf: numericId), throwsException);
     });
 
     test('a PASS on an incomplete evidence list becomes UNVERIFIED; FAIL / PENDING stay', () {
@@ -292,6 +297,145 @@ void main() {
       expect(withGaps({'ciRuns'}, ciRuns: [wfRun(conclusion: 'failure', suite: 1)], runs: jobs).item('ci').verdict, Verdict.fail);
       expect(withGaps({'ciRuns'}).item('ci').verdict, Verdict.pending);
       expect(withGaps({'commits'}).notes.any((n) => n.contains('Older commits')), isTrue);
+      expect(withGaps({'files'}, ciRuns: green, runs: jobs).item('ci').verdict, Verdict.unverified);
+    });
+  });
+
+  group('pagination hardening (Codex test of PR #274: rows ≠ unique records)', () {
+    String url(int page) => 'https://api.github.com/list?page=$page';
+
+    /// [n] records with numeric ids, 100 per page; wrapped (total_count) or a plain array.
+    PageFetch book(int n, {bool wrapped = true, int? total, int idStart = 1}) {
+      final map = <String, ({Object? body, String? link})>{};
+      final pagesCount = n == 0 ? 1 : (n + 99) ~/ 100;
+      for (var p = 1; p <= pagesCount; p++) {
+        final rows = [
+          for (var i = (p - 1) * 100; i < n && i < p * 100; i++) <String, dynamic>{'id': idStart + i},
+        ];
+        map[url(p)] = (
+          body: wrapped ? {'total_count': total ?? n, 'workflow_runs': rows} : rows,
+          link: p < pagesCount ? linkNext(url(p + 1)) : null,
+        );
+      }
+      return pages(map);
+    }
+
+    Future<PagedList> read(PageFetch f, {bool wrapped = true, int? expected}) =>
+        readEveryPage(f, url(1), idOf: numericId, key: wrapped ? 'workflow_runs' : null, expectedCount: expected);
+
+    test('100, 101, 200, 201 and 2000 records are complete; 2001 (more than 20 pages) is not', () async {
+      for (final n in [100, 101, 200, 201, 2000]) {
+        final w = await read(book(n));
+        expect(w.complete, isTrue, reason: 'wrapped $n: ${w.reason}');
+        expect(w.items.length, n);
+        final a = await read(book(n, wrapped: false), wrapped: false, expected: n);
+        expect(a.complete, isTrue, reason: 'array $n: ${a.reason}');
+      }
+      final tooMany = await read(book(2001));
+      expect(tooMany.complete, isFalse);
+      expect(tooMany.reason, contains('more than 20 pages'));
+      expect((await read(book(2001, wrapped: false), wrapped: false, expected: 2001)).complete, isFalse);
+    });
+
+    test('the same 100 records twice with total_count 200 is NOT complete (duplicates)', () async {
+      final rows = [for (var i = 1; i <= 100; i++) <String, dynamic>{'id': i}];
+      final f = pages({
+        url(1): (body: {'total_count': 200, 'workflow_runs': rows}, link: linkNext(url(2))),
+        url(2): (body: {'total_count': 200, 'workflow_runs': rows}, link: null),
+      });
+      final r = await read(f);
+      expect(r.complete, isFalse);
+      expect(r.reason, contains('duplicate'));
+    });
+
+    test('a wrapped answer without total_count, or with a total_count that changes, is not complete', () async {
+      final noTotal = pages({url(1): (body: {'workflow_runs': [<String, dynamic>{'id': 1}]}, link: null)});
+      expect((await read(noTotal)).complete, isFalse);
+      final secondPageWithout = pages({
+        url(1): (body: {'total_count': 2, 'workflow_runs': [<String, dynamic>{'id': 1}]}, link: linkNext(url(2))),
+        url(2): (body: {'workflow_runs': [<String, dynamic>{'id': 2}]}, link: null),
+      });
+      expect((await read(secondPageWithout)).complete, isFalse);
+      final changing = pages({
+        url(1): (body: {'total_count': 2, 'workflow_runs': [<String, dynamic>{'id': 1}]}, link: linkNext(url(2))),
+        url(2): (body: {'total_count': 3, 'workflow_runs': [<String, dynamic>{'id': 2}]}, link: null),
+      });
+      final c = await read(changing);
+      expect(c.complete, isFalse);
+      expect(c.reason, contains('changed'));
+      // More unique records than total_count is not trusted either.
+      expect((await read(book(5, total: 4))).complete, isFalse);
+    });
+
+    test('missing, invalid and repeated ids; malformed records', () async {
+      Future<PagedList> one(List<Object?> rows, RecordId idOf) =>
+          readEveryPage(pages({url(1): (body: rows, link: null)}), url(1), idOf: idOf);
+      expect((await one([<String, dynamic>{'name': 'x'}], numericId)).complete, isFalse, reason: 'no id');
+      expect((await one([<String, dynamic>{'id': '7'}], numericId)).complete, isFalse, reason: 'id not a number');
+      expect((await one([<String, dynamic>{'id': 0}], numericId)).complete, isFalse, reason: 'id not positive');
+      expect((await one([<String, dynamic>{'id': 1}, <String, dynamic>{'id': 1}], numericId)).complete, isFalse,
+          reason: 'repeated id on one page');
+      expect((await one(['not an object'], numericId)).complete, isFalse, reason: 'malformed record');
+      expect((await one([<String, dynamic>{'sha': 'abc'}], commitSha)).complete, isFalse, reason: 'bad SHA');
+      expect((await one([<String, dynamic>{'sha': head}], commitSha)).complete, isTrue);
+      expect((await one([<String, dynamic>{'filename': ' '}], filePath)).complete, isFalse, reason: 'empty path');
+      expect((await one([<String, dynamic>{'filename': 'a.dart'}, <String, dynamic>{'filename': 'a.dart'}], filePath)).complete,
+          isFalse, reason: 'same file twice');
+    });
+
+    test('a repeated next URL (loop) is not complete', () async {
+      final loop = pages({
+        url(1): (body: [<String, dynamic>{'id': 1}], link: linkNext(url(2))),
+        url(2): (body: [<String, dynamic>{'id': 2}], link: linkNext(url(1))),
+      });
+      final r = await read(loop, wrapped: false);
+      expect(r.complete, isFalse);
+      expect(r.reason, contains('repeats'));
+    });
+
+    test('normal GitHub array answers: complete with every page; checked against the known count when given', () async {
+      expect((await read(book(150, wrapped: false), wrapped: false)).complete, isTrue);
+      expect((await read(book(150, wrapped: false), wrapped: false, expected: 150)).complete, isTrue);
+      expect((await read(book(150, wrapped: false), wrapped: false, expected: 151)).complete, isFalse,
+          reason: 'e.g. the commits list stops at 250 while the PR has more');
+    });
+
+    test('HTTP 403, 429 and 502 are errors, never data', () async {
+      for (final status in [403, 429, 502]) {
+        Future<({Object? body, String? link})> failing(String _) async => throw GitHubHttpError(status, 'x');
+        await expectLater(readEveryPage(failing, url(1), idOf: numericId), throwsA(isA<GitHubHttpError>()));
+      }
+    });
+
+    test('fail closed: an unreadable PR gets an all-UNVERIFIED report that replaces an older green one', () {
+      final r = unreadableReport(274, head.toUpperCase(), 'HTTP 429');
+      expect(r.headSha, head);
+      expect(r.items.every((i) => i.verdict == Verdict.unverified), isTrue);
+      expect(r.ready, isFalse);
+      expect(r.markdown, contains('HTTP 429'));
+    });
+
+    test('no false PASS on incomplete data, end to end', () async {
+      // Duplicated page → incomplete → the green CI built on it is UNVERIFIED.
+      final rows = [wfRun(suite: 1)];
+      final f = pages({
+        url(1): (body: {'total_count': 2, 'workflow_runs': rows}, link: linkNext(url(2))),
+        url(2): (body: {'total_count': 2, 'workflow_runs': rows}, link: null),
+      });
+      final list = await read(f);
+      expect(list.complete, isFalse);
+      final report = evaluate(
+        pr: pr(),
+        headCheckRuns: [job(1)],
+        olderTestRuns: const [],
+        reviews: const [],
+        comments: const [],
+        ciWorkflowId: wf,
+        ciRuns: list.items,
+        prFiles: const ['lib/x.dart'],
+        incomplete: {if (!list.complete) 'ciRuns'},
+      );
+      expect(report.item('ci').verdict, Verdict.unverified);
     });
   });
 }

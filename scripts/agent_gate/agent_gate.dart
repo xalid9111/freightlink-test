@@ -44,18 +44,20 @@ Future<({Object? body, String? link})> _call(String method, String path, [Map<St
   final res = await req.close().timeout(const Duration(seconds: 30));
   final text = await res.transform(utf8.decoder).join();
   if (res.statusCode >= 300) {
-    throw HttpException('$method ${uri.path} → ${res.statusCode}: ${text.length > 300 ? text.substring(0, 300) : text}');
+    // 403 / 429 (rate limit), 5xx …: never turned into data.
+    throw GitHubHttpError(res.statusCode, '$method ${uri.path}: ${text.length > 200 ? text.substring(0, 200) : text}');
   }
   return (body: text.isEmpty ? null : jsonDecode(text), link: res.headers.value('link'));
 }
 
 Future<Object?> _api(String method, String path, [Map<String, dynamic>? body]) async => (await _call(method, path, body)).body;
 
-Future<PagedList> _all(String path, {String? key}) => readEveryPage((url) => _call('GET', url), path, key: key);
+Future<PagedList> _all(String path, {required RecordId idOf, String? key, int? expectedCount}) =>
+    readEveryPage((url) => _call('GET', url), path, idOf: idOf, key: key, expectedCount: expectedCount);
 
 Future<PagedList> _checkRuns(String sha, {String? name}) {
   final q = name == null ? '' : '&check_name=${Uri.encodeQueryComponent(name)}';
-  return _all('/repos/$_repo/commits/$sha/check-runs?per_page=100$q', key: 'check_runs');
+  return _all('/repos/$_repo/commits/$sha/check-runs?per_page=100$q', idOf: numericId, key: 'check_runs');
 }
 
 Future<Set<int>> _targetPrs() async {
@@ -97,12 +99,20 @@ Future<int?> _ciWorkflowId() async {
 int? _workflowIdCache;
 var _workflowIdResolved = false;
 
-Future<GateReport?> _evaluatePr(int number) async {
+/// The open PR into the default branch and its head SHA, or null to skip.
+Future<({Map<String, dynamic> pr, String head})?> _openPr(int number) async {
   final pr = await _api('GET', '/repos/$_repo/pulls/$number') as Map<String, dynamic>;
   if (pr['state'] != 'open') return null;
   final base = pr['base'] as Map?;
   if (base?['ref'] != (base?['repo'] as Map?)?['default_branch']) return null; // only PRs into main
-  final head = (pr['head'] as Map)['sha'] as String;
+  final head = (pr['head'] as Map?)?['sha'];
+  if (head is! String || commitSha({'sha': head}) == null) {
+    throw const GitHubHttpError(0, 'the PR head SHA is missing or malformed');
+  }
+  return (pr: pr, head: head);
+}
+
+Future<GateReport> _evaluatePr(int number, Map<String, dynamic> pr, String head) async {
   if (!_workflowIdResolved) {
     _workflowIdCache = await _ciWorkflowId();
     _workflowIdResolved = true;
@@ -118,15 +128,18 @@ Future<GateReport?> _evaluatePr(int number) async {
 
   var ciRuns = <Map<String, dynamic>>[];
   if (workflowId != null) {
-    final r = await _all('/repos/$_repo/actions/workflows/$workflowId/runs?head_sha=$head&per_page=100', key: 'workflow_runs');
+    final r = await _all('/repos/$_repo/actions/workflows/$workflowId/runs?head_sha=$head&per_page=100',
+        idOf: numericId, key: 'workflow_runs');
     track(r, 'ciRuns');
     ciRuns = r.items;
   }
   final headRuns = await _checkRuns(head);
   track(headRuns, 'checkRuns');
-  final commits = await _all('/repos/$_repo/pulls/$number/commits?per_page=100');
-  // The commits list stops at 250 entries: compare with the PR's own count.
-  if (!commits.complete || commits.items.length < (pr['commits'] as int? ?? 0)) incomplete.add('commits');
+  // Plain array, no total_count: complete = every page + exactly the PR's own
+  // commit count (the endpoint stops at 250 entries).
+  final commits = await _all('/repos/$_repo/pulls/$number/commits?per_page=100',
+      idOf: commitSha, expectedCount: pr['commits'] is int ? pr['commits'] as int : -1);
+  track(commits, 'commits');
   final older = [for (final c in commits.items) c['sha'] as String].where((s) => s != head).toList();
   final recent = older.length > maxOlderCommits ? older.sublist(older.length - maxOlderCommits) : older;
   final olderTestRuns = <Map<String, dynamic>>[];
@@ -135,13 +148,15 @@ Future<GateReport?> _evaluatePr(int number) async {
     track(r, 'olderTestRuns');
     olderTestRuns.addAll(r.items);
   }
-  final reviews = await _all('/repos/$_repo/pulls/$number/reviews?per_page=100');
+  final reviews = await _all('/repos/$_repo/pulls/$number/reviews?per_page=100', idOf: numericId);
   track(reviews, 'reviews');
-  final comments = await _all('/repos/$_repo/issues/$number/comments?per_page=100');
+  final comments = await _all('/repos/$_repo/issues/$number/comments?per_page=100', idOf: numericId);
   track(comments, 'comments');
-  final files = await _all('/repos/$_repo/pulls/$number/files?per_page=100');
-  final fileNames = [for (final f in files.items) f['filename'] as String];
-  final prFiles = files.complete && fileNames.length >= (pr['changed_files'] as int? ?? 0) ? fileNames : null;
+  // Plain array: complete = every page + exactly the PR's changed_files.
+  final files = await _all('/repos/$_repo/pulls/$number/files?per_page=100',
+      idOf: filePath, expectedCount: pr['changed_files'] is int ? pr['changed_files'] as int : -1);
+  track(files, 'files');
+  final prFiles = files.complete ? [for (final f in files.items) f['filename'] as String] : null;
 
   return evaluate(
     pr: pr,
@@ -167,27 +182,43 @@ Future<void> main() async {
   }
   final summaryPath = Platform.environment['GITHUB_STEP_SUMMARY'];
   var failures = 0;
+  Future<void> publish(GateReport report) async {
+    stdout
+      ..writeln('PR #${report.prNumber}: ${report.title}')
+      ..writeln(report.markdown);
+    if (summaryPath != null) File(summaryPath).writeAsStringSync('${report.markdown}\n', mode: FileMode.append);
+    if (dryRun) return;
+    await _api('POST', '/repos/$_repo/check-runs', {
+      'name': gateCheckName,
+      'head_sha': report.headSha,
+      'status': 'completed',
+      // Report only (stage 4A): never success / failure, never blocks.
+      'conclusion': 'neutral',
+      'output': {'title': report.title, 'summary': report.markdown},
+    });
+  }
+
   for (final number in await _targetPrs()) {
+    String? head;
     try {
-      final report = await _evaluatePr(number);
-      if (report == null) continue;
-      stdout
-        ..writeln('PR #$number: ${report.title}')
-        ..writeln(report.markdown);
-      if (summaryPath != null) File(summaryPath).writeAsStringSync('${report.markdown}\n', mode: FileMode.append);
-      if (dryRun) continue;
-      await _api('POST', '/repos/$_repo/check-runs', {
-        'name': gateCheckName,
-        'head_sha': report.headSha,
-        'status': 'completed',
-        // Report only (stage 4A): never success / failure, never blocks.
-        'conclusion': 'neutral',
-        'output': {'title': report.title, 'summary': report.markdown},
-      });
+      final open = await _openPr(number);
+      if (open == null) continue;
+      head = open.head;
+      await publish(await _evaluatePr(number, open.pr, open.head));
     } catch (e) {
-      // No report for this PR rather than a report built on partial data.
       failures++;
       stdout.writeln('::warning::agent-gate could not report PR #$number: $e');
+      // Fail closed: an older (maybe green) report on the same SHA must not
+      // look current. GitHub shows the newest check run of a name, so write
+      // an all-UNVERIFIED report now (best effort — if this POST fails too,
+      // the run's warning above is the only trace).
+      if (head != null) {
+        try {
+          await publish(unreadableReport(number, head, e is GitHubHttpError ? 'HTTP ${e.status}' : e.runtimeType.toString()));
+        } catch (e2) {
+          stdout.writeln('::warning::agent-gate could not write the UNVERIFIED report for PR #$number: $e2');
+        }
+      }
     }
   }
   _client.close(force: true);

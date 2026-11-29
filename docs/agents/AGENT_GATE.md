@@ -46,9 +46,25 @@ Concurrency: one run per PR at a time; 5-minute timeout; at most 30 open PRs
 per run; no paid service, no API key (built-in `GITHUB_TOKEN` only).
 
 Every evidence list (workflow runs, check runs, commits, reviews, comments,
-files) is read **page by page**; a list that cannot be read completely makes
-the proofs built on it UNVERIFIED instead of PASS, and an API error leaves
-that PR without a report (Copilot audit MEDIUM, hotfix).
+files) is read **page by page and verified** (`scripts/agent_gate/paging.dart`,
+Copilot audit MEDIUM + Codex test of PR #274) — **fail-closed**:
+
+| Endpoint | Unique id | Complete only when |
+|---|---|---|
+| workflow runs, check runs (wrapped) | numeric `id` | `total_count` on every page, unchanged, = number of unique ids |
+| PR commits (array) | 40-hex `sha` | every page read and unique count = the PR's `commits` (the endpoint stops at 250) |
+| PR files (array) | `filename` | every page read and unique count = the PR's `changed_files` |
+| reviews, comments (array) | numeric `id` | every page read (GitHub gives no total for these) |
+
+A malformed record, a missing / invalid / repeated id, a repeated next URL,
+more than 20 pages or an unexpected answer → the list is incomplete → any
+PASS built on it becomes UNVERIFIED. HTTP errors (403, 429 rate limit, 5xx)
+are errors, never data: the PR then gets a fresh **all-UNVERIFIED** report
+("the gate could not read GitHub (HTTP …)"), so an older green report on the
+same SHA does not look current (GitHub shows the newest check run of a
+name). If even that write fails, the run's warning is the only trace and the
+older report stays — the gate is report-only, and the owner's merge click
+remains the only approval.
 
 ## Switching the gate off for a while (safe, reversible, no code change)
 

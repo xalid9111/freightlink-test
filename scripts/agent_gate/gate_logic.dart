@@ -387,9 +387,22 @@ GateReport evaluate({
   return GateReport(number, head, items, notes, blocked: blocked);
 }
 
+/// Fail-closed report when GitHub could not be read for this PR (HTTP 403,
+/// 429, 5xx, malformed answers …): every proof UNVERIFIED, so an older green
+/// report on the same SHA is replaced instead of looking current.
+GateReport unreadableReport(int number, String head, String reason) {
+  final why = 'the gate could not read GitHub ($reason) — nothing on this SHA is verified; it will retry on the next event / hourly run';
+  return GateReport(number, head.toLowerCase(), [
+    GateItem('ci', 'CI (AutoFix CI `check`)', Verdict.unverified, why),
+    GateItem('test', 'Codex test (`tirlink/test`)', Verdict.unverified, why),
+    GateItem('audit', 'Audit (Copilot / AUDIT_REPORT)', Verdict.unverified, why),
+    GateItem('owner', 'Layihə rəhbəri / owner approval', Verdict.unverified, why),
+  ], ['GitHub API error: $reason.']);
+}
+
 /// The evidence lists each proof depends on.
 const proofSources = <String, Set<String>>{
-  'ci': {'ciRuns', 'checkRuns'},
+  'ci': {'ciRuns', 'checkRuns', 'files'},
   'test': {'checkRuns', 'comments'},
   'audit': {'reviews', 'comments'},
   'owner': {'reviews'},
