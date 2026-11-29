@@ -39,8 +39,9 @@ class _DeferredPageState extends State<DeferredPage> {
       _timedOut = true;
       rethrow;
     } catch (_) {
-      if (platform.freshReload())
+      if (platform.freshReload()) {
         await Future<void>.delayed(const Duration(seconds: 30));
+      }
       rethrow;
     }
   }
