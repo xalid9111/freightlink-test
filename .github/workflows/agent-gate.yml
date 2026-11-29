@@ -6,13 +6,20 @@ name: Agent gate (report only)
 # STALE). REPORT ONLY: the check it writes is always "neutral" and it is NOT a
 # required check in the main-protection ruleset (that needs the owner's OK).
 #
-# Security:
-# * The workflow file and the script always come from `main`
-#   (pull_request_target / check_run / schedule / workflow_dispatch run the
-#   default branch's version), so a PR cannot change what judges it.
+# Security (hotfix after the Copilot audit, 29.11.2026):
+# * Only triggers whose workflow file GitHub always takes from the default
+#   branch: pull_request_target (for PRs into main), check_run, schedule.
+#   NO manual dispatch trigger (it can run the YAML of any branch with this job's
+#   checks: write) and no push / pull_request.
+# * The job runs only in the default-branch context (github.ref = main) and
+#   only for PRs whose base is main.
 # * It never checks out, builds or runs the PR's code; it only reads the
 #   GitHub API and writes its own check run.
 # * Least privilege: read-only, plus checks: write for its own report.
+# * Emergency stop: repository variable AGENT_GATE_DISABLED = true
+#   (Settings → Secrets and variables → Actions → Variables).
+# * Re-run for one PR: remove and re-add any label on it (pull_request_target
+#   "labeled"), or wait for the hourly run.
 
 on:
   pull_request_target:
@@ -21,22 +28,22 @@ on:
     types: [completed]
   schedule:
     - cron: '23 * * * *'
-  workflow_dispatch:
-    inputs:
-      pr:
-        description: 'PR number (empty = every open PR)'
-        required: false
 
 permissions: {}
 
 concurrency:
-  group: agent-gate-${{ github.event.pull_request.number || github.event.inputs.pr || github.event_name }}
+  group: agent-gate-${{ github.event.pull_request.number || github.event_name }}
   cancel-in-progress: true
 
 jobs:
   report:
-    # Never react to its own report (no loops).
-    if: github.event_name != 'check_run' || github.event.check_run.name != 'agent-gate (report-only)'
+    # Trusted context only (the default branch's workflow), PRs into the
+    # default branch only, never its own report (no loops), stop switch.
+    if: >-
+      vars.AGENT_GATE_DISABLED != 'true' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      (github.event_name != 'pull_request_target' || github.event.pull_request.base.ref == github.event.repository.default_branch) &&
+      (github.event_name != 'check_run' || github.event.check_run.name != 'agent-gate (report-only)')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -61,5 +68,4 @@ jobs:
       - name: Evaluate and write the report check
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          GATE_PR: ${{ github.event.inputs.pr }}
         run: dart scripts/agent_gate/agent_gate.dart

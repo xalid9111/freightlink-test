@@ -91,21 +91,38 @@ class GateItem {
   const GateItem(this.key, this.title, this.verdict, this.detail);
 }
 
+/// How long a report counts as current (owner, 29.11.2026: 90 minutes; the
+/// hourly run refreshes it before it expires).
+const reportValidity = Duration(minutes: 90);
+
+String _utc(DateTime t) => '${t.toUtc().toIso8601String().substring(0, 19)}Z';
+
 class GateReport {
   final int prNumber;
   final String headSha;
   final List<GateItem> items;
   final List<String> notes;
   final bool blocked;
-  const GateReport(this.prNumber, this.headSha, this.items, this.notes, {this.blocked = false});
+
+  /// When the evidence was read (UTC); the report is current until
+  /// [validUntil]. Unknown = never current.
+  final DateTime? generatedAt;
+  const GateReport(this.prNumber, this.headSha, this.items, this.notes, {this.blocked = false, this.generatedAt});
+
+  DateTime? get validUntil => generatedAt?.toUtc().add(reportValidity);
+
+  /// A report is evidence only until [validUntil]; an expired one is history.
+  bool isCurrentAt(DateTime now) => validUntil != null && !now.toUtc().isAfter(validUntil!);
 
   GateItem item(String key) => items.firstWhere((i) => i.key == key);
 
   /// Every proof PASS on the head SHA and nothing blocking.
   bool get ready => !blocked && items.every((i) => i.verdict == Verdict.pass);
 
+  String get _validText => validUntil == null ? '' : ' · valid until ${_utc(validUntil!).substring(11, 16)} UTC';
+
   String get title {
-    if (ready) return 'Hazırdır (report only) — all proofs PASS on ${short(headSha)}';
+    if (ready) return 'Hazırdır (report only) — all proofs PASS on ${short(headSha)}$_validText';
     final counts = <Verdict, int>{};
     for (final i in items) {
       counts[i.verdict] = (counts[i.verdict] ?? 0) + 1;
@@ -115,14 +132,21 @@ class GateReport {
         if ((counts[v] ?? 0) > 0 && v != Verdict.pass) '${counts[v]} ${v.word}',
     ];
     if (blocked) parts.insert(0, 'status:blocked');
-    return 'Hazır deyil (report only) — ${parts.join(', ')} on ${short(headSha)}';
+    return 'Hazır deyil (report only) — ${parts.join(', ')} on ${short(headSha)}$_validText';
   }
 
   String get markdown {
     final b = StringBuffer()
       ..writeln('### Agent gate — PR #$prNumber (report only)')
       ..writeln()
-      ..writeln('Head SHA: `$headSha`')
+      ..writeln('| | |')
+      ..writeln('|---|---|')
+      ..writeln('| head SHA | `$headSha` |')
+      ..writeln('| generated_at | ${generatedAt == null ? 'unknown' : _utc(generatedAt!)} |')
+      ..writeln('| valid_until | ${validUntil == null ? 'not current' : _utc(validUntil!)} |')
+      ..writeln()
+      ..writeln('**Aktuallıq:** bu hesabat yalnız `valid_until`-ə qədər və yalnız bu SHA üçün sübutdur. '
+          'Müddəti bitmiş hesabat tarixçədir, aktual təsdiq deyil — GitHub köhnə check-i özü silmir və ya dəyişmir.')
       ..writeln()
       ..writeln('| Sübut / Proof | Nəticə | Təfsilat |')
       ..writeln('|---|---|---|');
@@ -261,6 +285,8 @@ GateReport evaluate({
   required int? ciWorkflowId,
   required List<Map<String, dynamic>> ciRuns,
   required List<String>? prFiles,
+  Set<String> incomplete = const {},
+  DateTime? now,
   GateConfig config = const GateConfig(),
 }) {
   final number = pr['number'] as int;
@@ -290,15 +316,17 @@ GateReport evaluate({
   ];
   GateItem testItem;
   const testTitle = 'Codex test (`tirlink/test`)';
+  // Order matters (fuzz test): every FAIL — trusted or a claim — is decided
+  // before any PASS, so unverified evidence can only make the result worse.
   if (trusted.any((r) => r['status'] == 'completed' && _failConclusions.contains(r['conclusion']))) {
     testItem = GateItem('test', testTitle, Verdict.fail, 'failed — by ${config.codexAppSlug}');
+  } else if (testComments.any((p) => p.sha == head && p.result == 'FAIL')) {
+    testItem = const GateItem('test', testTitle, Verdict.fail,
+        'a TEST_REPORT comment on this SHA says FAIL (identity unverified; a FAIL claim is still respected)');
   } else if (trusted.any((r) => r['status'] != 'completed')) {
     testItem = GateItem('test', testTitle, Verdict.pending, 'running — ${config.codexAppSlug}');
   } else if (trusted.any((r) => r['conclusion'] == 'success')) {
     testItem = GateItem('test', testTitle, Verdict.pass, 'success on this SHA by ${config.codexAppSlug}');
-  } else if (testComments.any((p) => p.sha == head && p.result == 'FAIL')) {
-    testItem = const GateItem('test', testTitle, Verdict.fail,
-        'a TEST_REPORT comment on this SHA says FAIL (identity unverified; a FAIL claim is still respected)');
   } else if (testRuns.isNotEmpty) {
     testItem = GateItem('test', testTitle, Verdict.unverified,
         'a `${config.testCheckName}` check exists but not from `${config.codexAppSlug}`');
@@ -376,6 +404,45 @@ GateReport evaluate({
   final blocked = labels.contains('status:blocked');
   if (blocked) notes.add('`status:blocked` label is set — the task waits for an owner decision.');
   if (labels.contains('automation:paused')) notes.add('`automation:paused` — automation is stopped for this PR.');
+  if (incomplete.contains('commits') || incomplete.contains('olderTestRuns')) {
+    notes.add('Older commits could not all be read — STALE and fix-round counts may be incomplete.');
+  }
 
-  return GateReport(number, head, [ciItem, testItem, auditItem, ownerItem], notes, blocked: blocked);
+  final items = [
+    for (final i in [ciItem, testItem, auditItem, ownerItem]) downgradeIfIncomplete(i, incomplete),
+  ];
+  return GateReport(number, head, items, notes, blocked: blocked, generatedAt: (now ?? DateTime.now()).toUtc());
+}
+
+/// Fail-closed report when GitHub could not be read for this PR (HTTP 403,
+/// 429, 5xx, malformed answers …): every proof UNVERIFIED, so an older green
+/// report on the same SHA is replaced instead of looking current.
+GateReport unreadableReport(int number, String head, String reason, {DateTime? now}) {
+  final why = 'the gate could not read GitHub ($reason) — nothing on this SHA is verified; it will retry on the next event / hourly run';
+  return GateReport(number, head.toLowerCase(), [
+    GateItem('ci', 'CI (AutoFix CI `check`)', Verdict.unverified, why),
+    GateItem('test', 'Codex test (`tirlink/test`)', Verdict.unverified, why),
+    GateItem('audit', 'Audit (Copilot / AUDIT_REPORT)', Verdict.unverified, why),
+    GateItem('owner', 'Layihə rəhbəri / owner approval', Verdict.unverified, why),
+  ], ['GitHub API error: $reason.'], generatedAt: (now ?? DateTime.now()).toUtc());
+}
+
+/// The evidence lists each proof depends on.
+const proofSources = <String, Set<String>>{
+  'ci': {'ciRuns', 'checkRuns', 'files'},
+  'test': {'checkRuns', 'comments'},
+  'audit': {'reviews', 'comments'},
+  'owner': {'reviews'},
+};
+
+/// A PASS built on an incomplete evidence list is not proof: a newer red
+/// run, a FAIL report or "changes requested" may be on the unread page
+/// (Copilot audit, MEDIUM). Other verdicts stay — they are no better than
+/// what was read.
+GateItem downgradeIfIncomplete(GateItem item, Set<String> incomplete) {
+  if (item.verdict != Verdict.pass) return item;
+  final missing = (proofSources[item.key] ?? const <String>{}).intersection(incomplete);
+  if (missing.isEmpty) return item;
+  return GateItem(item.key, item.title, Verdict.unverified,
+      'evidence list incomplete (${missing.join(', ')}) — not all pages could be read; was: ${item.detail}');
 }
