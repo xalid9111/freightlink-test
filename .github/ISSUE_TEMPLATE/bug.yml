@@ -1,0 +1,48 @@
+name: Xəta / Bug
+description: Something that worked is broken or behaves wrong.
+title: "[Bug] "
+labels: ["status:draft", "type:bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Public repo — no secrets, passwords, phone numbers, e-mails or screenshots with personal data.
+  - type: textarea
+    id: what
+    attributes:
+      label: Nə baş verir / What happens
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Nə gözlənilirdi / Expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Addımlar / Steps to reproduce
+      placeholder: |
+        1. Open https://tirlink.app/...
+        2. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Harada / Where
+      multiple: true
+      options: [iPhone Safari, iPhone Home Screen app (PWA), Android browser, Android app, Computer browser, Admin panel]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versiya / Live commit (if known)
+      description: e.g. the SHA from the last Deploy run
+  - type: textarea
+    id: autofix
+    attributes:
+      label: AutoFix / log (optional)
+      description: Admin → AutoFix row or error text, without personal data.
