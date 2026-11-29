@@ -1,0 +1,64 @@
+name: Agent gate (report only)
+
+# Stage 4A (owner, 29.11.2026) — docs/agents/AGENT_GATE.md.
+# Shows, for a PR's CURRENT head SHA, the state of four proofs: CI, Codex
+# test, Copilot / audit, owner approval (PASS / FAIL / PENDING / UNVERIFIED /
+# STALE). REPORT ONLY: the check it writes is always "neutral" and it is NOT a
+# required check in the main-protection ruleset (that needs the owner's OK).
+#
+# Security:
+# * The workflow file and the script always come from `main`
+#   (pull_request_target / check_run / schedule / workflow_dispatch run the
+#   default branch's version), so a PR cannot change what judges it.
+# * It never checks out, builds or runs the PR's code; it only reads the
+#   GitHub API and writes its own check run.
+# * Least privilege: read-only, plus checks: write for its own report.
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+  check_run:
+    types: [completed]
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: 'PR number (empty = every open PR)'
+        required: false
+
+permissions: {}
+
+concurrency:
+  group: agent-gate-${{ github.event.pull_request.number || github.event.inputs.pr || github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  report:
+    # Never react to its own report (no loops).
+    if: github.event_name != 'check_run' || github.event.check_run.name != 'agent-gate (report-only)'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+      checks: write
+    steps:
+      - name: Check out the gate script from main (never the PR's code)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: scripts/agent_gate
+          sparse-checkout-cone-mode: false
+
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+        with:
+          sdk: 3.9.2
+
+      - name: Evaluate and write the report check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GATE_PR: ${{ github.event.inputs.pr }}
+        run: dart scripts/agent_gate/agent_gate.dart

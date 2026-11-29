@@ -38,7 +38,34 @@ void main() {
     expect(py.toLowerCase().contains('overpass-api'), isFalse);
     // Only these workflows exist (CLAUDE.md §1): one Pages deploy, the gate, two manual / scheduled data jobs.
     final names = Directory('.github/workflows').listSync().map((e) => e.uri.pathSegments.last).toSet();
-    expect(names, {'deploy.yml', 'autofix-ci.yml', 'supabase-functions.yml', 'osm-truck-parks.yml', 'supabase-auth-email.yml'});
+    expect(names, {'deploy.yml', 'autofix-ci.yml', 'supabase-functions.yml', 'osm-truck-parks.yml', 'supabase-auth-email.yml', 'agent-gate.yml'});
+  });
+
+  test('Agent gate (owner, 29.11.2026, stage 4A): report only, runs code from main, least privilege', () {
+    final f = File('.github/workflows/agent-gate.yml').readAsStringSync();
+    // Never the PR's code: no pull_request trigger (that would run the PR's
+    // version of this file), checkout of the default branch only, no build.
+    expect(RegExp(r'^\s*pull_request:', multiLine: true).hasMatch(f), isFalse);
+    expect(f.contains('pull_request_target:'), isTrue);
+    expect(f.contains(r'ref: ${{ github.event.repository.default_branch }}'), isTrue);
+    expect(RegExp(r'github\.event\.pull_request\.head|head\.sha|head_ref|refs/pull', caseSensitive: false).hasMatch(f), isFalse);
+    expect(RegExp(r'flutter|pub get|npm|pip install', caseSensitive: false).hasMatch(f), isFalse);
+    expect(f.contains('persist-credentials: false'), isTrue);
+    // Least privilege: nothing at the top, the job reads + writes only checks.
+    expect(f.contains('permissions: {}'), isTrue);
+    expect(RegExp(r'^\s+(contents|pull-requests|issues): write', multiLine: true).hasMatch(f), isFalse);
+    expect(f.contains('checks: write'), isTrue);
+    expect(RegExp(r'secrets\.').hasMatch(f), isFalse, reason: 'only the built-in token');
+    // Actions pinned to a commit SHA.
+    for (final m in RegExp(r'uses:\s*(\S+)').allMatches(f)) {
+      expect(RegExp(r'@[0-9a-f]{40}$').hasMatch(m.group(1)!), isTrue, reason: m.group(1));
+    }
+    // Report only: the check is always neutral; no merge, no deploy.
+    final dart = File('scripts/agent_gate/agent_gate.dart').readAsStringSync();
+    expect(dart.contains("'conclusion': 'neutral'"), isTrue);
+    expect(RegExp(r"'conclusion':\s*'(success|failure)'").hasMatch(dart), isFalse);
+    expect(RegExp(r'/merge|/merges|deployments|pages', caseSensitive: false).hasMatch(dart), isFalse);
+    expect(RegExp(r"import 'package:").hasMatch(dart), isFalse, reason: 'dart: libraries only, no pub get');
   });
 
   test('Supabase auth email (owner, 21.11.2026): manual only, recovery subject + body only, token from the secret', () {

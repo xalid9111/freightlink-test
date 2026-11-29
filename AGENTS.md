@@ -6,9 +6,11 @@
 > yalnız **kim nə edir, iş necə ötürülür, merge nə vaxt mümkündür** sualına
 > cavab verir. Son qərar və merge həmişə layihə rəhbərinindir.
 
-Status: **stage 1** (documents only, approved by the owner 29.11.2026).
-Stages 2–6 (GitHub rules, separate folders, agent-gate, automation) start
-only after the owner approves each one — see `docs/agents/ROADMAP.md`.
+Status: stages 1–3 done (documents, `main` ruleset + labels, agent folders);
+stage **4A**: the agent gate runs in **report-only** mode
+(`docs/agents/AGENT_GATE.md`) — it shows, per PR head SHA, CI · Codex test ·
+audit · owner approval and never blocks a merge. Later stages start only
+after the owner approves each one — see `docs/agents/ROADMAP.md`.
 
 ---
 
@@ -131,6 +133,7 @@ a comment.
 | `docs/agents/DECISIONS.md` + `docs/agents/decisions/ADR-NNNN-*.md` | Owner approves; author of the ADR drafts | One file per decision, never edited after acceptance (a new ADR supersedes) |
 | `docs/agents/LABELS.md` | Claude | Label list and meaning |
 | `docs/agents/ROADMAP.md` | Claude drafts, owner approves | Stages 2–6, identity, gate, automation |
+| `docs/agents/AGENT_GATE.md` | Claude drafts, owner approves | The gate's rules, states, security analysis, planned limits |
 
 ## 7. Merge rule
 

@@ -1,0 +1,116 @@
+# AGENT_GATE — the quality gate for agent PRs
+
+> Owner: **Claude** drafts, the **owner** approves. Stage **4A** (owner,
+> 29.11.2026): **report only**. The gate writes a neutral check and never
+> blocks a merge. It is **not** a required check in `main-protection`;
+> making it required (stage 4F) needs the owner's explicit approval.
+
+Files: `.github/workflows/agent-gate.yml` · `scripts/agent_gate/agent_gate.dart`
+(GitHub API) · `scripts/agent_gate/gate_logic.dart` (rules, no network) ·
+tests `test/agent_gate_test.dart`, `test/workflows_test.dart`.
+
+## What it shows
+
+For every open PR, on its **current head SHA**, one check run
+**"agent-gate (report-only)"** (Checks tab of the PR) with:
+
+| Proof | Counts as PASS only when |
+|---|---|
+| CI | AutoFix CI job `check`, created by **GitHub Actions**, succeeded on the head SHA |
+| Codex test | a check run `tirlink/test` created by the **`tirlink-codex` GitHub App** (stage 4B) succeeded on the head SHA |
+| Audit | a trusted audit verdict on the head SHA — **not available yet** (see below); a Copilot review alone is never PASS |
+| Owner approval | after stage 4B: a GitHub review **APPROVED** by `xalid9111` on the head SHA, for a PR opened by an agent identity |
+
+| State | Meaning |
+|---|---|
+| ✅ PASS | proof from a trusted identity, for this SHA |
+| ❌ FAIL | failed (a FAIL claim is respected even from an unverified source) |
+| ⏳ PENDING | nothing yet for this SHA |
+| ⚠️ UNVERIFIED | something exists, but its identity or verdict cannot be trusted (e.g. a TEST_REPORT comment written through the shared account, a Copilot review without a verdict, any owner approval before stage 4B) |
+| ♻️ STALE | proof exists only for an older commit of the PR — the new commit voided it |
+
+Principle: **unverified evidence can only make the result worse, never
+better.** Text in a comment is never PASS.
+
+## When it runs
+
+`pull_request_target` (opened, new commit, reopened, ready, labels) ·
+`check_run` completed (e.g. AutoFix CI finished; never its own check) ·
+hourly `schedule` (catches new reviews) · `workflow_dispatch` (one PR or all).
+Concurrency: one run per PR at a time; 5-minute timeout; at most 30 open PRs
+per run; no paid service, no API key (built-in `GITHUB_TOKEN` only).
+
+## Why the owner approval is UNVERIFIED today
+
+All agents push and comment through the owner's account (Git Credential
+Manager on the ASUS ROG). GitHub cannot tell an agent's review from the
+owner's, and GitHub never lets an account approve its own PR. Until each
+agent has its own GitHub App (stage 4B) **only the owner's own merge click
+is an approval**; the gate states this on every PR.
+
+## Why the audit has no PASS yet
+
+A Copilot review is a list of comments, not a verdict, and AUDIT_REPORT
+comments are written through the shared account. Planned trusted verdict
+(stage 4C/4D, owner decides): Copilot code review on the head SHA **and** no
+unresolved review thread (the ruleset already requires conversation
+resolution) — or a check `tirlink/audit` from a separate audit App.
+
+## Security analysis
+
+**Least privilege (item 10).** Top-level `permissions: {}`; the job has
+`contents: read`, `pull-requests: read`, `issues: read`, `checks: write` (its
+own report only). No secrets, no write to code, labels, PRs or Pages.
+Actions pinned to commit SHAs.
+
+**Untrusted PR code (item 10).** The workflow never checks out, builds or
+runs the PR: it checks out only `scripts/agent_gate` from the default branch
+(`persist-credentials: false`) and talks to the API. `pull_request_target`
+is used *because* it runs the default branch's workflow; the classic danger
+of that event (checking out the PR head with a privileged token) is absent
+and guarded by `test/workflows_test.dart`.
+
+**Tampering with the gate itself (item 9) — today and planned.**
+
+| Risk | Today | Planned protection |
+|---|---|---|
+| A PR edits `agent-gate.yml` / the script to report PASS | No effect on that PR: the gate runs from `main` | — |
+| A PR adds another workflow that writes a check named "agent-gate (report-only)" | Possible (same GitHub Actions identity) | When made required: the ruleset pins the check to GitHub Actions **and** `CODEOWNERS` + "require review from Code Owners" on `.github/workflows/**`, `scripts/agent_gate/**`, `AGENTS.md`, `CLAUDE.md` (needs separate identities, stage 4B), plus `test/workflows_test.dart`'s fixed list of workflows (CI fails on a new file) |
+| An agent changes the gate on `main` | Only through a PR the owner merges | Same CODEOWNERS rule; ADR required for gate changes |
+| Someone edits the ruleset | Owner's account only | Agents never get admin rights; their Apps get no `administration` permission |
+
+**Shared Windows user (owner's requirement).** Claude, Codex and Copilot run
+as the same Windows user on the ASUS ROG. Consequences: any agent can read
+files of the others, use the owner's GitHub login stored in Git Credential
+Manager, and (later) read another agent's App private key. Separate folders
+prevent accidents, not intent. Mitigations by stage: 4B — the owner's login
+is removed from the agents' environment *only when the owner decides*
+(postponed by the owner on 29.11.2026), each App key in its own file with
+an ACL for that use only; stronger — a separate Windows account per agent
+(or Windows Sandbox / a VM) so keys and logins are not readable across
+agents. Until then the owner's merge click stays the only trusted approval.
+
+**Local Codex poller (not built — owner, 29.11.2026).** A script on the ASUS
+ROG that picks PRs labelled `status:needs-test` and runs their tests would
+execute PR code (Dart tests, build scripts, `pubspec` dependencies) on the
+owner's PC with the owner's files, logins and the local Supabase in reach.
+Required before it may exist: only PRs from this repository (no forks) and
+only from agent identities on an allow-list; only after AutoFix CI is green;
+run in a separate Windows account or VM without the owner's credentials;
+outbound-only polling (no inbound port); a kill switch; a per-day run limit.
+It remains a manual step until the owner approves this.
+
+## Planned limits (stage 4D, documented only)
+
+- **Max 3 fix rounds per PR**: a round = a `tirlink/test` FAIL or an audit
+  FAIL followed by a new commit. After the 3rd FAIL the automation sets
+  `status:blocked`, comments for the owner and does nothing more on that PR.
+  The gate already shows "Düzəliş dövrü n of 3".
+- **Emergency stop**: repository variable `AGENTS_AUTOMATION=off` (all
+  automation workflows check it first) and the label `automation:paused`
+  (per PR / Issue). The report-only gate itself keeps reporting.
+- Only Issues whose `status:ready` label was set by the owner (checked in the
+  Issue timeline, not trusted from text) start agent work.
+- Bots never react to their own or each other's comments; one job per PR;
+  timeouts; a daily cap on automatic runs; budget 0 USD (owner, 29.11.2026):
+  no paid API keys, only the existing subscriptions.
