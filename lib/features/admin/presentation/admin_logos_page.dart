@@ -93,6 +93,7 @@ class _LogoCardState extends ConsumerState<_LogoCard> {
         image: MemoryImage(bytes),
         aspect: 1,
         circle: false,
+        cornerFraction: p.opaque ? null : kLogoCornerFraction,
         title: p.title,
         s: ref.read(stringsProvider),
       ),
@@ -100,7 +101,11 @@ class _LogoCardState extends ConsumerState<_LogoCard> {
     if (framing == null || !mounted) return;
     setState(() => _busy = true);
     try {
-      final png = await renderFramedSquare(bytes, framing, p.size, background: p.opaque ? kAppIconGround : null);
+      final png = await renderFramedSquare(
+        bytes, framing, p.size,
+        background: p.opaque ? kAppIconGround : null,
+        roundCorners: !p.opaque,
+      );
       if (!mounted) return;
       final ok = await _confirm(png);
       if (ok != true || !mounted) return;
@@ -199,7 +204,7 @@ class _LogoCardState extends ConsumerState<_LogoCard> {
   }
 }
 
-/// The logo on a dark square; a phone icon gets the phone's rounded corners.
+/// The uploaded logo and its saved framing share the same corner radius.
 class _Preview extends StatelessWidget {
   final ImageProvider image;
   final bool icon;
@@ -210,9 +215,11 @@ class _Preview extends StatelessWidget {
     return Container(
       width: 88,
       height: 88,
-      decoration: BoxDecoration(color: kAppIconGround, borderRadius: BorderRadius.circular(icon ? 20 : 10)),
+      decoration: BoxDecoration(
+        color: icon ? kAppIconGround : null,
+        borderRadius: BorderRadius.circular(88 * kLogoCornerFraction),
+      ),
       clipBehavior: Clip.antiAlias,
-      padding: icon ? EdgeInsets.zero : const EdgeInsets.all(6),
       child: Image(image: image, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
     );
   }
