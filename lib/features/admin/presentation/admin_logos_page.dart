@@ -93,7 +93,7 @@ class _LogoCardState extends ConsumerState<_LogoCard> {
         image: MemoryImage(bytes),
         aspect: 1,
         circle: false,
-        cornerFraction: p.opaque ? null : kLogoCornerFraction,
+        cornerFraction: kLogoCornerFraction,
         title: p.title,
         s: ref.read(stringsProvider),
       ),
