@@ -69,6 +69,27 @@ void main() {
     expect(RegExp(r"import 'package:").hasMatch(dart), isFalse, reason: 'dart: libraries only, no pub get');
   });
 
+  test('Agent gate hotfix (Copilot audit, HIGH): only default-branch triggers, trusted context, stop switch', () {
+    final f = File('.github/workflows/agent-gate.yml').readAsStringSync();
+    final on = RegExp(r'^on:\s*\n((?:[ \t]+.*\n|\s*\n)+)', multiLine: true).firstMatch(f)!.group(1)!;
+    final triggers = RegExp(r'^  ([a-z_]+):', multiLine: true).allMatches(on).map((m) => m.group(1)).toSet();
+    // workflow_dispatch can run another branch's YAML with checks: write; push /
+    // pull_request run the branch's or PR's own version of this file.
+    expect(triggers, {'pull_request_target', 'check_run', 'schedule'});
+    expect(f.contains('workflow_dispatch'), isFalse);
+    expect(f.contains('inputs.'), isFalse);
+    expect(f.contains('GATE_PR'), isFalse, reason: 'the one-PR override is for local dry runs only');
+    // The job runs only in the default branch's context, for PRs into it.
+    expect(f.contains("github.ref == format('refs/heads/{0}', github.event.repository.default_branch)"), isTrue);
+    expect(f.contains('github.event.pull_request.base.ref == github.event.repository.default_branch'), isTrue);
+    expect(f.contains("vars.AGENT_GATE_DISABLED != 'true'"), isTrue, reason: 'emergency stop without a code change');
+    final dart = File('scripts/agent_gate/agent_gate.dart').readAsStringSync();
+    expect(dart.contains("if (uri.host != 'api.github.com')"), isTrue, reason: 'the token goes only to the GitHub API');
+    expect(dart.contains('readEveryPage('), isTrue, reason: 'every evidence list is read page by page');
+    expect(RegExp(r"_api\('GET', '/repos/\$_repo/(actions/workflows/\$workflowId/runs|commits/|pulls/\$number/(reviews|commits|files)|issues/)").hasMatch(dart),
+        isFalse, reason: 'no single-page evidence reads left');
+  });
+
   test('Supabase auth email (owner, 21.11.2026): manual only, recovery subject + body only, token from the secret', () {
     final f = File('.github/workflows/supabase-auth-email.yml').readAsStringSync();
     expect(f.contains('workflow_dispatch:'), isTrue);

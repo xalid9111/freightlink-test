@@ -261,6 +261,7 @@ GateReport evaluate({
   required int? ciWorkflowId,
   required List<Map<String, dynamic>> ciRuns,
   required List<String>? prFiles,
+  Set<String> incomplete = const {},
   GateConfig config = const GateConfig(),
 }) {
   final number = pr['number'] as int;
@@ -376,6 +377,32 @@ GateReport evaluate({
   final blocked = labels.contains('status:blocked');
   if (blocked) notes.add('`status:blocked` label is set — the task waits for an owner decision.');
   if (labels.contains('automation:paused')) notes.add('`automation:paused` — automation is stopped for this PR.');
+  if (incomplete.contains('commits') || incomplete.contains('olderTestRuns')) {
+    notes.add('Older commits could not all be read — STALE and fix-round counts may be incomplete.');
+  }
 
-  return GateReport(number, head, [ciItem, testItem, auditItem, ownerItem], notes, blocked: blocked);
+  final items = [
+    for (final i in [ciItem, testItem, auditItem, ownerItem]) downgradeIfIncomplete(i, incomplete),
+  ];
+  return GateReport(number, head, items, notes, blocked: blocked);
+}
+
+/// The evidence lists each proof depends on.
+const proofSources = <String, Set<String>>{
+  'ci': {'ciRuns', 'checkRuns'},
+  'test': {'checkRuns', 'comments'},
+  'audit': {'reviews', 'comments'},
+  'owner': {'reviews'},
+};
+
+/// A PASS built on an incomplete evidence list is not proof: a newer red
+/// run, a FAIL report or "changes requested" may be on the unread page
+/// (Copilot audit, MEDIUM). Other verdicts stay — they are no better than
+/// what was read.
+GateItem downgradeIfIncomplete(GateItem item, Set<String> incomplete) {
+  if (item.verdict != Verdict.pass) return item;
+  final missing = (proofSources[item.key] ?? const <String>{}).intersection(incomplete);
+  if (missing.isEmpty) return item;
+  return GateItem(item.key, item.title, Verdict.unverified,
+      'evidence list incomplete (${missing.join(', ')}) — not all pages could be read; was: ${item.detail}');
 }

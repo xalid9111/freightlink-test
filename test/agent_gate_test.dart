@@ -2,6 +2,15 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import '../scripts/agent_gate/gate_logic.dart';
+import '../scripts/agent_gate/paging.dart';
+
+/// Fake GitHub pages: url → (body, link header).
+PageFetch pages(Map<String, ({Object? body, String? link})> byUrl, {Set<String> fail = const {}}) => (url) async {
+      if (fail.contains(url)) throw Exception('HTTP 502');
+      return byUrl[url] ?? (body: null, link: null);
+    };
+
+String linkNext(String url) => '<$url>; rel="next", <https://api.github.com/x?page=9>; rel="last"';
 
 const head = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 const old = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
@@ -216,5 +225,73 @@ void main() {
     expect(blocked.title.contains('status:blocked'), isTrue);
     final rounds = eval(olderTest: [run('tirlink/test', 'tirlink-codex', conclusion: 'failure')]);
     expect(rounds.notes.any((n) => n.contains('1 of 3')), isTrue);
+  });
+
+  group('pagination (Copilot audit, MEDIUM: only the first 100 results were read)', () {
+    const p1 = 'https://api.github.com/runs?page=1';
+    const p2 = 'https://api.github.com/runs?page=2';
+
+    test('Link header: rel="next" is followed, nothing else', () {
+      expect(nextLink(linkNext(p2)), p2);
+      expect(nextLink('<https://api.github.com/x?page=1>; rel="prev"'), isNull);
+      expect(nextLink(null), isNull);
+    });
+
+    test('150 workflow runs on two pages are all read; the newest red run on page 2 makes CI FAIL', () async {
+      // Page 1: 100 old green runs; page 2: 49 more + the newest, red.
+      final older = [for (var i = 1; i <= 149; i++) wfRun(number: i, suite: i)];
+      final newestRed = wfRun(number: 150, conclusion: 'failure', suite: 150);
+      final fetch = pages({
+        p1: (body: {'total_count': 150, 'workflow_runs': older.sublist(0, 100)}, link: linkNext(p2)),
+        p2: (body: {'total_count': 150, 'workflow_runs': [...older.sublist(100), newestRed]}, link: null),
+      });
+      final all = await readEveryPage(fetch, p1, key: 'workflow_runs');
+      expect(all.complete, isTrue);
+      expect(all.items.length, 150);
+      expect(ci(runs: all.items, jobs: [job(149)]).verdict, Verdict.fail);
+      // What the old single-page read saw: only green runs → it would have said PASS.
+      expect(ci(runs: older.sublist(0, 100), jobs: [job(100)]).verdict, Verdict.pass);
+    });
+
+    test('a short read (total_count larger), too many pages or a wrong shape is incomplete', () async {
+      final short = await readEveryPage(
+          pages({p1: (body: {'total_count': 150, 'workflow_runs': [wfRun()]}, link: null)}), p1, key: 'workflow_runs');
+      expect(short.complete, isFalse);
+      final endless = await readEveryPage(
+          pages({p1: (body: [<String, dynamic>{}], link: linkNext(p1))}), p1, maxPages: 3);
+      expect(endless.complete, isFalse);
+      final wrong = await readEveryPage(pages({p1: (body: {'message': 'x'}, link: null)}), p1);
+      expect(wrong.complete, isFalse);
+    });
+
+    test('an API error is thrown (that PR gets no report), never turned into data', () async {
+      expect(readEveryPage(pages({}, fail: {p1}), p1), throwsException);
+    });
+
+    test('a PASS on an incomplete evidence list becomes UNVERIFIED; FAIL / PENDING stay', () {
+      GateReport withGaps(Set<String> gaps, {List<Map<String, dynamic>> ciRuns = const [], List<Map<String, dynamic>> runs = const []}) =>
+          evaluate(
+            pr: pr(),
+            headCheckRuns: runs,
+            olderTestRuns: const [],
+            reviews: const [],
+            comments: const [],
+            ciWorkflowId: wf,
+            ciRuns: ciRuns,
+            prFiles: const ['lib/x.dart'],
+            incomplete: gaps,
+          );
+      final green = [wfRun(suite: 1)];
+      final jobs = [job(1), run('tirlink/test', 'tirlink-codex')];
+      expect(withGaps({}, ciRuns: green, runs: jobs).item('ci').verdict, Verdict.pass);
+      expect(withGaps({'ciRuns'}, ciRuns: green, runs: jobs).item('ci').verdict, Verdict.unverified);
+      expect(withGaps({'checkRuns'}, ciRuns: green, runs: jobs).item('ci').verdict, Verdict.unverified);
+      expect(withGaps({}, ciRuns: green, runs: jobs).item('test').verdict, Verdict.pass);
+      expect(withGaps({'comments'}, ciRuns: green, runs: jobs).item('test').verdict, Verdict.unverified,
+          reason: 'a FAIL report may be on the unread page');
+      expect(withGaps({'ciRuns'}, ciRuns: [wfRun(conclusion: 'failure', suite: 1)], runs: jobs).item('ci').verdict, Verdict.fail);
+      expect(withGaps({'ciRuns'}).item('ci').verdict, Verdict.pending);
+      expect(withGaps({'commits'}).notes.any((n) => n.contains('Older commits')), isTrue);
+    });
   });
 }

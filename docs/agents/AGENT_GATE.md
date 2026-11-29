@@ -34,11 +34,34 @@ better.** Text in a comment is never PASS.
 
 ## When it runs
 
-`pull_request_target` (opened, new commit, reopened, ready, labels) ·
-`check_run` completed (e.g. AutoFix CI finished; never its own check) ·
-hourly `schedule` (catches new reviews) · `workflow_dispatch` (one PR or all).
+Only triggers whose workflow file GitHub takes from the default branch:
+`pull_request_target` for PRs **into `main`** (opened, new commit, reopened,
+ready, labels) · `check_run` completed (e.g. AutoFix CI finished; never its
+own check) · hourly `schedule` (catches new reviews). The job also requires
+`github.ref` = the default branch. There is **no manual "Run workflow"**
+(hotfix, Copilot audit HIGH: a manual dispatch can be started on any branch
+and would run that branch's YAML with `checks: write`). To refresh one PR:
+remove and re-add any label on it, or wait for the hourly run.
 Concurrency: one run per PR at a time; 5-minute timeout; at most 30 open PRs
 per run; no paid service, no API key (built-in `GITHUB_TOKEN` only).
+
+Every evidence list (workflow runs, check runs, commits, reviews, comments,
+files) is read **page by page**; a list that cannot be read completely makes
+the proofs built on it UNVERIFIED instead of PASS, and an API error leaves
+that PR without a report (Copilot audit MEDIUM, hotfix).
+
+## Switching the gate off for a while (safe, reversible, no code change)
+
+1. **Variable (preferred):** GitHub → repository **Settings → Secrets and
+   variables → Actions → Variables → New repository variable** — name
+   `AGENT_GATE_DISABLED`, value `true` → Add. Every run is then skipped.
+   To switch on again: delete the variable or set it to `false`.
+2. **Or** GitHub → **Actions** → "Agent gate (report only)" → **⋯ → Disable
+   workflow** (later **Enable workflow**).
+
+Both stop only this report; AutoFix CI, deploy and `main-protection` are not
+affected (the gate is not a required check). Never delete the workflow file
+for this — that needs a PR.
 
 ## Why the owner approval is UNVERIFIED today
 
@@ -147,6 +170,45 @@ only from agent identities on an allow-list; only after AutoFix CI is green;
 run in a separate Windows account or VM without the owner's credentials;
 outbound-only polling (no inbound port); a kill switch; a per-day run limit.
 It remains a manual step until the owner approves this.
+
+## Another workflow writing "agent-gate (report-only)" (analysis + plan)
+
+**Risk.** Any workflow job with `checks: write` (also one added on a branch
+by a person or agent with write access) can create a check run with the
+same name on any commit. It would look like the gate's report and, once the
+gate is required, could satisfy the rule, because the ruleset can pin a
+required check only to an **app** — and all workflows share the GitHub
+Actions app. Today the gate is report-only, so a fake report cannot unlock
+anything; the owner reviews every merge.
+
+**Plan before the gate becomes required (stage 4F; owner approves each step):**
+
+1. **Own identity for the gate:** a dedicated GitHub App (e.g. `tirlink-gate`,
+   permission `checks: write` only, installed on this repository only). The
+   gate workflow writes its check with that App's short-lived token instead
+   of `GITHUB_TOKEN`.
+2. **Key only for `main`:** the App's private key is stored as a secret of a
+   GitHub **Environment** (e.g. `agent-gate`) whose deployment rule allows
+   **only the `main` branch**. A workflow on any other branch (or a manual
+   run on another branch) cannot read it.
+3. **Pin the required check to that App** in `main-protection` (rulesets
+   store an `integration_id` per required check). A same-named check from
+   GitHub Actions or any other app then does not count.
+4. **Protect the gate's files:** `CODEOWNERS` for `.github/workflows/**`,
+   `scripts/agent_gate/**`, `AGENTS.md`, `CLAUDE.md` + "require review from
+   Code Owners" (possible once agents have their own identities, 4B).
+
+Not done in this hotfix: it needs a new App, an Environment and a ruleset
+change — all owner decisions. The same reasoning applies to the existing
+required check `check` (see "CI identity" above).
+
+**Remaining limit of `pull_request_target`.** GitHub runs the workflow file
+of the PR's **base** branch. The gate's own conditions skip PRs whose base is
+not `main`, but a person or agent who can push a different workflow file to
+another branch and open a PR into that branch would run *their* YAML — the
+same power as pushing any workflow on a branch (AutoFix CI also runs on every
+branch push). Only identities + CODEOWNERS (4B) and the gate App's
+main-only key (above) close this; it never touches `main`'s rules.
 
 ## Planned limits (stage 4D, documented only)
 
