@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="az">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Səhifə tapılmadı · TırLink</title>
+<script>
+  const { pathname, search } = window.location;
+  const route = pathname.replace(/\/+$/, '');
+  if (/^\/(?:cargo(?:\/[A-Za-z0-9_-]+)?|market(?:\/l\/[A-Za-z0-9_-]+)?|services|tirpark(?:\/p\/[A-Za-z0-9_-]+)?|load\/[A-Za-z0-9_-]+|service\/[A-Za-z0-9_-]+)$/.test(route)) {
+    window.location.replace('/#' + route + search);
+  }
+</script>
+<main>
+  <h1>Səhifə tapılmadı</h1>
+  <p><a href="/#/cargo">TırLink-də yüklərə bax</a></p>
+</main>
+</html>

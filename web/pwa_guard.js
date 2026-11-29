@@ -123,9 +123,21 @@
     var files = ['index.html', 'flutter_bootstrap.js', 'main.dart.js'];
     for (var i = 1; i <= 8; i++) files.push('main.dart.js_' + i + '.part.js');
     var base = document.baseURI || './';
-    Promise.all(files.map(function (f) {
-      try { return fetch(new URL(f, base).toString(), { cache: 'reload' }).catch(function () {}); } catch (e) { return null; }
-    })).then(function () { window.location.reload(); }, function () { window.location.reload(); });
+    var controller = typeof AbortController === 'function' ? new AbortController() : null;
+    var timeout;
+    var deadline = new Promise(function (resolve) {
+      timeout = setTimeout(resolve, 4000);
+    });
+    var downloads = Promise.all(files.map(function (f) {
+      var options = { cache: 'reload' };
+      if (controller) options.signal = controller.signal;
+      try { return fetch(new URL(f, base).toString(), options).catch(function () {}); } catch (e) { return null; }
+    }));
+    Promise.race([downloads, deadline]).then(function () {
+      clearTimeout(timeout);
+      if (controller) controller.abort();
+      window.location.reload();
+    });
     return true;
   };
 
