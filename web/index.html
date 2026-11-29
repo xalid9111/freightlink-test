@@ -34,7 +34,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="icons/tirlink-apple-touch-v5.png">
 
   <!-- Android / general PWA install support -->
-  <link rel="manifest" href="manifest.json?v=5">
+  <link rel="manifest" href="manifest.json?v=6">
   <meta name="mobile-web-app-capable" content="yes">
 
   <!-- Favicon from the new T logo (owner, 22.11.2026; Google wants a square,
@@ -220,33 +220,72 @@
     manifestUrl = null;
   }
 
+  // The stored upload stays opaque for iOS. Generate independent web sizes
+  // so Windows and tabs get alpha while Android still gets a maskable icon.
+  function iconImage(url) {
+    return new Promise(function (resolve, reject) {
+      var image = new Image();
+      image.crossOrigin = 'anonymous';
+      image.onload = function () { resolve(image); };
+      image.onerror = reject;
+      image.src = url;
+    });
+  }
+
+  function iconPng(image, size, maskable) {
+    var canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    var ctx = canvas.getContext('2d');
+    if (maskable) {
+      ctx.fillStyle = '#02050C';
+      ctx.fillRect(0, 0, size, size);
+    } else {
+      ctx.beginPath();
+      ctx.roundRect(0, 0, size, size, size * 20 / 88);
+      ctx.clip();
+    }
+    // The whole square fits inside the maskable safe circle (radius 40%).
+    var side = maskable ? size * 0.56 : size;
+    var factor = Math.min(side / image.naturalWidth, side / image.naturalHeight);
+    var w = image.naturalWidth * factor, h = image.naturalHeight * factor;
+    ctx.drawImage(image, (size - w) / 2, (size - h) / 2, w, h);
+    return canvas.toDataURL('image/png');
+  }
+
   function applyIcon(url) {
     var revision = ++iconRevision;
-    // Restore the local defaults before resolving a replacement manifest.
     builtIn.forEach(function (p) { p[0].setAttribute('href', p[1]); });
     releaseManifest();
     if (!url) return;
-    links('link[rel="apple-touch-icon"], link[rel="icon"]').forEach(function (l) { l.setAttribute('href', url); });
-    // Android reads the icon from the manifest: the same manifest with the new icon.
-    try {
+    links('link[rel="apple-touch-icon"]').forEach(function (l) { l.setAttribute('href', url); });
+    Promise.all([
+      iconImage(url),
       fetch(manifestPath, { cache: 'no-store' }).then(function (r) {
         if (!r.ok) throw new Error('Manifest unavailable');
         return r.json();
-      }).then(function (m) {
-        // An earlier request must not reinstate an icon after reset or upload.
-        if (revision !== iconRevision) return;
-        m.icons = [
-          { src: url, sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: url, sizes: '192x192', type: 'image/png', purpose: 'any' }
+      })
+    ]).then(function (values) {
+      // An earlier request must not reinstate an icon after reset or upload.
+      if (revision !== iconRevision) return;
+      var image = values[0], m = values[1], rounded = {};
+      m.icons = [192, 512].flatMap(function (size) {
+        rounded[size] = iconPng(image, size, false);
+        return [
+          { src: rounded[size], sizes: size + 'x' + size, type: 'image/png', purpose: 'any' },
+          { src: iconPng(image, size, true), sizes: size + 'x' + size, type: 'image/png', purpose: 'maskable' }
         ];
-        m.start_url = location.origin + '/';
-        m.scope = location.origin + '/';
-        m.id = location.origin + '/';
-        var blob = new Blob([JSON.stringify(m)], { type: 'application/manifest+json' });
-        manifestUrl = URL.createObjectURL(blob);
-        links('link[rel="manifest"]').forEach(function (l) { l.setAttribute('href', manifestUrl); });
-      }).catch(function () {});
-    } catch (e) {}
+      });
+      links('link[rel="icon"]').forEach(function (l) {
+        var size = Number((l.getAttribute('sizes') || '').split('x')[0]) || 32;
+        l.setAttribute('href', rounded[size] || iconPng(image, size, false));
+      });
+      m.start_url = location.origin + '/';
+      m.scope = location.origin + '/';
+      m.id = location.origin + '/';
+      var blob = new Blob([JSON.stringify(m)], { type: 'application/manifest+json' });
+      manifestUrl = URL.createObjectURL(blob);
+      links('link[rel="manifest"]').forEach(function (l) { l.setAttribute('href', manifestUrl); });
+    }).catch(function () {});
   }
 
   function applySplash(url) {
