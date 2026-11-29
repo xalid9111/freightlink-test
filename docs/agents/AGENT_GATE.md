@@ -54,17 +54,73 @@ Copilot audit MEDIUM + Codex test of PR #274) — **fail-closed**:
 | workflow runs, check runs (wrapped) | numeric `id` | `total_count` on every page, unchanged, = number of unique ids |
 | PR commits (array) | 40-hex `sha` | every page read and unique count = the PR's `commits` (the endpoint stops at 250) |
 | PR files (array) | `filename` | every page read and unique count = the PR's `changed_files` |
-| reviews, comments (array) | numeric `id` | every page read (GitHub gives no total for these) |
+| issue comments (array) | numeric `id` | every page read and unique count = the PR's `comments` |
+| reviews (array) | numeric `id` | every page read and unique count = GraphQL `reviews.totalCount` (REST gives no total); total unavailable → incomplete |
+| open PRs (schedule) | numeric `id` | every page read (max 3 pages); more than 30 open PRs → the rest are not refreshed and their reports expire |
+
+**Link header (GitHub page-number pagination).** Every part must parse as
+`<url>; rel="…"`; `next` / `last` must point to the same endpoint (host
+`api.github.com`, path, query except `page`); `next` = this page + 1; a page
+with `next` also has `last` ≥ `next`, and every page before the end is full
+(`per_page` records); the read must end exactly on the announced last page;
+`last` must not change between pages; a later page without any Link header
+is a contradiction. A malformed header is **never** read as "the last page".
+A plain array without a known count whose single page is full and has no
+Link header cannot be told apart from a cut-off answer → incomplete.
 
 A malformed record, a missing / invalid / repeated id, a repeated next URL,
 more than 20 pages or an unexpected answer → the list is incomplete → any
-PASS built on it becomes UNVERIFIED. HTTP errors (403, 429 rate limit, 5xx)
-are errors, never data: the PR then gets a fresh **all-UNVERIFIED** report
-("the gate could not read GitHub (HTTP …)"), so an older green report on the
-same SHA does not look current (GitHub shows the newest check run of a
-name). If even that write fails, the run's warning is the only trace and the
-older report stays — the gate is report-only, and the owner's merge click
-remains the only approval.
+PASS built on it becomes UNVERIFIED (also the files list for CI). The rule
+is checked by a **deterministic fuzz test** (2000 corrupted page sequences:
+duplicates, missing / changed `total_count`, dropped or extra records, cut,
+malformed, looping, skipping or foreign links, broken ids) and a second
+fuzz test over 2000 random evidence sets: a PASS never rests on an
+incomplete list or a wrong identity, and every FAIL (also an unverified FAIL
+claim) is decided before any PASS — the fuzz test found and this PR fixed a
+case where a green `tirlink/test` hid a TEST_REPORT comment saying FAIL.
+
+**Data that changes while it is read.** After reading the evidence the gate
+reads the PR again (head SHA, `updated_at`, commit / file / comment counts).
+Changed → it reads everything once more; changed again → an all-UNVERIFIED
+report ("the PR changed while its evidence was read").
+
+**API errors.** HTTP errors (403, 429 rate limit, 5xx) are errors, never
+data: the PR then gets a fresh **all-UNVERIFIED** report ("the gate could not
+read GitHub (HTTP …)"), so an older green report on the same SHA does not
+look current (GitHub shows the newest check run of a name). If even that
+write fails, the run's warning is the only trace and the older report stays
+— see "Freshness" below.
+
+## Freshness (owner, 29.11.2026: 90 minutes)
+
+Every report states **head SHA**, **generated_at** (UTC) and **valid_until**
+= generated_at + 90 minutes (also in the check's title: "valid until HH:MM
+UTC"). The hourly run renews it before it expires.
+
+Rule: a report is evidence **only for its head SHA and only until
+valid_until**. An expired report is history, not a current approval — also
+when it says PASS.
+
+What GitHub does **not** do: it never removes, expires or changes an old
+check run by itself. When the gate cannot run at all (GitHub Actions down,
+the workflow switched off, `AGENT_GATE_DISABLED=true`, the API refusing every
+call, more than 30 open PRs) the last report stays visible with its old
+valid_until — the reader must compare it with the clock. There is also no
+event for "the report just expired".
+
+**Before the gate may become a required check (4F) — design, owner decides:**
+
+1. The required gate check is written **only as fresh**: the gate creates it
+   `in_progress` first and completes it only after a complete evaluation in
+   the same run; any error leaves it `in_progress` (pending = not mergeable).
+2. A **merge-time re-check**: GitHub's merge queue runs required checks on
+   the exact commit about to be merged (`merge_group` event), so the gate
+   evaluates right before the merge instead of up to 90 minutes earlier. The
+   merge-group run would use the workflow file of the merge commit — so this
+   only follows CODEOWNERS protection of `.github/workflows/**` (4B).
+3. Until then: the owner checks valid_until (and the head SHA) of the latest
+   "agent-gate (report-only)" check before merging; the merge click stays the
+   only approval.
 
 ## Switching the gate off for a while (safe, reversible, no code change)
 

@@ -52,8 +52,8 @@ Future<({Object? body, String? link})> _call(String method, String path, [Map<St
 
 Future<Object?> _api(String method, String path, [Map<String, dynamic>? body]) async => (await _call(method, path, body)).body;
 
-Future<PagedList> _all(String path, {required RecordId idOf, String? key, int? expectedCount}) =>
-    readEveryPage((url) => _call('GET', url), path, idOf: idOf, key: key, expectedCount: expectedCount);
+Future<PagedList> _all(String path, {required RecordId idOf, String? key, int? expectedCount, int pageLimit = 20}) =>
+    readEveryPage((url) => _call('GET', url), path, idOf: idOf, key: key, expectedCount: expectedCount, pageLimit: pageLimit);
 
 Future<PagedList> _checkRuns(String sha, {String? name}) {
   final q = name == null ? '' : '&check_name=${Uri.encodeQueryComponent(name)}';
@@ -77,10 +77,42 @@ Future<Set<int>> _targetPrs() async {
       if (run['name'] == gateCheckName) return {};
       return {for (final p in run['pull_requests'] as List? ?? const []) (p as Map)['number'] as int};
     default: // schedule
-      final open = await _api('GET', '/repos/$_repo/pulls?state=open&per_page=$maxPrsPerRun') as List;
-      return {for (final p in open) (p as Map)['number'] as int};
+      final open = await _all('/repos/$_repo/pulls?state=open&per_page=100', idOf: numericId, pageLimit: 3);
+      if (!open.complete) stdout.writeln('::warning::open PR list incomplete (${open.reason}); reports of the others expire');
+      final numbers = [for (final p in open.items) p['number']].whereType<int>().toList();
+      if (numbers.length > maxPrsPerRun) {
+        stdout.writeln('::warning::${numbers.length} open PRs; the first $maxPrsPerRun are reported, the rest expire');
+      }
+      return numbers.take(maxPrsPerRun).toSet();
   }
 }
+
+/// The review total from GitHub's GraphQL API (REST gives none), or null.
+Future<int?> _reviewTotal(int number) async {
+  final parts = _repo.split('/');
+  try {
+    final res = await _api('POST', '/graphql', {
+      'query': r'query($o:String!,$n:String!,$p:Int!){repository(owner:$o,name:$n){pullRequest(number:$p){reviews{totalCount}}}}',
+      'variables': {'o': parts.first, 'n': parts.last, 'p': number},
+    }) as Map;
+    final total = ((((res['data'] as Map?)?['repository'] as Map?)?['pullRequest'] as Map?)?['reviews'] as Map?)?['totalCount'];
+    if (res['errors'] == null && total is int && total >= 0) return total;
+    stdout.writeln('::warning::PR #$number: review total not available (${res['errors']})');
+  } catch (e) {
+    stdout.writeln('::warning::PR #$number: review total not available ($e)');
+  }
+  return null;
+}
+
+/// The PR fields that must not change while the evidence is read.
+String _snapshot(Map<String, dynamic> pr) => [
+      (pr['head'] as Map?)?['sha'],
+      pr['updated_at'],
+      pr['commits'],
+      pr['changed_files'],
+      pr['comments'],
+      pr['state'],
+    ].join('|');
 
 /// The AutoFix CI workflow's numeric id, registered from the default branch
 /// at [GateConfig.ciWorkflowPath]; null when it cannot be confirmed.
@@ -148,9 +180,14 @@ Future<GateReport> _evaluatePr(int number, Map<String, dynamic> pr, String head)
     track(r, 'olderTestRuns');
     olderTestRuns.addAll(r.items);
   }
-  final reviews = await _all('/repos/$_repo/pulls/$number/reviews?per_page=100', idOf: numericId);
+  // Reviews: REST gives no total → GraphQL totalCount; unknown → incomplete.
+  final reviewTotal = await _reviewTotal(number);
+  final reviews = await _all('/repos/$_repo/pulls/$number/reviews?per_page=100',
+      idOf: numericId, expectedCount: reviewTotal ?? -1);
   track(reviews, 'reviews');
-  final comments = await _all('/repos/$_repo/issues/$number/comments?per_page=100', idOf: numericId);
+  // Issue comments: the PR's own `comments` count.
+  final comments = await _all('/repos/$_repo/issues/$number/comments?per_page=100',
+      idOf: numericId, expectedCount: pr['comments'] is int ? pr['comments'] as int : -1);
   track(comments, 'comments');
   // Plain array: complete = every page + exactly the PR's changed_files.
   final files = await _all('/repos/$_repo/pulls/$number/files?per_page=100',
@@ -203,8 +240,31 @@ Future<void> main() async {
     try {
       final open = await _openPr(number);
       if (open == null) continue;
-      head = open.head;
-      await publish(await _evaluatePr(number, open.pr, open.head));
+      var sha = open.head;
+      head = sha;
+      // Read the evidence, then read the PR again: if it changed meanwhile
+      // (new commit, comment, file …) read once more; changed twice → UNVERIFIED.
+      var pr = open.pr;
+      GateReport? report;
+      var closed = false;
+      for (var attempt = 1; attempt <= 2 && report == null; attempt++) {
+        final r = await _evaluatePr(number, pr, sha);
+        final after = await _openPr(number);
+        if (after == null) {
+          closed = true;
+          break;
+        }
+        if (_snapshot(after.pr) == _snapshot(pr)) {
+          report = r;
+        } else {
+          stdout.writeln('::warning::PR #$number changed while it was read (attempt $attempt)');
+          pr = after.pr;
+          sha = after.head;
+          head = sha;
+        }
+      }
+      if (closed) continue;
+      await publish(report ?? unreadableReport(number, sha, 'the PR changed while its evidence was read, twice'));
     } catch (e) {
       failures++;
       stdout.writeln('::warning::agent-gate could not report PR #$number: $e');

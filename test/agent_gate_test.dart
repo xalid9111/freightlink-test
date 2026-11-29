@@ -1,4 +1,6 @@
 // Agent gate (stage 4A, report only): the rules of scripts/agent_gate/gate_logic.dart.
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import '../scripts/agent_gate/gate_logic.dart';
@@ -10,7 +12,31 @@ PageFetch pages(Map<String, ({Object? body, String? link})> byUrl, {Set<String> 
       return byUrl[url] ?? (body: null, link: null);
     };
 
-String linkNext(String url) => '<$url>; rel="next", <https://api.github.com/x?page=9>; rel="last"';
+/// A GitHub list URL (per_page = 100) for page [page] of endpoint [path].
+String gh(String path, int page) => 'https://api.github.com/$path?per_page=100&page=$page';
+
+/// The Link header GitHub sends on page [p] of [total] (page-number pagination).
+String? ghLink(String path, int p, int total) {
+  if (total <= 1) return null;
+  return [
+    if (p < total) ...['<${gh(path, p + 1)}>; rel="next"', '<${gh(path, total)}>; rel="last"'],
+    if (p > 1) ...['<${gh(path, p - 1)}>; rel="prev"', '<${gh(path, 1)}>; rel="first"'],
+  ].join(', ');
+}
+
+/// [n] records with numeric ids, 100 per page, GitHub-like Link headers;
+/// wrapped ({"total_count", "workflow_runs"}) or a plain array.
+PageFetch book(int n, {bool wrapped = true, int? total, String path = 'list'}) {
+  final map = <String, ({Object? body, String? link})>{};
+  final pagesCount = n == 0 ? 1 : (n + 99) ~/ 100;
+  for (var p = 1; p <= pagesCount; p++) {
+    final rows = [
+      for (var i = (p - 1) * 100; i < n && i < p * 100; i++) <String, dynamic>{'id': 1 + i},
+    ];
+    map[gh(path, p)] = (body: wrapped ? {'total_count': total ?? n, 'workflow_runs': rows} : rows, link: ghLink(path, p, pagesCount));
+  }
+  return pages(map);
+}
 
 const head = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 const old = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
@@ -92,6 +118,7 @@ GateReport eval({
   List<Map<String, dynamic>> comments = const [],
   List<Map<String, dynamic>> ciRuns = const [],
   GateConfig config = const GateConfig(),
+  DateTime? now,
 }) =>
     evaluate(
       pr: p ?? pr(),
@@ -103,6 +130,7 @@ GateReport eval({
       ciRuns: ciRuns,
       prFiles: const ['lib/x.dart'],
       config: config,
+      now: now,
     );
 
 void main() {
@@ -185,6 +213,10 @@ void main() {
   test('a comment is never PASS; a FAIL claim is respected; an older SHA is STALE', () {
     expect(eval(comments: [comment('test-report', head, 'PASS')]).item('test').verdict, Verdict.unverified);
     expect(eval(comments: [comment('test-report', head, 'FAIL')]).item('test').verdict, Verdict.fail);
+    // Found by the fuzz test: a FAIL claim on the head SHA wins over a green
+    // trusted check too (unverified evidence only makes the result worse).
+    expect(eval(runs: [run('tirlink/test', 'tirlink-codex')], comments: [comment('test-report', head, 'FAIL')]).item('test').verdict,
+        Verdict.fail);
     expect(eval(comments: [comment('test-report', old, 'PASS')]).item('test').verdict, Verdict.stale);
     expect(eval(olderTest: [run('tirlink/test', 'tirlink-codex')]).item('test').verdict, Verdict.stale,
         reason: 'a new commit voids the old test');
@@ -230,13 +262,17 @@ void main() {
   });
 
   group('pagination (Copilot audit, MEDIUM: only the first 100 results were read)', () {
-    const p1 = 'https://api.github.com/runs?page=1';
-    const p2 = 'https://api.github.com/runs?page=2';
+    final p1 = gh('runs', 1);
+    final p2 = gh('runs', 2);
 
-    test('Link header: rel="next" is followed, nothing else', () {
-      expect(nextLink(linkNext(p2)), p2);
+    test('Link header: rel="next" is followed; a malformed header is not "the end"', () {
+      expect(nextLink(ghLink('runs', 1, 2)), p2);
       expect(nextLink('<https://api.github.com/x?page=1>; rel="prev"'), isNull);
       expect(nextLink(null), isNull);
+      expect(parseLinks(null), isEmpty);
+      expect(parseLinks('garbage'), isNull);
+      expect(parseLinks('<${gh('runs', 2)}>; rel=next'), isNull, reason: 'rel without quotes');
+      expect(parseLinks('<${gh('runs', 2)}>; rel="next", <${gh('runs', 3)}>; rel="next"'), isNull, reason: 'two different next');
     });
 
     test('150 workflow runs on two pages are all read; the newest red run on page 2 makes CI FAIL', () async {
@@ -244,27 +280,27 @@ void main() {
       final older = [for (var i = 1; i <= 149; i++) wfRun(number: i, suite: i)];
       final newestRed = wfRun(number: 150, conclusion: 'failure', suite: 150);
       final fetch = pages({
-        p1: (body: {'total_count': 150, 'workflow_runs': older.sublist(0, 100)}, link: linkNext(p2)),
-        p2: (body: {'total_count': 150, 'workflow_runs': [...older.sublist(100), newestRed]}, link: null),
+        p1: (body: {'total_count': 150, 'workflow_runs': older.sublist(0, 100)}, link: ghLink('runs', 1, 2)),
+        p2: (body: {'total_count': 150, 'workflow_runs': [...older.sublist(100), newestRed]}, link: ghLink('runs', 2, 2)),
       });
       final all = await readEveryPage(fetch, p1, idOf: numericId, key: 'workflow_runs');
-      expect(all.complete, isTrue);
+      expect(all.complete, isTrue, reason: all.reason);
       expect(all.items.length, 150);
       expect(ci(runs: all.items, jobs: [job(149)]).verdict, Verdict.fail);
       // What the old single-page read saw: only green runs → it would have said PASS.
       expect(ci(runs: older.sublist(0, 100), jobs: [job(100)]).verdict, Verdict.pass);
     });
 
-    test('a short read (total_count larger), too many pages or a wrong shape is incomplete', () async {
+    test('a short read (total_count larger), a self-loop or a wrong shape is incomplete', () async {
       final short = await readEveryPage(
           pages({p1: (body: {'total_count': 150, 'workflow_runs': [wfRun()]}, link: null)}), p1,
           idOf: numericId, key: 'workflow_runs');
       expect(short.complete, isFalse);
-      // A next link back to itself (also with valid ids) is a loop, not more data.
-      final endless = await readEveryPage(
-          pages({p1: (body: [<String, dynamic>{'id': 1}], link: linkNext(p1))}), p1, idOf: numericId, maxPages: 3);
+      // A next link back to itself (also with valid ids) is not more data.
+      final self = '<$p1>; rel="next", <${gh('runs', 2)}>; rel="last"';
+      final endless = await readEveryPage(pages({p1: (body: [for (var i = 1; i <= 100; i++) <String, dynamic>{'id': i}], link: self)}),
+          p1, idOf: numericId, pageLimit: 3);
       expect(endless.complete, isFalse);
-      expect(endless.reason, contains('repeats'));
       final wrong = await readEveryPage(pages({p1: (body: {'message': 'x'}, link: null)}), p1, idOf: numericId);
       expect(wrong.complete, isFalse);
     });
@@ -301,24 +337,8 @@ void main() {
     });
   });
 
-  group('pagination hardening (Codex test of PR #274: rows ≠ unique records)', () {
-    String url(int page) => 'https://api.github.com/list?page=$page';
-
-    /// [n] records with numeric ids, 100 per page; wrapped (total_count) or a plain array.
-    PageFetch book(int n, {bool wrapped = true, int? total, int idStart = 1}) {
-      final map = <String, ({Object? body, String? link})>{};
-      final pagesCount = n == 0 ? 1 : (n + 99) ~/ 100;
-      for (var p = 1; p <= pagesCount; p++) {
-        final rows = [
-          for (var i = (p - 1) * 100; i < n && i < p * 100; i++) <String, dynamic>{'id': idStart + i},
-        ];
-        map[url(p)] = (
-          body: wrapped ? {'total_count': total ?? n, 'workflow_runs': rows} : rows,
-          link: p < pagesCount ? linkNext(url(p + 1)) : null,
-        );
-      }
-      return pages(map);
-    }
+  group('pagination hardening (Codex tests of PR #274)', () {
+    String url(int page) => gh('list', page);
 
     Future<PagedList> read(PageFetch f, {bool wrapped = true, int? expected}) =>
         readEveryPage(f, url(1), idOf: numericId, key: wrapped ? 'workflow_runs' : null, expectedCount: expected);
@@ -340,8 +360,8 @@ void main() {
     test('the same 100 records twice with total_count 200 is NOT complete (duplicates)', () async {
       final rows = [for (var i = 1; i <= 100; i++) <String, dynamic>{'id': i}];
       final f = pages({
-        url(1): (body: {'total_count': 200, 'workflow_runs': rows}, link: linkNext(url(2))),
-        url(2): (body: {'total_count': 200, 'workflow_runs': rows}, link: null),
+        url(1): (body: {'total_count': 200, 'workflow_runs': rows}, link: ghLink('list', 1, 2)),
+        url(2): (body: {'total_count': 200, 'workflow_runs': rows}, link: ghLink('list', 2, 2)),
       });
       final r = await read(f);
       expect(r.complete, isFalse);
@@ -351,14 +371,15 @@ void main() {
     test('a wrapped answer without total_count, or with a total_count that changes, is not complete', () async {
       final noTotal = pages({url(1): (body: {'workflow_runs': [<String, dynamic>{'id': 1}]}, link: null)});
       expect((await read(noTotal)).complete, isFalse);
+      final r100 = [for (var i = 1; i <= 100; i++) <String, dynamic>{'id': i}];
       final secondPageWithout = pages({
-        url(1): (body: {'total_count': 2, 'workflow_runs': [<String, dynamic>{'id': 1}]}, link: linkNext(url(2))),
-        url(2): (body: {'workflow_runs': [<String, dynamic>{'id': 2}]}, link: null),
+        url(1): (body: {'total_count': 101, 'workflow_runs': r100}, link: ghLink('list', 1, 2)),
+        url(2): (body: {'workflow_runs': [<String, dynamic>{'id': 101}]}, link: ghLink('list', 2, 2)),
       });
       expect((await read(secondPageWithout)).complete, isFalse);
       final changing = pages({
-        url(1): (body: {'total_count': 2, 'workflow_runs': [<String, dynamic>{'id': 1}]}, link: linkNext(url(2))),
-        url(2): (body: {'total_count': 3, 'workflow_runs': [<String, dynamic>{'id': 2}]}, link: null),
+        url(1): (body: {'total_count': 101, 'workflow_runs': r100}, link: ghLink('list', 1, 2)),
+        url(2): (body: {'total_count': 102, 'workflow_runs': [<String, dynamic>{'id': 101}]}, link: ghLink('list', 2, 2)),
       });
       final c = await read(changing);
       expect(c.complete, isFalse);
@@ -384,13 +405,51 @@ void main() {
     });
 
     test('a repeated next URL (loop) is not complete', () async {
+      final r100 = [for (var i = 1; i <= 100; i++) <String, dynamic>{'id': i}];
       final loop = pages({
-        url(1): (body: [<String, dynamic>{'id': 1}], link: linkNext(url(2))),
-        url(2): (body: [<String, dynamic>{'id': 2}], link: linkNext(url(1))),
+        url(1): (body: r100, link: ghLink('list', 1, 3)),
+        url(2): (body: [for (var i = 101; i <= 200; i++) <String, dynamic>{'id': i}], link: '<${url(1)}>; rel="next", <${url(3)}>; rel="last"'),
       });
-      final r = await read(loop, wrapped: false);
-      expect(r.complete, isFalse);
-      expect(r.reason, contains('repeats'));
+      expect((await read(loop, wrapped: false)).complete, isFalse);
+    });
+
+    test('Link header: malformed, contradictory or pointing elsewhere is never "the last page"', () async {
+      final r100 = [for (var i = 1; i <= 100; i++) <String, dynamic>{'id': i}];
+      final r2 = [for (var i = 101; i <= 150; i++) <String, dynamic>{'id': i}];
+      Future<PagedList> two(String? link1, String? link2) => read(
+          pages({
+            url(1): (body: r100, link: link1),
+            url(2): (body: r2, link: link2),
+          }),
+          wrapped: false);
+      // The normal GitHub shape passes.
+      expect((await two(ghLink('list', 1, 2), ghLink('list', 2, 2))).complete, isTrue);
+      // Malformed header on page 1 — before: read as "no next page" = the end.
+      expect((await two('<${url(2)}>; rel=next', null)).complete, isFalse);
+      expect((await two('nonsense', null)).complete, isFalse);
+      // next without last; last before next; announced more pages; next skips a page.
+      expect((await two('<${url(2)}>; rel="next"', ghLink('list', 2, 2))).complete, isFalse);
+      expect((await two('<${url(2)}>; rel="next", <${url(1)}>; rel="last"', ghLink('list', 2, 2))).complete, isFalse);
+      expect((await two(ghLink('list', 1, 3), ghLink('list', 2, 2))).complete, isFalse, reason: 'announced 3 pages, ended on 2');
+      expect((await two('<${url(3)}>; rel="next", <${url(3)}>; rel="last"', null)).complete, isFalse);
+      // Points to another host / endpoint.
+      expect((await two('<https://evil.example/list?per_page=100&page=2>; rel="next", <${url(2)}>; rel="last"', null)).complete,
+          isFalse);
+      expect((await two('<${gh('other', 2)}>; rel="next", <${gh('other', 2)}>; rel="last"', null)).complete, isFalse);
+      // A later page without any Link header; page 1 not full while page 2 follows.
+      expect((await two(ghLink('list', 1, 2), null)).complete, isFalse);
+      final notFull = await read(pages({
+        url(1): (body: r100.sublist(0, 99), link: ghLink('list', 1, 2)),
+        url(2): (body: r2, link: ghLink('list', 2, 2)),
+      }), wrapped: false);
+      expect(notFull.complete, isFalse);
+    });
+
+    test('a full single page without any Link header: only trusted with a known count', () async {
+      final full = pages({url(1): (body: [for (var i = 1; i <= 100; i++) <String, dynamic>{'id': i}], link: null)});
+      expect((await read(full, wrapped: false)).complete, isFalse, reason: 'cannot tell it from a cut-off answer');
+      expect((await read(full, wrapped: false, expected: 100)).complete, isTrue);
+      expect((await read(book(99, wrapped: false), wrapped: false)).complete, isTrue, reason: 'a short last page is a real end');
     });
 
     test('normal GitHub array answers: complete with every page; checked against the known count when given', () async {
@@ -398,6 +457,7 @@ void main() {
       expect((await read(book(150, wrapped: false), wrapped: false, expected: 150)).complete, isTrue);
       expect((await read(book(150, wrapped: false), wrapped: false, expected: 151)).complete, isFalse,
           reason: 'e.g. the commits list stops at 250 while the PR has more');
+      expect((await read(book(0, wrapped: false), wrapped: false, expected: 0)).complete, isTrue);
     });
 
     test('HTTP 403, 429 and 502 are errors, never data', () async {
@@ -408,7 +468,7 @@ void main() {
     });
 
     test('fail closed: an unreadable PR gets an all-UNVERIFIED report that replaces an older green one', () {
-      final r = unreadableReport(274, head.toUpperCase(), 'HTTP 429');
+      final r = unreadableReport(274, head.toUpperCase(), 'HTTP 429', now: DateTime.utc(2026, 11, 29, 12));
       expect(r.headSha, head);
       expect(r.items.every((i) => i.verdict == Verdict.unverified), isTrue);
       expect(r.ready, isFalse);
@@ -417,10 +477,10 @@ void main() {
 
     test('no false PASS on incomplete data, end to end', () async {
       // Duplicated page → incomplete → the green CI built on it is UNVERIFIED.
-      final rows = [wfRun(suite: 1)];
+      final rows = [for (var i = 1; i <= 100; i++) wfRun(number: i, suite: 1)];
       final f = pages({
-        url(1): (body: {'total_count': 2, 'workflow_runs': rows}, link: linkNext(url(2))),
-        url(2): (body: {'total_count': 2, 'workflow_runs': rows}, link: null),
+        url(1): (body: {'total_count': 200, 'workflow_runs': rows}, link: ghLink('list', 1, 2)),
+        url(2): (body: {'total_count': 200, 'workflow_runs': rows}, link: ghLink('list', 2, 2)),
       });
       final list = await read(f);
       expect(list.complete, isFalse);
@@ -436,6 +496,215 @@ void main() {
         incomplete: {if (!list.complete) 'ciRuns'},
       );
       expect(report.item('ci').verdict, Verdict.unverified);
+    });
+  });
+
+  group('freshness (owner, 29.11.2026: 90 minutes)', () {
+    test('every report carries generated_at, head SHA and valid_until = +90 min', () {
+      final t = DateTime.utc(2026, 11, 29, 12, 0);
+      final r = eval(now: t);
+      expect(r.generatedAt, t);
+      expect(r.validUntil, DateTime.utc(2026, 11, 29, 13, 30));
+      expect(r.markdown, contains('generated_at | 2026-11-29T12:00:00Z'));
+      expect(r.markdown, contains('valid_until | 2026-11-29T13:30:00Z'));
+      expect(r.markdown, contains('`$head`'));
+      expect(r.title, contains('valid until 13:30 UTC'));
+      expect(r.isCurrentAt(DateTime.utc(2026, 11, 29, 13, 30)), isTrue);
+      expect(r.isCurrentAt(DateTime.utc(2026, 11, 29, 13, 31)), isFalse, reason: 'an expired report is history, not proof');
+      expect(const GateReport(1, head, [], []).isCurrentAt(t), isFalse, reason: 'no time = never current');
+      expect(unreadableReport(1, head, 'x', now: t).validUntil, DateTime.utc(2026, 11, 29, 13, 30));
+    });
+  });
+
+  group('deterministic fuzz: corrupted API answers never read as complete', () {
+    // Every mutation below breaks the evidence in a way the reader must
+    // notice; the clean variant must always be complete with exact records.
+    const mutations = [
+      'duplicate', 'drop-total', 'change-total', 'drop-record', 'cut-link', 'bad-link', 'loop', 'elsewhere',
+      'non-object', 'no-id', 'skip-page', 'last-moves', 'overfull', 'missing-later-link',
+    ];
+    const badLinks = ['<x>', 'rel="next"', '; ;', '<>; rel="last"'];
+
+    test('2000 seeded cases: clean = complete and exact; mutated = incomplete', () async {
+      final rnd = Random(20261129);
+      var mutated = 0;
+      for (var round = 0; round < 2000; round++) {
+        final n = 101 + rnd.nextInt(450); // at least two pages
+        final wrapped = rnd.nextBool();
+        final knownCount = !wrapped && rnd.nextBool();
+        final pagesCount = (n + 99) ~/ 100;
+        final rows = [for (var i = 1; i <= n; i++) <String, dynamic>{'id': i}];
+        final pageList = [for (var p = 0; p < pagesCount; p++) List<Object?>.of(rows.sublist(p * 100, min(n, (p + 1) * 100)))];
+        final totals = List<Object?>.filled(pagesCount, n);
+        final links = <String?>[for (var p = 1; p <= pagesCount; p++) ghLink('fz', p, pagesCount)];
+        String? mutation = round % 3 == 0 ? null : mutations[rnd.nextInt(mutations.length)];
+        final p = rnd.nextInt(pagesCount); // the page to break (0-based)
+        switch (mutation) {
+          case 'duplicate':
+            pageList[p][0] = pageList[(p + 1) % pagesCount].last;
+          case 'drop-total':
+            if (wrapped) {
+              totals[p] = null;
+            } else {
+              mutation = null;
+            }
+          case 'change-total':
+            if (wrapped) {
+              totals[p] = n + 1 + rnd.nextInt(5);
+            } else {
+              mutation = null;
+            }
+          case 'drop-record':
+            // A shorter LAST page of a plain array with no known count is a
+            // normal answer — only corrupting elsewhere is detectable.
+            if (p < pagesCount - 1 || wrapped || knownCount) {
+              pageList[p].removeAt(rnd.nextInt(pageList[p].length));
+            } else {
+              mutation = null;
+            }
+          case 'cut-link':
+            if (p < pagesCount - 1) {
+              links[p] = null; // stops early: looks like the last page
+            } else {
+              mutation = null;
+            }
+          case 'bad-link':
+            links[p] = badLinks[rnd.nextInt(badLinks.length)];
+          case 'loop':
+            if (p > 0) {
+              links[p] = '<${gh('fz', 1)}>; rel="next", <${gh('fz', pagesCount)}>; rel="last"';
+            } else {
+              mutation = null;
+            }
+          case 'elsewhere':
+            if (p < pagesCount - 1) {
+              links[p] = '<https://example.com/fz?per_page=100&page=${p + 2}>; rel="next", <${gh('fz', pagesCount)}>; rel="last"';
+            } else {
+              mutation = null;
+            }
+          case 'non-object':
+            pageList[p][rnd.nextInt(pageList[p].length)] = 'x';
+          case 'no-id':
+            pageList[p][rnd.nextInt(pageList[p].length)] = <String, dynamic>{'id': rnd.nextBool() ? null : -1};
+          case 'skip-page':
+            if (p < pagesCount - 2) {
+              links[p] = '<${gh('fz', p + 3)}>; rel="next", <${gh('fz', pagesCount)}>; rel="last"';
+            } else {
+              mutation = null;
+            }
+          case 'last-moves':
+            if (p < pagesCount - 1) {
+              links[p] = '<${gh('fz', p + 2)}>; rel="next", <${gh('fz', pagesCount + 1)}>; rel="last"';
+            } else {
+              mutation = null;
+            }
+          case 'overfull':
+            // More than per_page, or a count that no longer matches.
+            if (pageList[p].length == 100 || wrapped || knownCount) {
+              pageList[p].add(<String, dynamic>{'id': 100000 + p});
+            } else {
+              mutation = null;
+            }
+          case 'missing-later-link':
+            if (p > 0) {
+              links[p] = null;
+            } else {
+              mutation = null;
+            }
+        }
+        final byUrl = <String, ({Object? body, String? link})>{
+          for (var i = 0; i < pagesCount; i++)
+            gh('fz', i + 1): (
+              body: wrapped ? {if (totals[i] != null) 'total_count': totals[i], 'workflow_runs': pageList[i]} : pageList[i],
+              link: links[i],
+            ),
+        };
+        final r = await readEveryPage(pages(byUrl), gh('fz', 1),
+            idOf: numericId, key: wrapped ? 'workflow_runs' : null, expectedCount: knownCount ? n : null);
+        if (mutation == null) {
+          expect(r.complete, isTrue, reason: 'clean round $round: ${r.reason}');
+          expect(r.items.length, n);
+        } else {
+          mutated++;
+          expect(r.complete, isFalse, reason: 'round $round, $mutation on page ${p + 1}/$pagesCount (wrapped: $wrapped)');
+        }
+      }
+      expect(mutated, greaterThan(1000));
+    });
+
+    test('2000 seeded evidence sets: a PASS never rests on an incomplete list or a wrong identity', () {
+      final rnd = Random(4242);
+      T pick<T>(List<T> l) => l[rnd.nextInt(l.length)];
+      for (var round = 0; round < 2000; round++) {
+        final runs = [
+          for (var i = 0, k = rnd.nextInt(4); i < k; i++)
+            wfRun(
+              workflowId: pick([wf, wf, 111]),
+              path: pick([ciPath, ciPath, '.github/workflows/fake.yml']),
+              sha: pick([head, head, old]),
+              event: pick(['push', 'pull_request']),
+              number: rnd.nextInt(5),
+              conclusion: pick(<String?>['success', 'success', 'failure', 'cancelled', null]),
+              status: pick(['completed', 'completed', 'in_progress']),
+              suite: rnd.nextInt(4),
+              headRepository: pick([repo, repo, 'x/fork']),
+            ),
+        ];
+        final checks = [
+          for (var i = 0, k = rnd.nextInt(4); i < k; i++)
+            pick([
+              job(rnd.nextInt(4)),
+              job(rnd.nextInt(4), conclusion: 'failure'),
+              run('tirlink/test', pick(['tirlink-codex', 'github-actions']), conclusion: pick(['success', 'failure'])),
+              run('check', 'other-app'),
+            ]),
+        ];
+        final reviews = [
+          for (var i = 0, k = rnd.nextInt(3); i < k; i++)
+            review(pick(['xalid9111', 'Copilot', 'tirlink-claude[bot]']), pick(['APPROVED', 'COMMENTED', 'CHANGES_REQUESTED']),
+                pick([head, old])),
+        ];
+        final comments = [
+          for (var i = 0, k = rnd.nextInt(3); i < k; i++)
+            comment(pick(['test-report', 'audit-report']), pick([head, old]), pick(['PASS', 'FAIL'])),
+        ];
+        final gaps = {
+          for (final s in ['ciRuns', 'checkRuns', 'reviews', 'comments', 'files', 'commits'])
+            if (rnd.nextInt(4) == 0) s,
+        };
+        final config = GateConfig(identitiesSeparated: rnd.nextBool());
+        final r = evaluate(
+          pr: pr(author: pick(['xalid9111', 'tirlink-claude[bot]'])),
+          headCheckRuns: checks,
+          olderTestRuns: const [],
+          reviews: reviews,
+          comments: comments,
+          ciWorkflowId: pick(<int?>[wf, wf, null]),
+          ciRuns: runs,
+          prFiles: pick(<List<String>?>[const ['lib/x.dart'], const ['lib/x.dart'], const [ciPath], null]),
+          incomplete: gaps,
+          config: config,
+        );
+        for (final item in r.items.where((i) => i.verdict == Verdict.pass)) {
+          expect(proofSources[item.key]!.intersection(gaps), isEmpty, reason: 'round $round: ${item.key} PASS on incomplete data');
+        }
+        if (r.item('ci').verdict == Verdict.pass) {
+          expect(runs.any((x) => x['workflow_id'] == wf && x['path'] == ciPath && x['head_sha'] == head && x['conclusion'] == 'success'),
+              isTrue, reason: 'round $round: CI PASS without a green AutoFix CI run');
+        }
+        if (r.item('test').verdict == Verdict.pass) {
+          expect(checks.any((c) => c['name'] == 'tirlink/test' && (c['app'] as Map)['slug'] == 'tirlink-codex'), isTrue);
+          expect(
+              comments.any((c) {
+                final b = c['body'] as String;
+                return b.contains('test-report') && b.contains(head) && b.contains('Result: FAIL');
+              }),
+              isFalse,
+              reason: 'round $round: a FAIL claim was ignored');
+        }
+        expect(r.item('audit').verdict, isNot(Verdict.pass), reason: 'no trusted audit verdict exists yet');
+        if (!config.identitiesSeparated) expect(r.item('owner').verdict, Verdict.unverified);
+      }
     });
   });
 }
