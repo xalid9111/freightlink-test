@@ -73,19 +73,19 @@ void main() {
     expect(src('pubspec.yaml'), contains('- assets/images/brand/'));
   });
 
-  test('Home Screen / manifest icons: square, not transparent, versioned names', () {
+  test('manifest: rounded any icons and opaque maskable icons', () {
     final manifest = jsonDecode(src('web/manifest.json')) as Map<String, dynamic>;
     final icons = [for (final i in manifest['icons'] as List) i as Map<String, dynamic>];
     expect(icons.map((i) => i['src']), [
-      'icons/tirlink-icon-v5-192.png',
-      'icons/tirlink-icon-v5-512.png',
+      'icons/tirlink-icon-v6-192.png',
+      'icons/tirlink-icon-v6-512.png',
       'icons/tirlink-icon-v5-maskable-192.png',
       'icons/tirlink-icon-v5-maskable-512.png',
     ]);
     for (final i in icons) {
       final (w, h, type) = png('web/${i['src']}');
       expect('${w}x$h', i['sizes'], reason: '${i['src']}');
-      expect(type, 2, reason: '${i['src']} has no transparency');
+      expect(type, i['purpose'] == 'any' ? 6 : 2, reason: i['src'] as String);
     }
     final html = src('web/index.html');
     expect(html, contains('<link rel="apple-touch-icon" sizes="180x180" href="icons/tirlink-apple-touch-v5.png">'));
@@ -173,13 +173,19 @@ void main() {
     await t.runAsync(() async {
       for (final p in [
         'web/icons/tirlink-apple-touch-v5.png',
-        'web/icons/tirlink-icon-v5-512.png',
+        'web/icons/tirlink-icon-v6-512.png',
         'web/icons/tirlink-icon-v5-maskable-512.png'
       ]) {
         final codec = await ui.instantiateImageCodec(File(p).readAsBytesSync());
         final img = (await codec.getNextFrame()).image;
         final px = (await img.toByteData(format: ui.ImageByteFormat.rawRgba))!;
         final n = img.width;
+        int alpha(int x, int y) => px.getUint8((y * n + x) * 4 + 3);
+        for (final (x, y) in [(0, 0), (0, n - 1), (n - 1, 0), (n - 1, n - 1)]) {
+          expect(alpha(x, y), p.contains('v6') ? 0 : 255, reason: p);
+        }
+        expect(alpha(n ~/ 2, n ~/ 2), 255, reason: p);
+
         int light(double fx, double fy) {
           final i = ((fy * (n - 1)).round() * n + (fx * (n - 1)).round()) * 4;
           return px.getUint8(i) + px.getUint8(i + 1) + px.getUint8(i + 2);
