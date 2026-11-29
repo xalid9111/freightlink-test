@@ -93,7 +93,7 @@ void main() {
     // A real load ERROR (new version published) still reloads fresh once
     // by itself; only a timeout goes straight to the buttons.
     expect(page.contains('on TimeoutException {'), isTrue);
-    expect(page.contains('if (platform.freshReload()) await Future<void>.delayed('), isTrue);
+    expect(RegExp(r'if \(platform\.freshReload\(\)\)\s+await Future<void>\.delayed\(').hasMatch(page), isTrue);
     // After a hang the web retry reloads the app (loadLibrary would wait on
     // the same hung request); the refresh button never does nothing.
     expect(page.contains('if (kIsWeb && _timedOut) {'), isTrue);
