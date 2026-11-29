@@ -9,26 +9,35 @@ Last update: 29.11.2026 · by: claude
 
 | Item | State |
 |---|---|
-| `main` head | `0986450` (PR #271) |
-| Live site https://tirlink.app | deployed from `e232118` + `0986450`, Deploy green |
+| `main` head | `6fd85be` (PR #272) |
+| Live site https://tirlink.app | deployed, Deploy green |
 | AutoFix CI on `main` | green |
-| `main` protection | **none yet** (stage 2) |
+| `main` protection | ruleset `main-protection` active (stage 2): PR only, CI `check` required, up to date, conversations resolved, no force push / delete, no bypass, 0 approvals |
+| Labels | 33 agent labels (stage 2); `owner-approved` reserved, not created |
+| Agent gate | **report only** (stage 4A, this PR) — not required |
 
 ## In progress
 
 | Task | Agent | Folder | Branch | Step |
 |---|---|---|---|---|
-| Stage 1 coordination docs | claude | temporary worktree | `claude/agents-coordination-stage1` | PR open, waiting for CI and owner |
+| Stage 4A — report-only agent gate | claude | `D:\TirLink-claude` | `claude/agents-gate-4a` | PR open, waiting for CI and owner |
 
-## Folders on the ASUS ROG
+## Folders on the ASUS ROG (git worktrees of `D:\TirLink`, stage 3)
 
-| Folder | Used by | Note |
+| Folder | Used by | State |
 |---|---|---|
-| `D:\TirLink` | owner / Claude (local Supabase, emulator, Android Studio run config) | on `main`, keep local changes |
-| `D:\TirLink-stability` | Codex + Claude (PR #270, #271) | keep as is until stage 3 |
-| `D:\TirLink-claude`, `D:\TirLink-codex`, `D:\TirLink-copilot` | planned, stage 3 | not created yet |
+| `D:\TirLink-claude` | Claude | task branches from `origin/main` |
+| `D:\TirLink-codex` | Codex (tests, emulator, local Supabase owner) | rests on `origin/main` (detached) |
+| `D:\TirLink-copilot` | Copilot (VS Code, Ask mode, audit only) | rests on `origin/main` (detached) |
+| `D:\TirLink` | owner / original clone | `main`, local `pubspec.lock` change kept |
+| `D:\TirLink-stability`, `D:\TirLink-local-dev-hygiene` | old work (PR #270, #271) | kept as they are |
+
+Shared on the PC: local Supabase (54321–54324) and emulator `TirLink_API36`
+(owner: Codex); web ports Claude 8081 · Codex 8082 · test server 8088.
 
 ## Blocked / waiting
 
-- Stage 2–6: owner approval (`docs/agents/ROADMAP.md`).
-- PR #2, #3: owner decision.
+- Stage 4B (GitHub Apps for agents) and later: owner approval
+  (`docs/agents/ROADMAP.md`). Budget for extra automation: 0 USD.
+- PR #2, #3: owner decision (analysis in the stage-1 report).
+- Owner's GitHub login stays on the PC until the owner decides.

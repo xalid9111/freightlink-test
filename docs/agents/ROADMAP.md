@@ -1,16 +1,22 @@
 # ROADMAP — stages of the coordination system
 
 > Owner: **Claude** drafts, the **owner** approves each stage separately.
-> Nothing below stage 1 is switched on yet.
+> Stages 0–3 are done; stage 4A is in review. Each later step needs the
+> owner's approval. Extra automation budget: 0 USD (owner, 29.11.2026).
 
 | Stage | What | Who | Touches the app? | State |
 |---|---|---|---|---|
 | 0 | Analysis of GitHub + local setup | Claude | no | done 29.11.2026 |
-| 1 | Documents, templates, Copilot instructions | Claude → owner merges | no | **this PR** |
-| 2 | GitHub settings: `main` ruleset, labels, delete branch on merge | owner (Claude writes the steps) | no | waiting |
-| 3 | Agent folders `D:\TirLink-claude`, `-codex`, `-copilot` (`git worktree`) | Claude, Codex told | no (existing folders kept) | waiting |
-| 4 | Agent identities + `agent-gate` check | owner + Claude | CI only (+1 line in `CLAUDE.md` §1) | waiting |
-| 5 | Pilot: one real small task through the whole chain | all | per task | waiting |
+| 1 | Documents, templates, Copilot instructions | Claude → owner merges | no | done (PR #272) |
+| 2 | GitHub settings: `main` ruleset, labels, delete branch on merge | owner (Claude wrote the steps) | no | done 29.11.2026 |
+| 3 | Agent folders `D:\TirLink-claude`, `-codex`, `-copilot` (`git worktree`) | Claude | no (existing folders kept) | done 29.11.2026 |
+| 4A | `agent-gate` **report only** (`docs/agents/AGENT_GATE.md`) + `CLAUDE.md` §1 + workflow test | Claude | CI only | **in review** |
+| 4B | GitHub Apps `tirlink-claude`, `tirlink-codex`; agents stop using the owner's login (when the owner decides) | owner + Claude | no | waiting |
+| 4C | Copilot automatic review + trusted audit verdict | owner | no (cost: within existing subscriptions only) | waiting |
+| 4D | `agent-flow`: FAIL → back to the author, max 3 fix rounds, emergency stop, board | Claude | CI only | waiting |
+| 4E | Pilot P1 (analyze warnings) through the whole chain | all | per task | waiting |
+| 4F | `agent-gate` becomes a **required** check in `main-protection` | owner | no | waiting |
+| 5 | More pilot tasks (`docs/agents/TASKS.md` P2–P6) | all | per task | waiting |
 | 6 | Automatic hand-offs through GitHub | owner decides | no | research below |
 
 ## Stage 2 — protect `main` (GitHub ruleset, no bypass)
