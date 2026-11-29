@@ -12,16 +12,16 @@ import '../localization/locale_controller.dart';
 
 /// Shows a page from a `deferred as` library: its code is downloaded only
 /// the first time the page is opened (smaller first load of the app).
-class DeferredPage extends ConsumerStatefulWidget {
+class DeferredPage extends StatefulWidget {
   final Future<void> Function() load;
   final WidgetBuilder builder;
   const DeferredPage({super.key, required this.load, required this.builder});
 
   @override
-  ConsumerState<DeferredPage> createState() => _DeferredPageState();
+  State<DeferredPage> createState() => _DeferredPageState();
 }
 
-class _DeferredPageState extends ConsumerState<DeferredPage> {
+class _DeferredPageState extends State<DeferredPage> {
   late Future<void> _future = _load();
   bool _refreshing = false;
 
@@ -39,7 +39,8 @@ class _DeferredPageState extends ConsumerState<DeferredPage> {
       _timedOut = true;
       rethrow;
     } catch (_) {
-      if (platform.freshReload()) await Future<void>.delayed(const Duration(seconds: 30));
+      if (platform.freshReload())
+        await Future<void>.delayed(const Duration(seconds: 30));
       rethrow;
     }
   }
@@ -71,7 +72,6 @@ class _DeferredPageState extends ConsumerState<DeferredPage> {
 
   @override
   Widget build(BuildContext context) {
-    final strings = ref.watch(stringsProvider);
     return FutureBuilder<void>(
       future: _future,
       builder: (context, snap) {
@@ -79,57 +79,60 @@ class _DeferredPageState extends ConsumerState<DeferredPage> {
           return widget.builder(context);
         }
         if (snap.connectionState == ConnectionState.done && snap.hasError) {
-          return Scaffold(
-            body: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        strings.t('error_generic'),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: 8,
-                        children: [
-                          OutlinedButton(
-                            onPressed: _refreshing ? null : _retry,
-                            child: Text(strings.t('common_try_again')),
-                          ),
-                          if (kIsWeb)
+          return Consumer(builder: (context, ref, _) {
+            final strings = ref.watch(stringsProvider);
+            return Scaffold(
+              body: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          strings.t('error_generic'),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 8,
+                          children: [
+                            OutlinedButton(
+                              onPressed: _refreshing ? null : _retry,
+                              child: Text(strings.t('common_try_again')),
+                            ),
+                            if (kIsWeb)
+                              TextButton(
+                                onPressed: _refreshing ? null : _refreshApp,
+                                child: Text(strings.t('tpw_refresh')),
+                              ),
                             TextButton(
-                              onPressed: _refreshing ? null : _refreshApp,
-                              child: Text(strings.t('tpw_refresh')),
+                              onPressed: _refreshing
+                                  ? null
+                                  : () {
+                                      final router = GoRouter.of(context);
+                                      if (router.canPop()) {
+                                        router.pop();
+                                      } else {
+                                        router.go('/cargo');
+                                      }
+                                    },
+                              child: Text(
+                                MaterialLocalizations.of(
+                                  context,
+                                ).backButtonTooltip,
+                              ),
                             ),
-                          TextButton(
-                            onPressed: _refreshing
-                                ? null
-                                : () {
-                                    final router = GoRouter.of(context);
-                                    if (router.canPop()) {
-                                      router.pop();
-                                    } else {
-                                      router.go('/cargo');
-                                    }
-                                  },
-                            child: Text(
-                              MaterialLocalizations.of(
-                                context,
-                              ).backButtonTooltip,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          );
+            );
+          });
         }
         return const Scaffold(body: Center(child: CircularProgressIndicator()));
       },
