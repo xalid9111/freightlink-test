@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:freightlink/core/brand/startup_animations.dart';
 import 'package:freightlink/core/brand/startup_video_format.dart';
 
 Uint8List clip([String theme = 'gunduz']) =>
@@ -57,5 +58,22 @@ void main() {
         expect(check, throwsFormatException);
       }
     }
+  });
+
+  test('admin sees what the last start did on this device (phone diagnosis)', () {
+    expect(describeStartupStatus(null), isNull);
+    expect(describeStartupStatus('not json'), isNull);
+    final played = describeStartupStatus('{"result":"played","device":"phone","theme":"night","source":"uploaded"}')!;
+    expect(played, contains('telefon, gecə, yüklənmiş video'));
+    expect(played, contains('oynadı'));
+    expect(describeStartupStatus('{"result":"autoplay-refused","device":"phone","theme":"day"}')!,
+        contains('Enerji qənaəti'));
+    expect(describeStartupStatus('{"result":"timeout","device":"phone","theme":"day","source":"uploaded"}')!,
+        contains('növbəti açılışda'));
+    expect(describeStartupStatus('{"result":"off","device":"computer","theme":"day","source":"none"}')!,
+        contains('kompüter, gündüz)'));
+    // The admin page shows it.
+    final page = File('lib/features/admin/presentation/admin_startup_animations.dart').readAsStringSync();
+    expect(page, contains('describeStartupStatus(lastStartupVideoStatus())'));
   });
 }

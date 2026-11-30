@@ -368,6 +368,9 @@
     // then a 240 ms fade. Off, reduced motion, an error or no playback within
     // STARTUP_VIDEO_WAIT_MS → the static logo (never an endless wait).
     var STARTUP_VIDEO_WAIT_MS = 2500;
+    // An uploaded clip (Supabase Storage, another server) may need longer on
+    // a phone's first download; later starts take it from the cache.
+    var STARTUP_VIDEO_WAIT_REMOTE_MS = 4000;
     var startupState = { active: false, videoDone: true, appReady: false, timers: [], themeColor: null };
 
     function clearStartupTimers() {
@@ -463,12 +466,39 @@
     // Decided at once (before the first paint), so the old logo never shows
     // under or before the animation. With no src in the markup, only the
     // selected theme can request media.
+    // What the last start did with the animation on THIS device — shown in
+    // Admin → Loqolar → Açılış animasiyaları (owner, 30.11.2026: "telefonda
+    // işləmir" — a phone has no developer tools to tell why).
+    function setStartupStatus(result, extra) {
+      try {
+        var prev = JSON.parse(localStorage.getItem('fl_startup_video_status') || '{}') || {};
+        var next = extra || {};
+        next.result = result;
+        next.at = new Date().toISOString();
+        next.device = next.device || prev.device || startupDevice();
+        next.theme = next.theme || prev.theme || (document.documentElement.classList.contains('day') ? 'day' : 'night');
+        if (!next.source && prev.source) next.source = prev.source;
+        localStorage.setItem('fl_startup_video_status', JSON.stringify(next));
+      } catch (_) {}
+    }
+
     (function () {
       var el = document.getElementById('app-loading');
       var video = el && el.querySelector('#startup-video');
-      if (!el || el.dataset.bootError || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (!el || el.dataset.bootError) return;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        setStartupStatus('reduced-motion', { source: 'none' });
+        return;
+      }
       var source = startupVideoSource();
-      if (!source || !video) return;
+      if (!source || !video) {
+        setStartupStatus('off', { source: 'none' });
+        return;
+      }
+      // An uploaded clip comes from Supabase Storage (another server): on a
+      // phone network its first download can take longer than a local clip.
+      var remote = /^https?:/.test(source);
+      setStartupStatus('loading', { source: remote ? 'uploaded' : 'built-in' });
       startupState.active = true;
       startupState.videoDone = false;
       el.classList.add('startup-pending');
@@ -479,9 +509,17 @@
         meta.setAttribute('content', document.documentElement.classList.contains('day') ? '#FFFFFF' : '#01050B');
       }
       var played = false;
-      function fallback() {
+      function fallback(reason) {
         // Static logo + spinner instead (still waits for the app).
         if (played && startupState.videoDone) return;
+        setStartupStatus(reason || 'error');
+        if (reason === 'timeout') {
+          // Keep downloading in the background (not aborted): the clip lands
+          // in the browser cache and plays at once on the next start. Before
+          // this, the slow first download was cancelled on every start, so a
+          // phone never got the uploaded clip.
+          startupVideoRequest = null;
+        }
         releaseStartupVideo(el);
         maybeLeaveStartup();
       }
@@ -497,11 +535,12 @@
       video.setAttribute('muted', '');
       video.setAttribute('playsinline', '');
       video.setAttribute('webkit-playsinline', '');
-      video.addEventListener('error', fallback, { once: true });
+      video.addEventListener('error', function () { fallback('error'); }, { once: true });
       video.addEventListener('ended', done, { once: true });
       video.addEventListener('playing', function () {
         if (played || el.classList.contains('is-leaving') || el.dataset.bootError) return;
         played = true;
+        setStartupStatus('played');
         clearStartupTimers();
         el.classList.add('startup-playing');
         el.classList.remove('startup-pending');
@@ -510,7 +549,8 @@
         startupState.timers.push(setTimeout(done, Math.min(length, 6) * 1000 + 1500));
       });
       // Not playing within the wait → the static logo, never a blank screen.
-      startupState.timers.push(setTimeout(function () { if (!played) fallback(); }, STARTUP_VIDEO_WAIT_MS));
+      startupState.timers.push(setTimeout(function () { if (!played) fallback('timeout'); },
+        remote ? STARTUP_VIDEO_WAIT_REMOTE_MS : STARTUP_VIDEO_WAIT_MS));
       var request = new AbortController();
       startupVideoRequest = request;
       // Buffer the whole small clip first so a slow transfer cannot
@@ -528,9 +568,14 @@
         video.src = startupVideoUrl;
         // Muted + playsinline autoplay; refused (e.g. iPhone Low Power Mode)
         // → the static logo.
-        return video.play();
+        var playing = video.play();
+        if (playing && playing.catch) {
+          playing.catch(function (e) {
+            fallback(e && e.name === 'NotAllowedError' ? 'autoplay-refused' : 'error');
+          });
+        }
       }).catch(function () {
-        if (!request.signal.aborted) fallback();
+        if (!request.signal.aborted) fallback('error');
       });
     })();
 

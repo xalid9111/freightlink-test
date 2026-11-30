@@ -3,6 +3,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 void cacheStartupAnimations(String json) {}
 
+String? lastStartupVideoStatus() => null;
+
 Widget startupVideoPreview(String source) {
   final url = Uri.tryParse(source);
   return url?.hasScheme == true

@@ -100,6 +100,12 @@ class _AdminStartupAnimationsState extends State<AdminStartupAnimations> {
               style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 4),
           const Text('MP4 / H.264 · 3–4 saniyə · maksimum 250 KiB.'),
+          if (describeStartupStatus(lastStartupVideoStatus()) case final status?)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(status, style: Theme.of(context).textTheme.bodySmall),
+            ),
+          const Text('Dəyişiklik hər cihazda növbəti açılışdan görünür.'),
           for (final device in StartupAnimations.devices)
             Card(
               child: Padding(
