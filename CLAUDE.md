@@ -1295,6 +1295,15 @@ files to the owner separately (they are run by hand in the SQL editor).
   reduced motion, an error, refused autoplay (e.g. iPhone Low Power Mode) or no
   playback within 2.5 s → the static logo + spinner; a stalled clip holds the
   app at most its length + 1.5 s (web/index.html, startup_speed_test).
+  The first open (owner, 30.11.2026: "telefonda ilk açılış yükləməsində
+  animasiya görünmür"): the setting reached a device only through the app
+  (localStorage fl_startup_animations_v1), so a phone's FIRST start knew
+  nothing and showed the static logo. Now, with nothing kept, index.html
+  reads the public startup_animations row itself (meta fl-supabase: the
+  public URL + anon key, filled into build/web/index.html by deploy.yml;
+  placeholders in the repo), waits at most 1.5 s, builds and keeps the same
+  config the app writes; a failure = the old behaviour ("no-setting" in Admin
+  → Açılış animasiyaları, which also says "ilk açılış").
 - AutoFix self-healing (owner, 15.11.2026: "bunları həll et və avtomatik
   həll yolunu tap"): a realtime / socket drop fails several chat streams at
   once — ONE reconnect covers them all and each is counted as recovered

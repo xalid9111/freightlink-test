@@ -12,6 +12,11 @@
 
   <!-- Browser chrome / address-bar color, matches app theme -->
   <meta name="theme-color" content="#02050C">
+  <!-- The project's public address + publishable anon key (the same values
+       the app is built with; filled in by deploy.yml, never a secret key):
+       only for reading the start-up animation setting on a device's first
+       open. Left as placeholders = the page keeps the old behaviour. -->
+  <meta name="fl-supabase" data-url="__FL_SUPABASE_URL__" data-key="__FL_SUPABASE_ANON_KEY__">
   <meta name="background-color" content="#02050C">
 
   <!-- iOS "Add to Home Screen" support. iOS does not reliably read
@@ -413,12 +418,76 @@
       return mobile ? 'phone' : 'computer';
     }
 
-    function startupVideoSource() {
-      var device = startupDevice();
-      var config = {};
+    function startupCachedConfig() {
       try {
-        config = JSON.parse(localStorage.getItem('fl_startup_animations_v1')) || {};
-      } catch (_) {}
+        var raw = localStorage.getItem('fl_startup_animations_v1');
+        return raw ? JSON.parse(raw) || null : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    // The very first open of a device (owner, 30.11.2026: "telefonda ilk
+    // açılış yükləməsində animasiya görünmür"): the setting used to reach a
+    // device only through the app (StartupAnimations.load → localStorage), so
+    // on its first start a phone knew nothing and stayed on the static logo
+    // (a phone is off until the Baş admin turns it on). Now, with nothing
+    // kept yet, the page reads the same public row (startup_animations, anon
+    // read since 0138) itself — at most STARTUP_CONFIG_WAIT_MS — and builds
+    // the same config the app writes; any failure = the old behaviour.
+    var STARTUP_CONFIG_WAIT_MS = 1500;
+    function startupFetchConfig(done) {
+      var meta = document.querySelector('meta[name="fl-supabase"]');
+      var base = meta && meta.getAttribute('data-url');
+      var key = meta && meta.getAttribute('data-key');
+      if (!base || !key || base.indexOf('__') === 0 || !/^https:[/][/][a-z0-9.-]+$/.test(base) ||
+          typeof fetch !== 'function' || typeof AbortController !== 'function') {
+        done(null);
+        return;
+      }
+      var finished = false;
+      function finish(c) {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        done(c);
+      }
+      var ctrl = new AbortController();
+      var timer = setTimeout(function () { ctrl.abort(); finish(null); }, STARTUP_CONFIG_WAIT_MS);
+      fetch(base + '/rest/v1/startup_animations?select=slot,value', {
+        signal: ctrl.signal,
+        headers: { apikey: key, Authorization: 'Bearer ' + key },
+      }).then(function (r) {
+        if (!r.ok) throw new Error('startup config ' + r.status);
+        return r.json();
+      }).then(function (rows) {
+        finish(startupConfigFromRows(rows, base));
+      }).catch(function () { finish(null); });
+    }
+
+    // The same map lib/core/brand/startup_animations.dart caches.
+    function startupConfigFromRows(rows, base) {
+      if (!Array.isArray(rows)) return null;
+      var v = {};
+      rows.forEach(function (r) { if (r && typeof r.slot === 'string') v[r.slot] = r.value; });
+      var c = {};
+      ['computer', 'phone'].forEach(function (d) {
+        c[d] = v[d + '_enabled'] === 'true' || (d === 'computer' && v[d + '_enabled'] == null);
+        ['day', 'night'].forEach(function (t) {
+          var slot = d + '_' + t;
+          var value = Object.prototype.hasOwnProperty.call(v, slot) ? v[slot] : null;
+          c[slot] = value === '' ? null
+            : value == null ? 'startup/tirlink_' + (t === 'day' ? 'gunduz' : 'gece') + '_v2.mp4'
+            : base + '/storage/v1/object/public/startup-videos/' + value;
+        });
+      });
+      try { localStorage.setItem('fl_startup_animations_v1', JSON.stringify(c)); } catch (_) {}
+      return c;
+    }
+
+    function startupVideoSource(config) {
+      var device = startupDevice();
+      config = config || {};
       if (typeof config[device] === 'boolean' ? !config[device] : device !== 'computer') return null;
       var day = document.documentElement.classList.contains('day');
       var slot = device + (day ? '_day' : '_night');
@@ -478,27 +547,50 @@
         next.device = next.device || prev.device || startupDevice();
         next.theme = next.theme || prev.theme || (document.documentElement.classList.contains('day') ? 'day' : 'night');
         if (!next.source && prev.source) next.source = prev.source;
+        if (next.first == null && prev.first != null) next.first = prev.first;
         localStorage.setItem('fl_startup_video_status', JSON.stringify(next));
       } catch (_) {}
     }
 
     (function () {
       var el = document.getElementById('app-loading');
-      var video = el && el.querySelector('#startup-video');
       if (!el || el.dataset.bootError) return;
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
         setStartupStatus('reduced-motion', { source: 'none' });
         return;
       }
-      var source = startupVideoSource();
+      var cached = startupCachedConfig();
+      if (cached) {
+        startStartupVideo(cached, false);
+        return;
+      }
+      // First open: hold the one layer (no logo flash) while the setting is
+      // read; the app never waits for it (flHideSplash still leaves).
+      startupState.active = true;
+      startupState.videoDone = false;
+      el.classList.add('startup-pending');
+      startupFetchConfig(function (config) {
+        if (el.classList.contains('is-leaving') || el.dataset.bootError) return;
+        el.classList.remove('startup-pending');
+        startupState.videoDone = true;
+        startStartupVideo(config, true);
+        maybeLeaveStartup();
+      });
+    })();
+
+    function startStartupVideo(config, firstOpen) {
+      var el = document.getElementById('app-loading');
+      var video = el && el.querySelector('#startup-video');
+      if (!el || el.dataset.bootError || el.classList.contains('is-leaving')) return;
+      var source = startupVideoSource(config);
       if (!source || !video) {
-        setStartupStatus('off', { source: 'none' });
+        setStartupStatus(config ? 'off' : 'no-setting', { source: 'none', first: !!firstOpen });
         return;
       }
       // An uploaded clip comes from Supabase Storage (another server): on a
       // phone network its first download can take longer than a local clip.
       var remote = /^https?:/.test(source);
-      setStartupStatus('loading', { source: remote ? 'uploaded' : 'built-in' });
+      setStartupStatus('loading', { source: remote ? 'uploaded' : 'built-in', first: !!firstOpen });
       startupState.active = true;
       startupState.videoDone = false;
       el.classList.add('startup-pending');
@@ -577,7 +669,7 @@
       }).catch(function () {
         if (!request.signal.aborted) fallback('error');
       });
-    })();
+    }
 
     window.flHideSplash = function () {
       startupState.appReady = true;

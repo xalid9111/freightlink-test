@@ -38,6 +38,28 @@ jobs:
             --dart-define=BUILD_ID=${{ github.sha }}
           touch build/web/.nojekyll
 
+      # The start-up animation setting on a device's first open (owner,
+      # 30.11.2026): index.html reads it with the same public URL + anon key
+      # the app is built with (both already inside main.dart.js).
+      - name: Fill index.html's public Supabase address
+        env:
+          FL_URL: ${{ secrets.SUPABASE_URL }}
+          FL_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+          p = 'build/web/index.html'
+          s = open(p).read()
+          url = os.environ.get('FL_URL', '').strip().rstrip('/')
+          key = os.environ.get('FL_KEY', '').strip()
+          if re.fullmatch(r'https://[a-z0-9.-]+', url) and re.fullmatch(r'[A-Za-z0-9._-]+', key):
+              s = s.replace('__FL_SUPABASE_URL__', url).replace('__FL_SUPABASE_ANON_KEY__', key)
+              open(p, 'w').write(s)
+              print('filled')
+          else:
+              print('skipped: values missing or unexpected')
+          PY
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web
