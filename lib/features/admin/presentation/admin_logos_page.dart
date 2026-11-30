@@ -11,6 +11,7 @@ import '../../../core/widgets/framed_image.dart';
 import '../../../core/widgets/image_frame_editor.dart';
 import '../../../core/widgets/tirlink_wordmark.dart';
 import '../../verified/verified_account.dart' show isChiefAdminProvider;
+import 'admin_startup_animations.dart';
 import 'admin_widgets.dart' show runAdmin;
 
 /// One place a logo shows (owner, 15.11.2026: "3 hissəyə ayır").
@@ -66,6 +67,8 @@ class AdminLogosPage extends ConsumerWidget {
         'Safari-də yenidən "Ana ekrana əlavə et" edin. Yüklənmə səhifəsi növbəti açılışdan yenilənir.',
         style: TextStyle(fontSize: 12.5, color: AppColors.textSoft),
       ),
+      const SizedBox(height: 24),
+      AdminStartupAnimations(chief: chief),
     ]);
   }
 }

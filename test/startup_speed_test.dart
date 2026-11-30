@@ -230,7 +230,7 @@ void main() {
       expect(html, contains(path));
       expect(File('web/$path').lengthSync(), lessThan(128 * 1024));
     }
-    expect(html.indexOf('el.dataset.customSplash ||'), lessThan(html.indexOf('video.src =')));
+    expect(html.indexOf('if (!source || !video) return;'), lessThan(html.indexOf('fetch(source')));
     expect(html.indexOf("matchMedia('(prefers-reduced-motion: reduce)').matches"), lessThan(html.indexOf('video.src =')));
     expect(html, contains("fetch(source, { signal: request.signal, priority: 'low' })"));
     expect(html, contains('return response.blob();'));

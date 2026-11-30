@@ -370,14 +370,45 @@
       el.classList.remove('startup-playing');
     }
 
+    function startupVideoSource() {
+      var ua = navigator.userAgent || '';
+      var platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+      var mobile = /Android|iPhone|iPad|iPod|Windows Phone/i.test(ua) ||
+        (navigator.userAgentData && navigator.userAgentData.mobile) ||
+        (/^Mac/i.test(platform) && navigator.maxTouchPoints > 1);
+      var device = mobile ? 'phone' : /^Win/i.test(platform) ? 'computer' : null;
+      if (!device) return null;
+      var config = {};
+      try {
+        config = JSON.parse(localStorage.getItem('fl_startup_animations_v1')) || {};
+      } catch (_) {}
+      if (typeof config[device] === 'boolean' ? !config[device] : device !== 'computer') return null;
+      var day = document.documentElement.classList.contains('day');
+      var slot = device + (day ? '_day' : '_night');
+      if (Object.prototype.hasOwnProperty.call(config, slot)) {
+        var configured = config[slot];
+        if (typeof configured !== 'string') return null;
+        if (/^startup\/tirlink_(gunduz|gece)_v2[.]mp4$/.test(configured)) return configured;
+        try {
+          var url = new URL(configured);
+          if ((url.protocol === 'https:' || url.hostname === '127.0.0.1') &&
+              url.pathname === '/storage/v1/object/public/startup-videos/' + slot + '/' + url.pathname.split('/').pop() &&
+              /^[0-9a-f]{32}[.]mp4$/.test(url.pathname.split('/').pop())) return url.href;
+        } catch (_) {}
+        return null;
+      }
+      return day ? 'startup/tirlink_gunduz_v2.mp4' : 'startup/tirlink_gece_v2.mp4';
+    }
+
     // The async Flutter bootstrap can begin downloading before the video.
     // With no src in the markup, only the selected theme can request media.
     requestAnimationFrame(function () {
       var el = document.getElementById('app-loading');
-      if (!el || el.dataset.customSplash || el.classList.contains('is-leaving') ||
+      if (!el || el.classList.contains('is-leaving') ||
           el.dataset.bootError || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var source = startupVideoSource();
       var video = el.querySelector('#startup-video');
-      if (!video) return;
+      if (!source || !video) return;
       function fallback() {
         releaseStartupVideo(el);
       }
@@ -387,17 +418,18 @@
           el.classList.add('startup-playing');
         }
       }, { once: true });
-      var source = document.documentElement.classList.contains('day')
-        ? 'startup/tirlink_gunduz_v2.mp4' : 'startup/tirlink_gece_v2.mp4';
       var request = new AbortController();
       startupVideoRequest = request;
       // Buffer the small local clip before showing it so a slow transfer
       // cannot interrupt playback. Flutter resources keep their priority.
       fetch(source, { signal: request.signal, priority: 'low' }).then(function (response) {
-        if (!response.ok) throw new Error('Startup video unavailable');
+        if (!response.ok || Number(response.headers.get('content-length')) > 256000) {
+          throw new Error('Startup video unavailable');
+        }
         return response.blob();
       }).then(function (blob) {
         if (startupVideoRequest !== request || el.classList.contains('is-leaving')) return;
+        if (!blob.size || blob.size > 256000) throw new Error('Invalid startup video size');
         startupVideoRequest = null;
         startupVideoUrl = URL.createObjectURL(blob);
         video.muted = true;
