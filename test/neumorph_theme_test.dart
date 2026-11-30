@@ -182,11 +182,14 @@ void main() {
     expect(chats, contains("onTap: () => context.pushOnce('/messages/new-group')"));
   });
 
-  test('the see-through status bar is a test on this device only (24.10.2026 tap shift)', () {
+  test('the see-through status bar in Neumorf at night for everybody (owner, 30.11.2026); off on a device = solid', () {
     final index = File('web/index.html').readAsStringSync();
-    expect(index, contains("localStorage.getItem('flutter.perf_translucent_bar') === 'true'"));
+    expect(index, contains("localStorage.getItem('flutter.perf_translucent_bar') !== 'false'"));
+    expect(index, contains('new MutationObserver(keepCover)'), reason: 'viewport-fit=cover kept (the 24.10.2026 tap shift)');
+    expect(index, contains('window.flStatusBarRoom = function'));
     expect(index, contains('viewport-fit=cover'));
-    expect(index, contains('<meta name="apple-mobile-web-app-status-bar-style" content="black">'), reason: 'everybody else: solid');
+    expect(index, contains('<meta name="apple-mobile-web-app-status-bar-style" content="black">'), reason: 'classic / day: solid');
+    expect(File('lib/core/perf/scroll_perf.dart').readAsStringSync(), contains("e.key == 'bar' ||"));
     expect(File('lib/core/perf/scroll_perf.dart').readAsStringSync(), contains("'bar': 'perf_translucent_bar'"));
   });
 

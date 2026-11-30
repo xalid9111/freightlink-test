@@ -189,7 +189,10 @@
         // viewport keeps viewport-fit=cover (Flutter's own tag drops it —
         // the 24.10.2026 tap shift) and the app gets the bar's height as
         // room on top (window.flStatusBar).
-        if (!dayNeu && localStorage.getItem('flutter.perf_translucent_bar') === 'true') {
+        // For everybody since 30.11.2026 (owner: "arxa səhifəni tam yuxarı
+        // qaldıra və ya uzada bilmirsən?"); the admin's switch turned off
+        // ('false') still gives the solid bar on that device.
+        if (!dayNeu && localStorage.getItem('flutter.perf_translucent_bar') !== 'false') {
           document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').setAttribute('content', 'black-translucent');
           var keepCover = function () {
             var m = document.querySelector('meta[name="viewport"]');

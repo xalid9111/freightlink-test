@@ -73,10 +73,11 @@ class PerfFlags {
   static bool resampleByDefault([TargetPlatform? platform]) => false;
   static final mapStill = ValueNotifier<bool>(false);
   static final noImages = ValueNotifier<bool>(false);
-  /// Test (owner, 24.11.2026: "proqramlar arasında o kəsik"): the iPhone's
-  /// status bar see-through in Neumorf at night, the graphite under the
-  /// clock (index.html applies it at the next start; this device only).
-  static final translucentBar = ValueNotifier<bool>(false);
+  /// The iPhone's status bar see-through in Neumorf at night, the graphite
+  /// under the clock (owner, 24.11.2026: "proqramlar arasında o kəsik"; on
+  /// for everybody since 30.11.2026; index.html applies it at the next start).
+  /// Turned off on a device = the solid bar there.
+  static final translucentBar = ValueNotifier<bool>(true);
 
 
   // perf_resample_v2: a choice saved under the old key (when it was on by
@@ -90,7 +91,7 @@ class PerfFlags {
     try {
       final p = await SharedPreferences.getInstance();
       for (final e in all.entries) {
-        e.value.value = p.getBool(_keys[e.key]!) ?? (e.key == 'resample' && resampleByDefault());
+        e.value.value = p.getBool(_keys[e.key]!) ?? (e.key == 'bar' || (e.key == 'resample' && resampleByDefault()));
       }
     } catch (_) {}
     _applyResample();

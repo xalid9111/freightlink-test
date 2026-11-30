@@ -286,6 +286,11 @@ files to the owner separately (they are run by hand in the SQL editor).
   and gives the app the bar's height (window.flStatusBarRoom), drawn as
   graphite room on top (NeuTopBlend). Everybody else keeps the solid bar
   until the owner confirms taps land right.
+  On for everybody (owner, 30.11.2026: "arxa səhifəni tam yuxarı qaldıra və
+  ya uzada bilmirsən?"): Neumorf at night = the see-through bar with the
+  graphite under the clock (and in the app switcher); the switch (now "Saat
+  zolağı şəffaf") turned off keeps the solid bar on that device; classic and
+  day keep the solid bar.
   Livelier night (owner's picture, 24.11.2026, task 3: "daha canlı və daha
   gözəldir"): neuDark = blue-tinted graphite #20262F, cards #242A33, a
   hotter orange (accent #FF5A12 / fill #FF3A00, gradients to it), bluish
