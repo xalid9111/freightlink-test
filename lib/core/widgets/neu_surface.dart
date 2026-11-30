@@ -29,21 +29,35 @@ class NeuSurface extends StatelessWidget {
 /// Neumorf (0137): a pressed-in surface (search fields, the switch track,
 /// the map's frame) — darker ground, the shade on its upper left edge and
 /// the light on its lower right, as in the owner's approved picture.
-BoxDecoration neuInsetDecoration({double radius = 16}) => BoxDecoration(
-      color: AppColors.cardAlt,
-      borderRadius: BorderRadius.circular(radius),
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          Color.lerp(AppColors.cardAlt, AppColors.neuShade, 0.45)!,
-          AppColors.cardAlt,
-          Color.lerp(AppColors.cardAlt, AppColors.neuLight, 0.25)!,
-        ],
-        stops: const [0, 0.35, 1],
-      ),
-      border: Border.all(color: AppColors.neuShade.withValues(alpha: 0.35), width: 0.8),
-    );
+BoxDecoration neuInsetDecoration({double radius = 16}) {
+  // By day exactly as approved; at night (owner, 30.11.2026: "batıq …
+  // hissələri bir az tündləşdir … kölgə effekti səliqəli olsun") a deeper
+  // upper-left shade that fades evenly to a soft light edge lower right.
+  final day = AppColors.isDay;
+  return BoxDecoration(
+    color: AppColors.cardAlt,
+    borderRadius: BorderRadius.circular(radius),
+    gradient: LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: day
+          ? [
+              Color.lerp(AppColors.cardAlt, AppColors.neuShade, 0.45)!,
+              AppColors.cardAlt,
+              Color.lerp(AppColors.cardAlt, AppColors.neuLight, 0.25)!,
+            ]
+          : [
+              Color.lerp(AppColors.cardAlt, AppColors.neuInsetShade, 0.7)!,
+              AppColors.cardAlt,
+              AppColors.cardAlt,
+              Color.lerp(AppColors.cardAlt, AppColors.neuLight, 0.22)!,
+            ],
+      stops: day ? const [0, 0.35, 1] : const [0, 0.3, 0.7, 1],
+    ),
+    border: Border.all(
+        color: day ? AppColors.neuShade.withValues(alpha: 0.35) : AppColors.neuInsetShade.withValues(alpha: 0.55), width: 0.8),
+  );
+}
 
 /// Neumorf: a raised surface's decoration (card colour + two shadows).
 BoxDecoration neuRaisedDecoration({double radius = 16, double depth = 1, Color? color}) => BoxDecoration(

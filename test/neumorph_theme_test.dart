@@ -34,7 +34,7 @@ void main() {
     expect(AppColors.neuRaised().length, 2);
     final neu = AppTheme.current;
     expect(neu.cardTheme.elevation, greaterThan(0));
-    expect(neu.scaffoldBackgroundColor, const Color(0xFF20262F));
+    expect(neu.scaffoldBackgroundColor, const Color(0xFF1C2029));
     AppColors.use(AppPalette.neuLight);
     expect(AppTheme.current.scaffoldBackgroundColor, const Color(0xFFE8EBF0));
   });
@@ -122,7 +122,7 @@ void main() {
     expect(await shown(AppPalette.neuLight), isFalse, reason: 'day: the light bar');
     expect(await shown(AppPalette.neuDark), isFalse, reason: 'the shade is gone at night too');
     final index = File('web/index.html').readAsStringSync();
-    expect(index, contains('html.neu, html.neu body, html.neu #app-loading { background: #20262F; }'));
+    expect(index, contains('html.neu, html.neu body, html.neu #app-loading { background: #1C2029; }'));
     expect(index, contains("localStorage.getItem('flutter.ui_neumorph_preview')"));
     expect(index, contains('<meta name="apple-mobile-web-app-status-bar-style" content="black">'),
         reason: 'the solid bar stays (a see-through one moved every tap, 24.10.2026)');
@@ -188,5 +188,28 @@ void main() {
     expect(index, contains('viewport-fit=cover'));
     expect(index, contains('<meta name="apple-mobile-web-app-status-bar-style" content="black">'), reason: 'everybody else: solid');
     expect(File('lib/core/perf/scroll_perf.dart').readAsStringSync(), contains("'bar': 'perf_translucent_bar'"));
+  });
+
+  test("night: the owner's ground #1C2029, pressed-in parts darker and even; day unchanged (30.11.2026)", () {
+    double lum(Color c) => c.computeLuminance();
+    AppColors.use(AppPalette.neuDark);
+    expect(AppColors.background, const Color(0xFF1C2029));
+    // Pressed-in parts stand darker than the ground, raised cards lighter.
+    expect(lum(AppColors.cardAlt), lessThan(lum(AppColors.background)));
+    expect(lum(AppColors.card), greaterThan(lum(AppColors.background)));
+    final inset = neuInsetDecoration(radius: 20);
+    final g = inset.gradient! as LinearGradient;
+    // Deepest at the upper left, a soft light edge at the lower right.
+    expect(lum(g.colors.first), lessThan(lum(AppColors.cardAlt)));
+    expect(lum(g.colors.last), greaterThan(lum(AppColors.cardAlt)));
+    expect(g.colors.length, 4);
+    // Raised edges keep their approved softness around the new ground.
+    expect(lum(AppColors.neuShade), lessThan(lum(AppColors.background)));
+    expect(lum(AppColors.neuLight), greaterThan(lum(AppColors.background)));
+    // Day: exactly as approved.
+    AppColors.use(AppPalette.neuLight);
+    final day = neuInsetDecoration(radius: 20).gradient! as LinearGradient;
+    expect(day.colors.length, 3);
+    expect(day.stops, const [0, 0.35, 1]);
   });
 }

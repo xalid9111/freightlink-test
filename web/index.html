@@ -151,7 +151,7 @@
     /* Neumorf (0137, owner 24.11.2026): the page ground under / around the
        app is the Neumorf colour too, so nothing black shows at the top or
        when the page is pulled (graphite at night, light grey by day). */
-    html.neu, html.neu body, html.neu #app-loading { background: #20262F; }
+    html.neu, html.neu body, html.neu #app-loading { background: #1C2029; }
     html.neu.day, html.neu.day body, html.neu.day #app-loading { background: #E8EBF0; }
     /* The clip's own ground from the very first paint (no white / black /
        graphite flash between the page, the animation and its end). */
@@ -177,7 +177,7 @@
       if (neu) {
         var dayNeu = document.documentElement.classList.contains('day');
         document.documentElement.classList.add('neu');
-        document.querySelector('meta[name="theme-color"]').setAttribute('content', dayNeu ? '#E8EBF0' : '#20262F');
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', dayNeu ? '#E8EBF0' : '#1C2029');
         // Test (admin's switch, this device only, owner 24.11.2026): the
         // status bar see-through at night so the graphite runs under the
         // clock like other apps. The page then starts under the bar, so the
