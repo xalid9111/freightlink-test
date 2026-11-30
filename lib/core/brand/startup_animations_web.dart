@@ -7,6 +7,15 @@ void cacheStartupAnimations(String json) {
   } catch (_) {}
 }
 
+/// What web/index.html did with the animation at this device's last start.
+String? lastStartupVideoStatus() {
+  try {
+    return web.window.localStorage.getItem('fl_startup_video_status');
+  } catch (_) {
+    return null;
+  }
+}
+
 Widget startupVideoPreview(String source) => _StartupVideoPreview(source);
 
 class _StartupVideoPreview extends StatefulWidget {

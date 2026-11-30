@@ -9,6 +9,36 @@ import 'startup_animations_stub.dart'
     if (dart.library.js_interop) 'startup_animations_web.dart' as platform;
 import 'startup_video_format.dart';
 
+/// Admin → Açılış animasiyaları: one line about this device's last start
+/// (web/index.html writes `fl_startup_video_status`). Null = nothing known.
+String? describeStartupStatus(String? json) {
+  if (json == null || json.isEmpty) return null;
+  Map<String, dynamic> s;
+  try {
+    s = (jsonDecode(json) as Map).cast<String, dynamic>();
+  } catch (_) {
+    return null;
+  }
+  const results = {
+    'played': 'animasiya oynadı ✓',
+    'loading': 'animasiya yüklənirdi, səhifə bağlandı',
+    'timeout': 'video vaxtında yüklənmədi — statik loqo göstərildi (video arxada keşə yüklənir, növbəti açılışda oynamalıdır)',
+    'autoplay-refused': 'cihaz avtomatik oynatmanı bloklayıb (iPhone: Enerji qənaəti rejimi) — statik loqo',
+    'error': 'video açıla bilmədi — statik loqo',
+    'reduced-motion': 'cihazda “Hərəkəti azalt” aktivdir — animasiya göstərilmir',
+    'off': 'bu cihaz üçün animasiya deaktivdir (və ya parametr hələ bu cihaza çatmayıb)',
+  };
+  final result = results[s['result']] ?? '${s['result']}';
+  final device = s['device'] == 'phone' ? 'telefon' : 'kompüter';
+  final theme = s['theme'] == 'day' ? 'gündüz' : 'gecə';
+  final source = s['source'] == 'uploaded'
+      ? ', yüklənmiş video'
+      : s['source'] == 'built-in'
+          ? ', standart video'
+          : '';
+  return 'Bu cihazda son açılış ($device, $theme$source): $result';
+}
+
 class StartupAnimations {
   static const bucket = 'startup-videos';
   static const devices = ['computer', 'phone'];

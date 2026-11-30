@@ -257,9 +257,23 @@ void main() {
     // Fallbacks: no playback within the wait or an error → static logo; a
     // stalled clip holds the app at most its length + 1.5 s.
     expect(html, contains('var STARTUP_VIDEO_WAIT_MS = 2500;'));
-    expect(html, contains('startupState.timers.push(setTimeout(function () { if (!played) fallback(); }, STARTUP_VIDEO_WAIT_MS));'));
-    expect(html, contains("video.addEventListener('error', fallback, { once: true });"));
+    expect(html, contains("startupState.timers.push(setTimeout(function () { if (!played) fallback('timeout'); },"));
+    expect(html, contains('remote ? STARTUP_VIDEO_WAIT_REMOTE_MS : STARTUP_VIDEO_WAIT_MS));'));
+    expect(html, contains("video.addEventListener('error', function () { fallback('error'); }, { once: true });"));
     expect(html, contains('Math.min(length, 6) * 1000 + 1500'));
+    // Phone fix (owner, 30.11.2026: "kompüterdə işləyir, telefonda yox"): an
+    // uploaded clip from Storage gets 4 s; a timed-out download is NOT
+    // cancelled, so it reaches the browser cache for the next start (before,
+    // it was aborted on every start and a phone never got it); a refused
+    // autoplay is told apart; the last start's result is kept for the admin.
+    expect(html, contains('var STARTUP_VIDEO_WAIT_REMOTE_MS = 4000;'));
+    final fallback = html.substring(html.indexOf('function fallback(reason) {'));
+    final timeoutBranch = fallback.substring(0, fallback.indexOf('releaseStartupVideo(el);'));
+    expect(timeoutBranch, contains("if (reason === 'timeout') {"));
+    expect(timeoutBranch, contains('startupVideoRequest = null;'), reason: 'release must not abort the download');
+    expect(html, contains("fallback(e && e.name === 'NotAllowedError' ? 'autoplay-refused' : 'error');"));
+    expect(html, contains("localStorage.setItem('fl_startup_video_status', JSON.stringify(next));"));
+    expect(html, contains("setStartupStatus('played');"));
     // Decided before the first paint (not in requestAnimationFrame), so the
     // old logo never flashes before the animation.
     expect(html.contains('requestAnimationFrame(function () {\n      var el = document.getElementById(\'app-loading\');'), isFalse);
