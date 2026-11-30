@@ -1210,6 +1210,11 @@ files to the owner separately (they are run by hand in the SQL editor).
   back to the sheet with the choice (Model alone = openMarketModels).
   MarketFilter.models holds several ticked models (model = the first);
   the search sends every spelling of each in p_models (no SQL change).
+  The filter sheet like Turbo.az (owner's pictures, 30.11.2026: "Elanları
+  göstər … sürüşdürülsə belə sabit yerində qalsın … qiymət yazmadan"):
+  "Filtrlər" + "Sıfırla" (mk-filter-reset) on top, the choices scroll in
+  between, "Elanları göstər" (mk_show_ads, mk-filter-show) fixed at the
+  bottom — a brand / model alone is enough, nothing else is required.
 - The app icon number (owner, 14.11.2026): read chats leave the phone's
   notification shade (an open chat closes its own notification, no unread =
   all chat notifications closed) and the icon number follows the unread
