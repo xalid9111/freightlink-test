@@ -407,7 +407,10 @@
     function restoreStartupThemeColor() {
       if (startupState.themeColor === null) return;
       var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', startupState.themeColor);
+      // The running app's real ground (lib/core/theme/page_ground_web.dart)
+      // wins over the colour kept when the clip started.
+      var ground = document.documentElement.getAttribute('data-ground');
+      if (meta) meta.setAttribute('content', ground || startupState.themeColor);
       startupState.themeColor = null;
     }
 

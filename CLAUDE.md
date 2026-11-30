@@ -291,6 +291,16 @@ files to the owner separately (they are run by hand in the SQL editor).
   graphite under the clock (and in the app switcher); the switch (now "Saat
   zolağı şəffaf") turned off keeps the solid bar on that device; classic and
   day keep the solid bar.
+  Safari 26 bars (owner, 01.12.2026: TırLink beside Google Sites in the app
+  switcher — "yuxarı və aşağı hissələrdə qara boşluqlar"): iOS 26 Safari
+  ignores theme-color and tints the area behind its address bar / status bar
+  and under its bottom toolbar with the html / body background (Flutter's
+  body is a fixed box at every edge); index.html only knew the last start's
+  colour (#02050C, measured in the owner's screenshot). AppColors.use now
+  paints html + body with the palette's own background (page_ground_web.dart:
+  inline background-color, html.neu / html.day kept in step, data-ground for
+  the start-up clip's theme-color restore, theme-color itself) — classic,
+  Neumorf, day and an admin's night colours alike; nothing drawn on top.
   Livelier night (owner's picture, 24.11.2026, task 3: "daha canlı və daha
   gözəldir"): neuDark = blue-tinted graphite #20262F, cards #242A33, a
   hotter orange (accent #FF5A12 / fill #FF3A00, gradients to it), bluish
