@@ -11,6 +11,7 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'core/autofix/autofix.dart';
 import 'core/brand/site_logos.dart';
+import 'core/brand/startup_animations.dart';
 import 'core/auth/auth_link_notice.dart';
 import 'core/config/supabase_config.dart';
 import 'core/router/app_router.dart';
@@ -115,6 +116,7 @@ Future<void> main() async {
   WidgetsBinding.instance.addPostFrameCallback((_) {
     // The logo of index.html goes away only now: the first screen is drawn.
     hideStartupSplash();
+    if (kIsWeb) unawaited(StartupAnimations.load());
     // Flags font: in the background, after the first screen.
     loadFlagFont();
     // The other languages, a little later (the first screen's own requests

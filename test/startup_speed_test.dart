@@ -219,4 +219,23 @@ void main() {
     final m = src('lib/main.dart');
     expect(m.indexOf('    hideStartupSplash();') > m.indexOf('WidgetsBinding.instance.addPostFrameCallback((_) {'), isTrue);
   });
+  test('web startup videos are local and selected after the theme and overrides', () {
+    final html = src('web/index.html');
+    final video = RegExp(r'<video id="startup-video"[^>]*>').firstMatch(html)!.group(0)!;
+    expect(video, contains('muted autoplay playsinline preload="none"'));
+    expect(video, isNot(contains('src=')));
+    expect(video, isNot(contains('loop')));
+    for (final mode in ['gunduz', 'gece']) {
+      final path = 'startup/tirlink_${mode}_v2.mp4';
+      expect(html, contains(path));
+      expect(File('web/$path').lengthSync(), lessThan(128 * 1024));
+    }
+    expect(html.indexOf('if (!source || !video) return;'), lessThan(html.indexOf('fetch(source')));
+    expect(html.indexOf("matchMedia('(prefers-reduced-motion: reduce)').matches"), lessThan(html.indexOf('video.src =')));
+    expect(html, contains("fetch(source, { signal: request.signal, priority: 'low' })"));
+    expect(html, contains('return response.blob();'));
+    expect(html, contains('startupVideoRequest.abort();'));
+    expect(html, contains("video.removeAttribute('src');"));
+    expect(html, contains('transition: opacity 240ms ease-out;'));
+  });
 }

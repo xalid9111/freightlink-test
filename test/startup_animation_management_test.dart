@@ -1,0 +1,61 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:freightlink/core/brand/startup_video_format.dart';
+
+Uint8List clip([String theme = 'gunduz']) =>
+    File('web/startup/tirlink_${theme}_v2.mp4').readAsBytesSync();
+
+int marker(Uint8List bytes, String text) {
+  for (var i = 0; i <= bytes.length - text.length; i++) {
+    if (String.fromCharCodes(bytes.sublist(i, i + text.length)) == text) {
+      return i;
+    }
+  }
+  throw StateError('Missing $text');
+}
+
+void main() {
+  test('both original H.264 clips are accepted', () {
+    validateStartupVideo(clip());
+    validateStartupVideo(clip('gece'));
+  });
+
+  test('dummy, oversized, truncated and other codecs are rejected', () {
+    final passes = clip();
+    // Replace every AVC marker, including the sample entry as well as brands.
+    for (var i = 0; i <= passes.length - 4; i++) {
+      if (String.fromCharCodes(passes.sublist(i, i + 4)) == 'avc1') {
+        passes.setAll(i, 'hvc1'.codeUnits);
+      }
+    }
+    for (final bytes in [
+      Uint8List(1),
+      Uint8List(startupVideoMaxBytes + 1),
+      clip().sublist(0, 300),
+      passes
+    ]) {
+      expect(() => validateStartupVideo(bytes), throwsFormatException);
+    }
+  });
+
+  test('duration boundaries are inclusive and out-of-range MP4 is rejected',
+      () {
+    for (final milliseconds in [2999, 3000, 4000, 4001]) {
+      final bytes = clip();
+      final data = ByteData.sublistView(bytes);
+      for (final box in ['mvhd', 'mdhd']) {
+        final offset = marker(bytes, box) + 4;
+        data.setUint32(offset + 12, 1000);
+        data.setUint32(offset + 16, milliseconds);
+      }
+      void check() => validateStartupVideo(bytes);
+      if (milliseconds >= 3000 && milliseconds <= 4000) {
+        expect(check, returnsNormally);
+      } else {
+        expect(check, throwsFormatException);
+      }
+    }
+  });
+}
