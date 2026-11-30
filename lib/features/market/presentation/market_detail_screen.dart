@@ -708,12 +708,18 @@ class _Specs extends StatelessWidget {
     String? v(String x) => x == '—' ? null : x;
     // One under the other with big icons (owner, 25.10.2026); only what the
     // seller gave. Status only when on order — in stock is the usual case.
+    // A trailer has no engine (owner, 30.11.2026, 0139): new / used instead.
+    final engine = marketHasEngine(l.category);
     final items = <(String, IconData, String, String?)>[
+      if (!engine && l.itemCondition != null)
+        ('condition', Icons.new_releases_outlined, s.t('mk_item_cond'), s.t('mk_cond_${l.itemCondition}')),
+      if (engine) ...[
       ('mileage', Icons.add_road, s.t('mk_mileage_short'), v(marketKm(l.mileageKm))),
       ('engine', Icons.settings_suggest_outlined, s.t('mk_engine_short'), l.engineL == null ? null : '${l.engineL} L'),
       ('power', Icons.bolt, s.t('mk_power_short'), l.powerHp == null ? null : '${l.powerHp} ${s.t('mk_hp')}'),
       ('gearbox', Icons.settings_outlined, s.t('mk_gearbox_short'), l.gearbox == null ? null : s.t('mk_gear_${l.gearbox}')),
       ('fuel', Icons.local_gas_station_outlined, s.t('mk_fuel_short'), l.fuel == null ? null : s.t('mk_fuel_${l.fuel}')),
+      ],
       ('year', Icons.calendar_month_outlined, s.t('mk_year'), l.year?.toString()),
       // Body type only when the seller chose one (0064).
       if (l.bodyType != null) ('body', Icons.local_shipping_outlined, s.t('mk_body_type'), s.t('mk_body_${l.bodyType}')),

@@ -212,4 +212,51 @@ void main() {
       expect(RegExp(r'\b(drop table|truncate)\b', caseSensitive: false).hasMatch(sql), isFalse);
     });
   });
+
+  group('trailer: new / used instead of the engine (owner, 30.11.2026, 0139)', () {
+    test('a trailer / semi-trailer has no engine, a truck has', () {
+      expect(marketHasEngine(MarketCategory.trailer), isFalse);
+      expect(marketHasEngine(MarketCategory.semitrailer), isFalse);
+      for (final c in MarketCategory.values.where((c) => c != MarketCategory.trailer && c != MarketCategory.semitrailer)) {
+        expect(marketHasEngine(c), isTrue, reason: c.name);
+      }
+    });
+
+    test('a trailer sends its condition and no engine figures', () {
+      final j = MarketDraft(
+        category: MarketCategory.trailer,
+        itemCondition: 'used',
+        mileageKm: 100000,
+        engineL: 12.8,
+        powerHp: 480,
+        gearbox: 'manual',
+        fuel: 'diesel',
+      ).toJson();
+      expect(j['item_condition'], 'used');
+      for (final k in ['mileage_km', 'engine_l', 'power_hp', 'gearbox', 'fuel']) {
+        expect(j[k], isNull, reason: k);
+      }
+    });
+
+    test('a truck keeps its engine figures and sends no condition', () {
+      final j = MarketDraft(category: MarketCategory.truck, itemCondition: 'new', mileageKm: 5, powerHp: 480, fuel: 'diesel')
+          .toJson();
+      expect(j['item_condition'], isNull);
+      expect(j['mileage_km'], 5);
+      expect(j['power_hp'], 480);
+      expect(j['fuel'], 'diesel');
+    });
+
+    test('only new / used are kept, from the database too', () {
+      expect(marketItemCondition('new'), 'new');
+      expect(marketItemCondition('used'), 'used');
+      expect(marketItemCondition('broken'), isNull);
+      expect(MarketDraft(category: MarketCategory.trailer, itemCondition: 'x').toJson()['item_condition'], isNull);
+      final l = MarketListing.fromJson({
+        'id': '1', 'owner_id': 'o', 'category': 'semitrailer', 'item_condition': 'new', 'created_at': '2026-11-30T10:00:00Z',
+      });
+      expect(l.itemCondition, 'new');
+      expect(MarketDraft.from(l).itemCondition, 'new');
+    });
+  });
 }

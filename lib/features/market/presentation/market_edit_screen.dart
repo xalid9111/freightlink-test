@@ -492,6 +492,20 @@ class _MarketEditScreenState extends ConsumerState<MarketEditScreen> {
                     ])),
                   ])),
                   _Section(n: 3, title: s.t('mk_s_tech'), child: Column(children: [
+                    // A trailer has no engine (owner, 30.11.2026, 0139):
+                    // "Yeni / İşlənmiş" instead of mileage … fuel.
+                    if (!marketHasEngine(_d.category)) ...[
+                      _label(s.t('mk_item_cond')),
+                      Align(alignment: Alignment.centerLeft, child: Wrap(spacing: 6, runSpacing: 6, children: [
+                        for (final c in kMarketItemConditions)
+                          ChoiceChip(
+                            key: ValueKey('mk-cond-$c'),
+                            label: Text(s.t('mk_cond_$c')),
+                            selected: _d.itemCondition == c,
+                            onSelected: (on) => setState(() => _d.itemCondition = on ? c : null),
+                          ),
+                      ])),
+                    ] else ...[
                     Row(children: [
                       Expanded(child: _num(_km, s.t('mk_mileage'))),
                       const SizedBox(width: 8),
@@ -517,6 +531,7 @@ class _MarketEditScreenState extends ConsumerState<MarketEditScreen> {
                       items: {for (final g in kMarketGearboxes) g: s.t('mk_gear_$g')},
                       onChanged: (v) => setState(() => _d.gearbox = v),
                     ),
+                    ],
                     // Wheel formula, equipment, damage (owner, 25.10.2026):
                     // not required; a second tap on a chosen one clears it.
                     if (marketHasAxleFormula(_d.category)) ...[
