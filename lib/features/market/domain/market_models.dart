@@ -1,6 +1,7 @@
 // TIR Bazarı (migration 0040) — models and pure logic, no Flutter and no
 // Supabase, unit-tested in test/market_logic_test.dart.
 import 'market_catalog.dart';
+import 'market_kinds.dart' show marketBodyVolume;
 
 /// Vehicle class. Medium (3.5–16 t) and light (Qazel, vans, up to 3.5 t)
 /// trucks were added after TIR (owner, 25.10.2026, 0064); the first five
@@ -85,6 +86,9 @@ class MarketListing {
   final bool? damaged;
   /// 'new' / 'used' for a trailer (0139); null = not given.
   final String? itemCondition;
+  /// Barter possible / sale with interest (credit) / dump body m³ (0140).
+  final bool barter, credit;
+  final int? bodyVolumeM3;
   final int? year, mileageKm, powerHp;
   final double? engineL, price;
   final String? gearbox, fuel;
@@ -119,6 +123,9 @@ class MarketListing {
     this.equipment = const [],
     this.damaged,
     this.itemCondition,
+    this.barter = false,
+    this.credit = false,
+    this.bodyVolumeM3,
     this.year,
     this.mileageKm,
     this.powerHp,
@@ -177,6 +184,9 @@ class MarketListing {
         equipment: marketEquipment(j['equipment']),
         damaged: j['damaged'] is bool ? j['damaged'] as bool : null,
         itemCondition: marketItemCondition(j['item_condition'] as String?),
+        barter: j['barter'] == true,
+        credit: j['credit'] == true,
+        bodyVolumeM3: marketBodyVolume(j['body_volume_m3']),
         year: _i(j['year']),
         mileageKm: _i(j['mileage_km']),
         powerHp: _i(j['power_hp']),
@@ -214,6 +224,8 @@ class MarketDraft {
   List<String> equipment;
   bool? damaged;
   String? itemCondition;
+  bool barter, credit;
+  int? bodyVolumeM3;
   int? year, mileageKm, powerHp;
   double? engineL, price, lat, lng;
   /// The seller marked the place on the map (0053).
@@ -231,6 +243,9 @@ class MarketDraft {
     List<String>? equipment,
     this.damaged,
     this.itemCondition,
+    this.barter = false,
+    this.credit = false,
+    this.bodyVolumeM3,
     this.gearbox,
     this.fuel,
     this.country,
@@ -260,6 +275,9 @@ class MarketDraft {
         equipment: [...l.equipment],
         damaged: l.damaged,
         itemCondition: l.itemCondition,
+        barter: l.barter,
+        credit: l.credit,
+        bodyVolumeM3: l.bodyVolumeM3,
         gearbox: l.gearbox,
         fuel: l.fuel,
         country: l.country,
@@ -293,6 +311,10 @@ class MarketDraft {
         'damaged': damaged,
         // Left out by the repository while 0139 is not run.
         'item_condition': marketHasEngine(category) ? null : marketItemCondition(itemCondition),
+        // Left out by the repository while 0140 is not run.
+        'barter': barter,
+        'credit': credit,
+        'body_volume_m3': bodyType == 'dump' ? marketBodyVolume(bodyVolumeM3) : null,
         'year': year,
         // A trailer has no engine (0139): its old engine figures are cleared.
         'mileage_km': marketHasEngine(category) ? mileageKm : null,

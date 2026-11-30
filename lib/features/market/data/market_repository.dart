@@ -106,7 +106,7 @@ class MarketRepository {
     // 0053 / 0064 / 0065 not run yet: save without the "exact place"
     // mark, the body type or the 0065 choices (all optional). The
     // database names one missing column at a time.
-    const optional = ['location_exact', 'body_type', 'availability', 'axle_formula', 'equipment', 'damaged', 'item_condition'];
+    const optional = ['location_exact', 'body_type', 'availability', 'axle_formula', 'equipment', 'damaged', 'item_condition', 'barter', 'credit', 'body_volume_m3'];
     var rest = data;
     while (true) {
       try {

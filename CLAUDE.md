@@ -1169,6 +1169,36 @@ files to the owner separately (they are run by hand in the SQL editor).
   <uid>, rewritten by every server answer — turned off in Profil = asked
   again) and otherwise the answer is awaited (whenKnown, ≤ 6 s);
   seller_dialog_memory_test.dart.
+  The sale form step by step (owner's approved design, 30.11.2026, SQL
+  0140: "səhifələr basıldıqca digərinə keçsin … baş qarışmadan doldursun"):
+  one section a page — "Addım n / 7" + a bar, Geri · Növbəti (the last
+  "Elanı dərc et"; a step's missing field stops Növbəti with its message;
+  the phone's back = the step before; "Saxla" keeps a draft any time).
+  Kateqoriya = one field that opens a searchable list (MarketKindPicker,
+  market_kinds.dart) in three groups — MAŞINLAR: Dartıcı (kabin, the
+  owner's icon) + the Loads icons in their order; QOŞQU / YARIMQOŞQU: Reff
+  qoşqu · Tent qoşqu · Samosval kuzası (the owner's icons,
+  assets/images/market, day + night) · Digər qoşqu; DİGƏR: Tikinti · Digər;
+  a tap on a row picks it and moves on. A row only sets category + body
+  type (the old "Kuzov tipi" chips are gone; TIR / Orta / Kiçik follow the
+  row); an older ad stands on its row or shows its category's name. A dump
+  body (Samosval, Samosval kuzası) asks "Kuzanın həcmi" 10–40 m³
+  (body_volume_m3, 1–100); the price page has "Barter mümkündür" and
+  "Faizlə (kreditlə) satış" (barter / credit) — the card's picture shows a
+  green ⇄ / orange % top left (MarketDealBadges), the ad page their rows,
+  the card's details line "30 m³". Before 0140 is run the three are left
+  out (optional columns); market_form_steps_test.dart, SQL 177.
+  TIR Bazarı page top (owner's picture, 30.11.2026): under the banner ONE
+  big orange "Elan yerləşdir" button across the page (MarketNewAdButton,
+  mk_place_ad; replaces the "Al və sat | Satış elanı yerləşdir | truck"
+  card), then the search; the classic page has no type pills any more
+  (Neumorf keeps its approved line); the computer page is unchanged.
+  Filters like Turbo.az (owner's pictures, 30.11.2026): they stay up top in
+  the search line; once that line has scrolled away above
+  (marketFiltersAway), an orange "Filtrlər" pill (MarketFloatingFilters,
+  ⚙ + the word, a dot when a filter is on) slides in on the right just above
+  the floating bar and opens the same filter sheet; back up, it goes away
+  (classic and Neumorf; the computer page is unchanged).
 - The app icon number (owner, 14.11.2026): read chats leave the phone's
   notification shade (an open chat closes its own notification, no unread =
   all chat notifications closed) and the icon number follows the unread

@@ -1,7 +1,8 @@
-// TIR Bazarı "Alış-satış | Elan yerləşdir" (owner, 14.11.2026): in Russian at
-// text size 5 the title was squeezed to one letter per line. Calibrated for
-// all six languages, all five text sizes and narrow to normal phones: the
-// title never breaks inside a word, takes at most two lines, never overflows.
+// TIR Bazarı "Elan yerləşdir" (owner's picture, 30.11.2026: one big orange
+// button across the page replaces the "Al və sat | Satış elanı yerləşdir"
+// card; the type pills are gone from the classic page). All six languages,
+// all five text sizes, narrow to normal phones: one line, never broken
+// inside a word, never overflowing.
 import 'dart:convert';
 import 'dart:io';
 
@@ -19,7 +20,6 @@ void main() {
   for (final l in ['az', 'tr', 'en', 'ru', 'ka', 'zh']) {
     testWidgets('$l: every text size and phone width', (t) async {
       final s = _lang(l);
-      final title = s.t('mk_buy_sell');
       for (final w in widths) {
         for (final k in scales) {
           await t.binding.setSurfaceSize(Size(w, 800));
@@ -30,26 +30,27 @@ void main() {
               child: Scaffold(
                 body: Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Align(alignment: Alignment.topCenter, child: MarketSellBanner(s: s, onTap: () {})),
+                  child: Align(alignment: Alignment.topCenter, child: MarketNewAdButton(s: s, onTap: () {})),
                 ),
               ),
             ),
           ));
           expect(t.takeException(), isNull, reason: '$l $w × $k');
-          final h = t.getSize(find.text(title)).height;
-          expect(h, lessThanOrEqualTo(15 * k * 1.6 * 2 + 1), reason: '$l $w × $k: at most two lines (was $h)');
           expect(find.byKey(const ValueKey('mk-new-ad')), findsOneWidget);
+          // The whole width of the page (minus its padding), one line.
+          expect(t.getSize(find.byKey(const ValueKey('mk-new-ad'))).width, w - 32, reason: '$l $w × $k');
+          final label = find.text(s.t('mk_place_ad'));
+          expect(t.getSize(label).height, lessThan(19 * k * 1.6 + 1), reason: '$l $w × $k: one line');
         }
       }
       await t.binding.setSurfaceSize(null);
     });
   }
 
-  testWidgets('a wide screen at normal size keeps the old single row', (t) async {
-    final s = _lang('az');
-    await t.binding.setSurfaceSize(const Size(600, 400));
-    await t.pumpWidget(MaterialApp(home: Scaffold(body: MarketSellBanner(s: s, onTap: () {}))));
-    expect(find.byKey(const ValueKey('mk-sell-stacked')), findsNothing);
-    await t.binding.setSurfaceSize(null);
+  test('the classic page has no type pills and no "Al və sat" card any more', () {
+    final src = File('lib/features/market/presentation/market_home_screen.dart').readAsStringSync();
+    expect(src.contains('class MarketSellBanner'), isFalse);
+    expect(src.contains('MarketNewAdButton(s: s, onTap: () => openNewMarketAd(context, ref, s))'), isTrue);
+    expect(src.contains('if (AppColors.neumorph) ...[\n                    SizedBox('), isTrue);
   });
 }

@@ -87,11 +87,34 @@ class MarketHomeScreen extends ConsumerStatefulWidget {
   ConsumerState<MarketHomeScreen> createState() => _MarketHomeScreenState();
 }
 
+/// Whether the search line (with its filter button) has gone up out of view:
+/// its lower edge [lineBottom] above the screen's [top]; not built any more
+/// (null) = far down once the page has moved.
+@visibleForTesting
+bool marketFiltersAway({required double? lineBottom, required double top, required double pixels}) =>
+    lineBottom == null ? pixels > 200 : lineBottom < top;
+
 class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
   // Made in initState, not lazily: on a computer build() returns the desktop
   // page without touching it, and a lazy controller first touched in
   // dispose() would read ref after the widget was disposed.
   late final TextEditingController _search;
+
+  /// Turbo.az-like (owner's pictures, 30.11.2026): once the search line with
+  /// its filter button has scrolled away above, a "Filtrlər" pill stands on
+  /// the right just above the floating bar; back up, it goes away.
+  final _searchKey = GlobalKey();
+  bool _floatFilters = false;
+
+  void _checkFloatFilters(ScrollMetrics m) {
+    final box = _searchKey.currentContext?.findRenderObject() as RenderBox?;
+    final away = marketFiltersAway(
+      lineBottom: box == null || !box.attached || !box.hasSize ? null : box.localToGlobal(Offset(0, box.size.height)).dy,
+      top: MediaQuery.paddingOf(context).top,
+      pixels: m.pixels,
+    );
+    if (away != _floatFilters) setState(() => _floatFilters = away);
+  }
 
   @override
   void initState() {
@@ -146,11 +169,13 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
     });
 
     return Scaffold(
-      body: SafeArea(
+      body: Stack(children: [
+      SafeArea(
         bottom: false,
         child: NotificationListener<ScrollNotification>(
           onNotification: (n) {
             if (n.metrics.pixels > n.metrics.maxScrollExtent - 600) ref.read(marketFeedProvider.notifier).loadMore();
+            if (n.metrics.axis == Axis.vertical && n.depth == 0) _checkFloatFilters(n.metrics);
             return false;
           },
           child: RefreshIndicator(
@@ -222,7 +247,7 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
                     // "+ Elan yerləşdir" on one line (the same field and the
                     // same button), then the types and the popular brands.
                     if (AppColors.neumorph) ...[
-                      Row(children: [
+                      Row(key: _searchKey, children: [
                         Expanded(
                           child: _SearchBox(
                             controller: _search,
@@ -249,9 +274,13 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
                       ]),
                       const SizedBox(height: 14),
                     ] else ...[
-                    MarketSellBanner(s: s, onTap: () => openNewMarketAd(context, ref, s)),
+                    MarketNewAdButton(s: s, onTap: () => openNewMarketAd(context, ref, s)),
                     const SizedBox(height: 14),
                     ],
+                    // The type pills stay only in Neumorf (owner's picture,
+                    // 30.11.2026: the classic page has the button, then the
+                    // search).
+                    if (AppColors.neumorph) ...[
                     SizedBox(
                       height: AppColors.neumorph ? 56 : 44,
                       child: MouseDragScroll(child: ListView(
@@ -276,6 +305,7 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
                       )),
                     ),
                     const SizedBox(height: 12),
+                    ],
                     if (AppColors.neumorph)
                       // The popular brands as round raised buttons (the same
                       // list and choice as the filter's popular brands).
@@ -306,6 +336,7 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
                       )
                     else
                     _SearchBox(
+                      key: _searchKey,
                       controller: _search,
                       hint: s.t('mk_search_hint'),
                       highlighted: filter.hasDetails,
@@ -401,6 +432,28 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
           ),
         ),
       ),
+      Positioned(
+        right: 16,
+        bottom: MediaQuery.paddingOf(context).bottom + 12,
+        child: IgnorePointer(
+          ignoring: !_floatFilters,
+          child: AnimatedSlide(
+            offset: _floatFilters ? Offset.zero : const Offset(0, 0.4),
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+            child: AnimatedOpacity(
+              opacity: _floatFilters ? 1 : 0,
+              duration: const Duration(milliseconds: 200),
+              child: MarketFloatingFilters(
+                s: s,
+                active: filter.hasDetails,
+                onTap: () => _openFilters(context, s, ref.read(marketFilterProvider)),
+              ),
+            ),
+          ),
+        ),
+      ),
+      ]),
     );
   }
 
@@ -441,76 +494,38 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
   }
 }
 
-class MarketSellBanner extends StatelessWidget {
+/// "Elan yerləşdir" — one big orange button across the page (owner's
+/// picture, 30.11.2026: replaces the "Al və sat | Satış elanı yerləşdir |
+/// truck" card); the label never breaks inside a word and only shrinks on a
+/// very narrow phone at a big text size.
+class MarketNewAdButton extends StatelessWidget {
   final AppStrings s;
   final VoidCallback onTap;
-  const MarketSellBanner({super.key, required this.s, required this.onTap});
+  const MarketNewAdButton({super.key, required this.s, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    final label = Text(s.t('mk_buy_sell'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500));
-    final button = FilledButton.icon(
-      key: const ValueKey('mk-new-ad'),
-      onPressed: onTap,
-      style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12)),
-      icon: const Icon(Icons.add_circle_outline, size: 20),
-      label: Text(s.t('mk_new_ad'), style: const TextStyle(fontWeight: FontWeight.w500)),
-    );
-    final truck = Icon(Icons.local_shipping_outlined, color: AppColors.accent);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
-      decoration: AppColors.neumorph
-          ? neuRaisedDecoration(radius: 20)
-          : BoxDecoration(
-              color: AppColors.card,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.line),
-            ),
-      // Owner, 14.11.2026: in a long language at a big text size the button
-      // left the title one letter wide (written downwards). When the title
-      // and the button do not fit side by side, the title goes on top and
-      // the button below it, across the card.
-      child: LayoutBuilder(builder: (context, c) {
-        if (sellBannerFitsInRow(context, s, c.maxWidth)) {
-          return Row(children: [Expanded(child: label), button, const SizedBox(width: 6), truck]);
-        }
-        return Column(
-          key: const ValueKey('mk-sell-stacked'),
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(children: [Expanded(child: label), truck]),
-            const SizedBox(height: 8),
-            button,
-          ],
-        );
-      }),
+    return SizedBox(
+      width: double.infinity,
+      child: FilledButton(
+        key: const ValueKey('mk-new-ad'),
+        onPressed: onTap,
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(0, 58),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.add_circle_outline, size: 26),
+            const SizedBox(width: 10),
+            Text(s.t('mk_place_ad'), maxLines: 1, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w500)),
+          ]),
+        ),
+      ),
     );
   }
-}
-
-/// True when "Alış-satış" (never broken inside a word) and the "Elan
-/// yerləşdir" button fit side by side in [width] at the current text size.
-@visibleForTesting
-bool sellBannerFitsInRow(BuildContext context, AppStrings s, double width) {
-  final scaler = MediaQuery.textScalerOf(context);
-  double w(String text, double size) {
-    final tp = TextPainter(
-      text: TextSpan(text: text, style: TextStyle(fontSize: size, fontWeight: FontWeight.w500)),
-      textDirection: TextDirection.ltr,
-      textScaler: scaler,
-      maxLines: 1,
-    )..layout();
-    return tp.width;
-  }
-
-  // The button: padding 2 × 14, icon 20, gap 8, text (14 pt) + a little room.
-  final buttonW = 28 + 20 + 8 + w(s.t('mk_new_ad'), 14) + 8;
-  const truckW = 6 + 24;
-  // The longest word of the title must fit whole; at most two lines.
-  final title = s.t('mk_buy_sell');
-  final longestWord = title.split(RegExp(r'\s+')).fold<double>(0, (m, x) => x.isEmpty ? m : (w(x, 15) > m ? w(x, 15) : m));
-  final room = width - buttonW - truckW - 8;
-  return room >= longestWord && room * 2 >= w(title, 15);
 }
 
 class _CategoryChip extends StatelessWidget {
@@ -576,6 +591,7 @@ class _SearchBox extends StatelessWidget {
   final VoidCallback? onClear;
   final VoidCallback onFilters;
   const _SearchBox({
+    super.key,
     required this.controller,
     required this.hint,
     required this.highlighted,
@@ -975,6 +991,42 @@ class _NeuBrand extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 11, color: selected ? AppColors.accent : AppColors.textSoft)),
         ]),
+      ),
+    );
+  }
+}
+
+/// The floating "Filtrlər" pill (owner's Turbo.az pictures, 30.11.2026): the
+/// filter icon + the word, orange, raised; a dot when a filter is on.
+class MarketFloatingFilters extends StatelessWidget {
+  const MarketFloatingFilters({super.key, required this.s, required this.onTap, this.active = false});
+  final AppStrings s;
+  final VoidCallback onTap;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      key: const ValueKey('mk-float-filters'),
+      color: AppColors.accentFill,
+      elevation: 6,
+      shadowColor: Colors.black54,
+      shape: const StadiumBorder(),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.tune, color: Colors.white, size: 22),
+            const SizedBox(width: 8),
+            Text(s.t('mk_filters'), style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w500)),
+            if (active) ...[
+              const SizedBox(width: 6),
+              Container(width: 8, height: 8, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)),
+            ],
+          ]),
+        ),
       ),
     );
   }
