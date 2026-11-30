@@ -1186,6 +1186,15 @@ files to the owner separately (they are run by hand in the SQL editor).
   25.11.2026: "loqo kənarları dairə şəklində olsun, kvadrat deyil"):
   index.html #app-loading img border-radius 16 px (of 72), the built-in and
   an admin's Yüklənmə səhifəsi logo alike.
+  Start-up animation (PR #279 + SQL 0138, hotfix owner 30.11.2026): when
+  the device's animation is on (computer on by default, phone only after the
+  Baş admin enables it; the setting reaches a device on its next start),
+  ONE layer shows — no old logo / spinner — the clip of the last chosen theme
+  (day / night) plays to its end while the app loads behind it, the last frame
+  stays until the app's first frame, then a 240 ms fade; never looped. Off,
+  reduced motion, an error, refused autoplay (e.g. iPhone Low Power Mode) or no
+  playback within 2.5 s → the static logo + spinner; a stalled clip holds the
+  app at most its length + 1.5 s (web/index.html, startup_speed_test).
 - AutoFix self-healing (owner, 15.11.2026: "bunları həll et və avtomatik
   həll yolunu tap"): a realtime / socket drop fails several chat streams at
   once — ONE reconnect covers them all and each is counted as recovered
