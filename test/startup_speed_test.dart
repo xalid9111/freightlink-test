@@ -232,6 +232,9 @@ void main() {
     }
     expect(html.indexOf('el.dataset.customSplash ||'), lessThan(html.indexOf('video.src =')));
     expect(html.indexOf("matchMedia('(prefers-reduced-motion: reduce)').matches"), lessThan(html.indexOf('video.src =')));
+    expect(html, contains("fetch(source, { signal: request.signal, priority: 'low' })"));
+    expect(html, contains('return response.blob();'));
+    expect(html, contains('startupVideoRequest.abort();'));
     expect(html, contains("video.removeAttribute('src');"));
     expect(html, contains('transition: opacity 240ms ease-out;'));
   });

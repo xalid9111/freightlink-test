@@ -353,13 +353,20 @@
     // The app calls this after its first frame (lib/core/startup/splash.dart):
     // the logo stays until the Yüklər page is really on screen — no empty
     // dark page in between (owner, 08.11.2026).
+    var startupVideoRequest = null;
+    var startupVideoUrl = null;
+
     function releaseStartupVideo(el) {
+      if (startupVideoRequest) startupVideoRequest.abort();
+      startupVideoRequest = null;
       var video = el.querySelector('#startup-video');
       if (video && video.hasAttribute('src')) {
         video.pause();
         video.removeAttribute('src');
         video.load();
       }
+      if (startupVideoUrl) URL.revokeObjectURL(startupVideoUrl);
+      startupVideoUrl = null;
       el.classList.remove('startup-playing');
     }
 
@@ -372,7 +379,7 @@
       var video = el.querySelector('#startup-video');
       if (!video) return;
       function fallback() {
-        if (video.hasAttribute('src')) releaseStartupVideo(el);
+        releaseStartupVideo(el);
       }
       video.addEventListener('error', fallback, { once: true });
       video.addEventListener('playing', function () {
@@ -380,19 +387,33 @@
           el.classList.add('startup-playing');
         }
       }, { once: true });
-      video.muted = true;
-      video.src = document.documentElement.classList.contains('day')
+      var source = document.documentElement.classList.contains('day')
         ? 'startup/tirlink_gunduz_v2.mp4' : 'startup/tirlink_gece_v2.mp4';
-      try {
-        var playback = video.play();
-        if (playback) playback.catch(fallback);
-      } catch (e) { fallback(); }
+      var request = new AbortController();
+      startupVideoRequest = request;
+      // Buffer the small local clip before showing it so a slow transfer
+      // cannot interrupt playback. Flutter resources keep their priority.
+      fetch(source, { signal: request.signal, priority: 'low' }).then(function (response) {
+        if (!response.ok) throw new Error('Startup video unavailable');
+        return response.blob();
+      }).then(function (blob) {
+        if (startupVideoRequest !== request || el.classList.contains('is-leaving')) return;
+        startupVideoRequest = null;
+        startupVideoUrl = URL.createObjectURL(blob);
+        video.muted = true;
+        video.src = startupVideoUrl;
+        return video.play();
+      }).catch(function (error) {
+        if (!request.signal.aborted) fallback();
+      });
     });
 
     window.flHideSplash = function () {
       var el = document.getElementById('app-loading');
       if (!el || el.classList.contains('is-leaving')) return;
       el.classList.add('is-leaving');
+      if (startupVideoRequest) startupVideoRequest.abort();
+      startupVideoRequest = null;
       var video = el.querySelector('#startup-video');
       if (video) video.pause();
       function finish() {
