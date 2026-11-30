@@ -99,10 +99,26 @@
       align-items: center;
       justify-content: center;
       gap: 14px;
+      transition: opacity 240ms ease-out;
       font-family: Arial, 'Liberation Sans', Helvetica, sans-serif;
       color: #fff;
       background: #02050C;
     }
+    #app-loading.is-leaving { opacity: 0; pointer-events: none; }
+    #startup-video {
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      width: min(100%, calc(100vh * 512 / 910));
+      width: min(100%, calc(100dvh * 512 / 910));
+      aspect-ratio: 512 / 910;
+      object-fit: contain;
+      pointer-events: none;
+      visibility: hidden;
+    }
+    #app-loading.startup-playing #startup-video { visibility: visible; }
+    #app-loading.startup-playing picture,
+    #app-loading.startup-playing .spinner { visibility: hidden; }
     #app-loading img {
       width: 72px;
       height: 72px;
@@ -121,6 +137,10 @@
       border-radius: 50%;
       animation: fl-spin 0.9s linear infinite;
     }
+    @media (prefers-reduced-motion: reduce) {
+      #app-loading { transition: none; }
+      #app-loading .spinner { animation: none; }
+    }
     @keyframes fl-spin { to { transform: rotate(360deg); } }
     /* Day mode (Settings → Görünüş): light splash, no dark flash. */
     html.day, html.day body, html.day #app-loading { background: #FFFFFF; color: #0F1B2D; }
@@ -130,6 +150,8 @@
        when the page is pulled (graphite at night, light grey by day). */
     html.neu, html.neu body, html.neu #app-loading { background: #20262F; }
     html.neu.day, html.neu.day body, html.neu.day #app-loading { background: #E8EBF0; }
+    html #app-loading.startup-playing { background: #01050B; }
+    html.day #app-loading.startup-playing { background: #FFF; }
   </style>
   <script>
     // The app keeps the choice in localStorage (SharedPreferences key
@@ -191,6 +213,7 @@
   <div id="app-loading">
     <picture><source srcset="icons/tirlink-splash-v5-144.webp" type="image/webp"><img src="icons/tirlink-splash-v5-144.png" alt="TırLink" width="72" height="72"></picture>
     <div class="spinner"></div>
+    <video id="startup-video" muted autoplay playsinline preload="none" aria-hidden="true"></video>
   </div>
   <!-- The Baş admin's logos (Admin → Loqolar, SQL 0124), the device's last copy. -->
   <script id="site-logos">
@@ -292,6 +315,7 @@
     if (!url) return;
     var box = document.getElementById('app-loading');
     if (!box) return;
+    box.dataset.customSplash = 'true';
     links('#app-loading picture source').forEach(function (s) { s.remove(); });
     var img = box.querySelector('img');
     if (img) img.setAttribute('src', url);
@@ -329,9 +353,58 @@
     // The app calls this after its first frame (lib/core/startup/splash.dart):
     // the logo stays until the Yüklər page is really on screen — no empty
     // dark page in between (owner, 08.11.2026).
+    function releaseStartupVideo(el) {
+      var video = el.querySelector('#startup-video');
+      if (video && video.hasAttribute('src')) {
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+      }
+      el.classList.remove('startup-playing');
+    }
+
+    // The async Flutter bootstrap can begin downloading before the video.
+    // With no src in the markup, only the selected theme can request media.
+    requestAnimationFrame(function () {
+      var el = document.getElementById('app-loading');
+      if (!el || el.dataset.customSplash || el.classList.contains('is-leaving') ||
+          el.dataset.bootError || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var video = el.querySelector('#startup-video');
+      if (!video) return;
+      function fallback() {
+        if (video.hasAttribute('src')) releaseStartupVideo(el);
+      }
+      video.addEventListener('error', fallback, { once: true });
+      video.addEventListener('playing', function () {
+        if (!el.classList.contains('is-leaving') && !el.dataset.bootError) {
+          el.classList.add('startup-playing');
+        }
+      }, { once: true });
+      video.muted = true;
+      video.src = document.documentElement.classList.contains('day')
+        ? 'startup/tirlink_gunduz_v2.mp4' : 'startup/tirlink_gece_v2.mp4';
+      try {
+        var playback = video.play();
+        if (playback) playback.catch(fallback);
+      } catch (e) { fallback(); }
+    });
+
     window.flHideSplash = function () {
       var el = document.getElementById('app-loading');
-      if (el) el.remove();
+      if (!el || el.classList.contains('is-leaving')) return;
+      el.classList.add('is-leaving');
+      var video = el.querySelector('#startup-video');
+      if (video) video.pause();
+      function finish() {
+        releaseStartupVideo(el);
+        el.remove();
+      }
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        finish();
+      } else {
+        el.addEventListener('transitionend', finish, { once: true });
+        setTimeout(finish, 280);
+      }
     };
     function flShowBootError(msg) {
       var el = document.getElementById('app-loading');
@@ -340,6 +413,8 @@
         el.id = 'app-loading';
         document.body.appendChild(el);
       }
+      el.dataset.bootError = 'true';
+      releaseStartupVideo(el);
       var box = document.createElement('pre');
       box.style.cssText = 'color:#FF8A5C;font-size:12px;max-width:90%;' +
         'white-space:pre-wrap;text-align:center;margin-top:16px;';
