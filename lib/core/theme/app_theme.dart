@@ -259,15 +259,18 @@ class AppColors {
   static Color get promoVip => isDay ? const Color(0xFFE2620A) : const Color(0xFFFF9124);
   static Color get promoPremium => isDay ? const Color(0xFFB98600) : const Color(0xFFFFC83D);
   /// UTEP Reklam owner panel (owner's picture, 10.11.2026): dark teal glass
-  /// at night, a light version by day — only inside the UTEP module.
-  static Color get adbBg => isDay ? const Color(0xFFF2F7F7) : const Color(0xFF061416);
-  static Color get adbBgGlow => isDay ? const Color(0xFFDDEFEE) : const Color(0xFF0C2E30);
-  static Color get adbPanel => isDay ? const Color(0xFFFFFFFF) : const Color(0xFF0C2225);
-  static Color get adbPanelHi => isDay ? const Color(0xFFE6F4F2) : const Color(0xFF0F3634);
-  static Color get adbLine => isDay ? const Color(0xFFCFE3E1) : const Color(0xFF1C4447);
-  static Color get adbTeal => isDay ? const Color(0xFF0E8C80) : const Color(0xFF1FC7B4);
-  static Color get adbText => isDay ? const Color(0xFF10262A) : const Color(0xFFFFFFFF);
-  static Color get adbTextSoft => isDay ? const Color(0xFF5B7276) : const Color(0xFFB4C6C8);
+  /// at night, a light version by day — only inside the UTEP module. In
+  /// Neumorf (owner, 30.11.2026: "Neuro reklam bölməsinə tətbiq olunmayıb")
+  /// the ground, panels, lines, texts and the chosen colour follow the
+  /// Neumorf palette (orange accent); the money colours stay.
+  static Color get adbBg => neumorph ? background : isDay ? const Color(0xFFF2F7F7) : const Color(0xFF061416);
+  static Color get adbBgGlow => neumorph ? background : isDay ? const Color(0xFFDDEFEE) : const Color(0xFF0C2E30);
+  static Color get adbPanel => neumorph ? card : isDay ? const Color(0xFFFFFFFF) : const Color(0xFF0C2225);
+  static Color get adbPanelHi => neumorph ? card : isDay ? const Color(0xFFE6F4F2) : const Color(0xFF0F3634);
+  static Color get adbLine => neumorph ? lineSoft : isDay ? const Color(0xFFCFE3E1) : const Color(0xFF1C4447);
+  static Color get adbTeal => neumorph ? accent : isDay ? const Color(0xFF0E8C80) : const Color(0xFF1FC7B4);
+  static Color get adbText => neumorph ? text : isDay ? const Color(0xFF10262A) : const Color(0xFFFFFFFF);
+  static Color get adbTextSoft => neumorph ? textSoft : isDay ? const Color(0xFF5B7276) : const Color(0xFFB4C6C8);
   static Color get adbIncome => isDay ? const Color(0xFF16A34A) : const Color(0xFF4ADE80);
   static Color get adbSpend => isDay ? const Color(0xFFDC2626) : const Color(0xFFFF6B6B);
   static Color get adbNet => isDay ? const Color(0xFF2563EB) : const Color(0xFF3BA2FF);

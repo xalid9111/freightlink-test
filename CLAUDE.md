@@ -312,6 +312,17 @@ files to the owner separately (they are run by hand in the SQL editor).
   Mesajlar when switching Şəxsi · Qruplar · Bəyəndiklərim): an animated
   decoration (AnimatedContainer) interpolates borders with BoxBorder.lerp,
   which threw for any other BoxBorder; guarded by neumorph_theme_test.
+  UTEP Reklam and Şəxsi məlumatlarım in Neumorf (owner, 30.11.2026: "Neuro
+  reklam bölməsinə tətbiq olunmayıb. Tətbiq et. Və digər göstərdiyim
+  səhifələr"): with Neumorf on, the module's adb* ground / panel / line /
+  text and its teal follow the Neumorf palette (orange accent; the money
+  colours — income, minus, gold, the bar — stay); AdbizGlass, AdbizCard, the
+  month / year rows and the list cards (AdbizListCard: Reklam idarəetməsi's
+  companies, the day history) are raised, the Gün · Ay · İl track and the
+  three chips pressed in; Şəxsi məlumatlarım's card raised, its rows (name,
+  e-mail + phone, birth date, gender, phone hidden) pressed in
+  (_personalRowBox, a name error keeps its red edge). Classic unchanged
+  (neumorph_adbiz_test.dart).
 - Night (dark) theme is the default and its look never changes; Day
   mode (owner, 18.10.2026) is chosen in Settings and kept on the device.
   Night colours (owner, 29.10.2026, 0076): only the admin changes them,

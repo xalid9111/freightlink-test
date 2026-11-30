@@ -731,6 +731,21 @@ class ProfileTirParkScreen extends ConsumerWidget {
 
 /// Photo (tap to change), name + pencil, role · country, badges, and the
 /// e-mail / phone box (tap to add or change the phone).
+/// A row of "Şəxsi məlumatlarım" (name, e-mail + phone, birth date, gender,
+/// phone hidden): a thin outline, or in Neumorf (owner, 30.11.2026: "digər
+/// göstərdiyim səhifələr") pressed in like the other fields; an error keeps
+/// its red edge.
+BoxDecoration _personalRowBox({bool error = false}) {
+  if (AppColors.neumorph) {
+    final d = neuInsetDecoration(radius: 16);
+    return error ? d.copyWith(border: Border.all(color: AppColors.danger)) : d;
+  }
+  return BoxDecoration(
+    borderRadius: BorderRadius.circular(16),
+    border: Border.all(color: error ? AppColors.danger : AppColors.line),
+  );
+}
+
 class _ProfileCard extends ConsumerStatefulWidget {
   final String userId;
   final String fallbackName;
@@ -1267,11 +1282,14 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
 
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.line),
-      ),
+      // Neumorf (owner, 30.11.2026): the card raised, its rows pressed in.
+      decoration: AppColors.neumorph
+          ? neuRaisedDecoration(radius: 20)
+          : BoxDecoration(
+              color: AppColors.card,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppColors.line),
+            ),
       child: Column(
         children: [
           Row(
@@ -1359,10 +1377,7 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
           Container(
             key: const ValueKey('profile-name-box'),
             padding: const EdgeInsets.fromLTRB(14, 4, 10, 4),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: _nameError == null ? AppColors.line : AppColors.danger),
-            ),
+            decoration: _personalRowBox(error: _nameError != null),
             child: Row(children: [
               Icon(Icons.person_outline, size: 22, color: AppColors.text),
               const SizedBox(width: 14),
@@ -1406,10 +1421,7 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
             onTap: _editPhone,
             child: Container(
               padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.line),
-              ),
+              decoration: _personalRowBox(),
               child: Row(
                 children: [
                   Expanded(
@@ -1451,10 +1463,7 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
             onTap: () => _editBirth(birth, lang),
             child: Container(
               padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.line),
-              ),
+              decoration: _personalRowBox(),
               child: Row(children: [
                 Icon(Icons.cake_outlined, size: 22, color: AppColors.text),
                 const SizedBox(width: 14),
@@ -1483,10 +1492,7 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
           Container(
             key: const ValueKey('profile-gender'),
             padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.line),
-            ),
+            decoration: _personalRowBox(),
             child: Row(children: [
               Icon(Icons.wc_outlined, size: 22, color: AppColors.text),
               const SizedBox(width: 14),
@@ -1507,10 +1513,7 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
           Container(
             key: const ValueKey('profile-phone-hidden'),
             padding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.line),
-            ),
+            decoration: _personalRowBox(),
             child: SwitchListTile(
               key: const ValueKey('profile-phone-hidden-switch'),
               contentPadding: EdgeInsets.zero,

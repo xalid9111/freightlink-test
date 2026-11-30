@@ -114,7 +114,7 @@ class _AdbizNotebookScreenState extends ConsumerState<AdbizNotebookScreen> {
           Text(s.t('adb_history'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.text)),
           const SizedBox(height: 8),
           for (final d in history.take(60))
-            Card(
+            AdbizListCard(
               margin: const EdgeInsets.only(bottom: 6),
               child: ListTile(
                 key: ValueKey('adb-hist-${d.id}'),
