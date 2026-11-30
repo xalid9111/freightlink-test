@@ -308,6 +308,10 @@ files to the owner separately (they are run by hand in the SQL editor).
   neuRaisedDecoration / NeuRoundButton / NeuSurface and the round raised
   buttons use it. A card with its own colour or a VIP / Premium frame keeps
   that. Night only; day and classic unchanged.
+  NeuRimBorder is a Border with no sides (owner, 30.11.2026: grey boxes on
+  Mesajlar when switching Şəxsi · Qruplar · Bəyəndiklərim): an animated
+  decoration (AnimatedContainer) interpolates borders with BoxBorder.lerp,
+  which threw for any other BoxBorder; guarded by neumorph_theme_test.
 - Night (dark) theme is the default and its look never changes; Day
   mode (owner, 18.10.2026) is chosen in Settings and kept on the device.
   Night colours (owner, 29.10.2026, 0076): only the admin changes them,
