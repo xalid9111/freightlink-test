@@ -107,10 +107,14 @@ class AppPalette {
     brightness: Brightness.dark,
     // Livelier night (owner's picture, 24.11.2026: "daha canlı və daha
     // gözəldir"): a blue-tinted graphite, a hotter orange, bluish soft text.
-    background: Color(0xFF20262F),
+    // The owner's ground (30.11.2026: his picture, #1C2029 — "yarımçıq
+    // olan arxa fonu sil və əvəzinə bunu qoy").
+    background: Color(0xFF1C2029),
     hero: Color(0xFF1C222A),
     card: Color(0xFF242A33),
-    cardAlt: Color(0xFF1B2028),
+    // Pressed-in parts a little darker (owner, 30.11.2026: "batıq olan və
+    // dərinlik görünən hissələri bir az tündləşdir").
+    cardAlt: Color(0xFF15191F),
     line: Color(0xFF323A46),
     lineSoft: Color(0xFF2A313B),
     text: Color(0xFFF2F5FA),
@@ -176,15 +180,41 @@ class AppColors {
   static bool get neumorph => _p.neumorph;
   /// Neumorf: the shade (lower right) and the light (upper left) of a
   /// raised card.
-  static Color get neuShade => isDay ? const Color(0xFFC3C9D3) : const Color(0xFF12161C);
-  static Color get neuLight => isDay ? const Color(0xFFFFFFFF) : const Color(0xFF2E3642);
+  // Night: the same distance from the owner's ground (#1C2029, 30.11.2026)
+  // as from the old one, so raised edges stay as soft as approved.
+  static Color get neuShade => isDay ? const Color(0xFFC3C9D3) : const Color(0xFF0E1217);
+  static Color get neuLight => isDay ? const Color(0xFFFFFFFF) : const Color(0xFF2A2F39);
+  /// The deepest corner of a pressed-in part (upper left); by day the shade.
+  static Color get neuInsetShade => isDay ? neuShade : const Color(0xFF0B0E13);
   /// A raised neumorf surface's two shadows (Neumorf only; empty otherwise).
+  ///
+  /// At night the owner's chosen "Qabarıq yastıq" (30.11.2026, variant 1):
+  /// one light from the upper left — a deep soft shadow cast lower right
+  /// (CSS 7 px / 16 px, black 55 %) and a faint light upper left (CSS −5 px /
+  /// 13 px, white 3.5 %); Flutter's blurRadius = (CSS blur / 2 − 0.5) / 0.577.
+  /// By day as approved.
   static List<BoxShadow> neuRaised({double depth = 1}) => !neumorph
       ? const []
-      : [
-          BoxShadow(color: neuShade, offset: Offset(5 * depth, 5 * depth), blurRadius: 12 * depth),
-          BoxShadow(color: neuLight, offset: Offset(-4 * depth, -4 * depth), blurRadius: 10 * depth),
-        ];
+      : isDay
+          ? [
+              BoxShadow(color: neuShade, offset: Offset(5 * depth, 5 * depth), blurRadius: 12 * depth),
+              BoxShadow(color: neuLight, offset: Offset(-4 * depth, -4 * depth), blurRadius: 10 * depth),
+            ]
+          : [
+              BoxShadow(color: const Color(0x8C000000), offset: Offset(7 * depth, 7 * depth), blurRadius: 13 * depth),
+              BoxShadow(color: const Color(0x09FFFFFF), offset: Offset(-5 * depth, -5 * depth), blurRadius: 10.4 * depth),
+            ];
+
+  /// The raised surface itself at night ("Qabarıq yastıq"): lit upper left,
+  /// darker lower right; null by day / in the classic look (plain card).
+  static Gradient? get neuSurfaceGradient => !neumorph || isDay
+      ? null
+      : const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF2A303A), Color(0xFF242A33), Color(0xFF1F242C)],
+          stops: [0, 0.45, 1],
+        );
 
   /// Load-type tiles on the Loads page and the load form (owner,
   /// 21.10.2026). Day: a white tile, dark navy picture and text, a thin

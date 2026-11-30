@@ -564,7 +564,7 @@ class _NeuChatRow extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
             child: Row(children: [
               Container(
-                decoration: BoxDecoration(color: AppColors.card, shape: BoxShape.circle, boxShadow: AppColors.neuRaised(depth: 0.6)),
+                decoration: neuRaisedDecoration(circle: true, depth: 0.6),
                 padding: const EdgeInsets.all(2),
                 child: avatar,
               ),
@@ -588,7 +588,7 @@ class _NeuChatRow extends StatelessWidget {
                     : Container(
                         width: 28,
                         height: 28,
-                        decoration: BoxDecoration(color: AppColors.card, shape: BoxShape.circle, boxShadow: AppColors.neuRaised(depth: 0.4)),
+                        decoration: neuRaisedDecoration(circle: true, depth: 0.4),
                         child: Icon(Icons.chevron_right, size: 17, color: AppColors.textSoft),
                       ),
               ]),

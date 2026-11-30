@@ -8,6 +8,7 @@ import '../../../../core/widgets/retry_asset_image.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/neu_surface.dart' show neuRaisedDecoration;
 import '../../../../core/widgets/user_avatar.dart';
 import '../../../../repositories/profile_repository.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
@@ -228,7 +229,7 @@ class HeaderCircle extends StatelessWidget {
           key: const ValueKey('header-circle-neu'),
           width: size,
           height: size,
-          decoration: BoxDecoration(color: AppColors.card, shape: BoxShape.circle, boxShadow: AppColors.neuRaised(depth: 0.8)),
+          decoration: neuRaisedDecoration(circle: true, depth: 0.8),
           child: Material(
             type: MaterialType.transparency,
             child: InkWell(
