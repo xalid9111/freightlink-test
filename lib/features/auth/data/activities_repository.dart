@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/supabase_config.dart';
@@ -61,6 +64,30 @@ class MyActivitiesController extends StateNotifier<AsyncValue<Set<Activity>>> {
       return;
     }
     state = await AsyncValue.guard(() => _repo.mine(_uid));
+    _remember();
+  }
+
+  /// Keeps on the device whether "Satış" is on for this account, so a
+  /// later visit does not ask again before the server has answered.
+  void _remember() {
+    final v = state.valueOrNull;
+    if (_uid != null && v != null) unawaited(SellerMemory.set(_uid, v.contains(Activity.seller)));
+  }
+
+  /// The activities once the server has answered (waits up to [timeout]);
+  /// null when it could not be read (owner, 30.11.2026: the "Satış" dialog
+  /// came on every visit because a quick tap read the still-empty state).
+  Future<Set<Activity>?> whenKnown({Duration timeout = const Duration(seconds: 6)}) async {
+    if (!state.isLoading) return state.valueOrNull;
+    final done = Completer<Set<Activity>?>();
+    final remove = addListener((s) {
+      if (!s.isLoading && !done.isCompleted) done.complete(s.valueOrNull);
+    }, fireImmediately: false);
+    try {
+      return await done.future.timeout(timeout, onTimeout: () => null);
+    } finally {
+      remove();
+    }
   }
 
   /// Optimistic: the button changes at once; on a server error the old
@@ -71,6 +98,7 @@ class MyActivitiesController extends StateNotifier<AsyncValue<Set<Activity>>> {
     state = AsyncValue.data(next);
     try {
       state = AsyncValue.data(await _repo.save(next));
+      _remember();
     } catch (_) {
       state = AsyncValue.data(before);
       rethrow;
@@ -81,6 +109,30 @@ class MyActivitiesController extends StateNotifier<AsyncValue<Set<Activity>>> {
   Future<void> enable(Activity a) async {
     if ((state.valueOrNull ?? const {}).contains(a)) return;
     await toggle(a);
+  }
+}
+
+/// Device memory of "Satış is on" per account (owner, 30.11.2026: "bir
+/// dəfə seçildikdən sonra yaddaşda qalsın"). Only a hint to skip the
+/// dialog before the server answers; the server's answer always wins and
+/// rewrites it (Satış turned off in Profil = asked again).
+class SellerMemory {
+  SellerMemory._();
+  static String _key(String uid) => 'act_seller_on_$uid';
+
+  static Future<bool> isOn(String uid) async {
+    try {
+      return (await SharedPreferences.getInstance()).getBool(_key(uid)) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> set(String uid, bool on) async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      on ? await p.setBool(_key(uid), true) : await p.remove(_key(uid));
+    } catch (_) {}
   }
 }
 

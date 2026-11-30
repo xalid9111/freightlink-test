@@ -1162,6 +1162,13 @@ files to the owner separately (they are run by hand in the SQL editor).
   clears those five; its ad page shows the condition and no engine rows.
   Trucks unchanged. Before 0139 is run the choice is left out (optional
   column fallback), nothing else breaks.
+  "Satış fəaliyyətini aktivləşdirin" asks only when Satış is really off
+  (owner, 30.11.2026: "hər dəfə bu bildiriş gəlməsin … yaddaşda qalsın"):
+  a tap before the server answered read the still-empty activities; now
+  the device remembers "Satış on" per account (SellerMemory, act_seller_on_
+  <uid>, rewritten by every server answer — turned off in Profil = asked
+  again) and otherwise the answer is awaited (whenKnown, ≤ 6 s);
+  seller_dialog_memory_test.dart.
 - The app icon number (owner, 14.11.2026): read chats leave the phone's
   notification shade (an open chat closes its own notification, no unread =
   all chat notifications closed) and the icon number follows the unread

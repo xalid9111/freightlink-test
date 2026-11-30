@@ -16,6 +16,7 @@ import '../../../core/widgets/mouse_drag_scroll.dart';
 import '../../../core/widgets/page_hero.dart';
 import '../../auth/data/activities_repository.dart';
 import '../../auth/domain/activities.dart';
+import '../../auth/presentation/providers/auth_providers.dart' show currentUserIdProvider;
 import '../../cargo/domain/vip_rows.dart' show vipRotation;
 import '../domain/market_catalog.dart';
 import '../domain/market_models.dart';
@@ -36,9 +37,24 @@ IconData marketCategoryIcon(MarketCategory c) => switch (c) {
 
 /// "Satış elanı yerləşdir": a user without the "Satış" activity turns it
 /// on with one tap first (owner's decision), then the form opens.
+/// Asked only when "Satış" is really off (owner, 30.11.2026: "hər dəfə bu
+/// bildiriş gəlməsin, bir dəfə seçildikdən sonra yaddaşda qalsın"): a tap
+/// before the server answered no longer counts as "off" — the device's
+/// memory of this account opens the form at once, otherwise the server's
+/// answer is awaited first.
+Future<bool> sellerDialogNeeded(MyActivitiesController c, AsyncValue<Set<Activity>> now, String? uid) async {
+  final known = now.isLoading ? null : now.valueOrNull;
+  if (known != null) return !known.contains(Activity.seller);
+  if (uid != null && await SellerMemory.isOn(uid)) return false;
+  final later = await c.whenKnown();
+  return !(later ?? const <Activity>{}).contains(Activity.seller);
+}
+
 Future<void> openNewMarketAd(BuildContext context, WidgetRef ref, AppStrings s) async {
-  final acts = ref.read(myActivitiesProvider).valueOrNull ?? const <Activity>{};
-  if (!acts.contains(Activity.seller)) {
+  final ask = await sellerDialogNeeded(
+      ref.read(myActivitiesProvider.notifier), ref.read(myActivitiesProvider), ref.read(currentUserIdProvider));
+  if (!context.mounted) return;
+  if (ask) {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
