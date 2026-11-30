@@ -27,6 +27,7 @@ String? describeStartupStatus(String? json) {
     'error': 'video açıla bilmədi — statik loqo',
     'reduced-motion': 'cihazda “Hərəkəti azalt” aktivdir — animasiya göstərilmir',
     'off': 'bu cihaz üçün animasiya deaktivdir (və ya parametr hələ bu cihaza çatmayıb)',
+    'no-setting': 'ilk açılış: parametr serverdən vaxtında oxunmadı — statik loqo (növbəti açılışda tətbiqin yadda saxladığı parametr işləyir)',
   };
   final result = results[s['result']] ?? '${s['result']}';
   final device = s['device'] == 'phone' ? 'telefon' : 'kompüter';
@@ -36,7 +37,8 @@ String? describeStartupStatus(String? json) {
       : s['source'] == 'built-in'
           ? ', standart video'
           : '';
-  return 'Bu cihazda son açılış ($device, $theme$source): $result';
+  final first = s['first'] == true ? ', ilk açılış' : '';
+  return 'Bu cihazda son açılış ($device, $theme$source$first): $result';
 }
 
 class StartupAnimations {

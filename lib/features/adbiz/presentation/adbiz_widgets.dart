@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/neu_surface.dart' show neuRaisedDecoration;
 import '../../finance/domain/finance_models.dart';
 import '../data/adbiz_repository.dart';
 import '../domain/adbiz_models.dart';
@@ -63,13 +64,35 @@ class AdbizCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: padding,
-        decoration: BoxDecoration(
-          color: color ?? AppColors.card,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.line),
-        ),
+        // Neumorf (owner, 30.11.2026): raised like the app's other cards.
+        decoration: AppColors.neumorph
+            ? neuRaisedDecoration(radius: 16, color: color)
+            : BoxDecoration(
+                color: color ?? AppColors.card,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.line),
+              ),
         child: child,
       );
+}
+
+/// A list row's card (companies, the day history): the theme's Card, or in
+/// Neumorf (owner, 30.11.2026) a raised card like the rest of the app.
+class AdbizListCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry margin;
+  const AdbizListCard({super.key, required this.child, this.margin = const EdgeInsets.only(bottom: 8)});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!AppColors.neumorph) return Card(margin: margin, child: child);
+    return Container(
+      key: const ValueKey('adb-neu-card'),
+      margin: margin,
+      decoration: neuRaisedDecoration(radius: 18, depth: 0.8),
+      child: Material(type: MaterialType.transparency, borderRadius: BorderRadius.circular(18), clipBehavior: Clip.antiAlias, child: child),
+    );
+  }
 }
 
 /// One number with its label (Hədəf · Toplanan · Qalan, Gəlir · Xərc …).

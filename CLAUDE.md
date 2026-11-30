@@ -286,6 +286,11 @@ files to the owner separately (they are run by hand in the SQL editor).
   and gives the app the bar's height (window.flStatusBarRoom), drawn as
   graphite room on top (NeuTopBlend). Everybody else keeps the solid bar
   until the owner confirms taps land right.
+  On for everybody (owner, 30.11.2026: "arxa səhifəni tam yuxarı qaldıra və
+  ya uzada bilmirsən?"): Neumorf at night = the see-through bar with the
+  graphite under the clock (and in the app switcher); the switch (now "Saat
+  zolağı şəffaf") turned off keeps the solid bar on that device; classic and
+  day keep the solid bar.
   Livelier night (owner's picture, 24.11.2026, task 3: "daha canlı və daha
   gözəldir"): neuDark = blue-tinted graphite #20262F, cards #242A33, a
   hotter orange (accent #FF5A12 / fill #FF3A00, gradients to it), bluish
@@ -308,6 +313,21 @@ files to the owner separately (they are run by hand in the SQL editor).
   neuRaisedDecoration / NeuRoundButton / NeuSurface and the round raised
   buttons use it. A card with its own colour or a VIP / Premium frame keeps
   that. Night only; day and classic unchanged.
+  NeuRimBorder is a Border with no sides (owner, 30.11.2026: grey boxes on
+  Mesajlar when switching Şəxsi · Qruplar · Bəyəndiklərim): an animated
+  decoration (AnimatedContainer) interpolates borders with BoxBorder.lerp,
+  which threw for any other BoxBorder; guarded by neumorph_theme_test.
+  UTEP Reklam and Şəxsi məlumatlarım in Neumorf (owner, 30.11.2026: "Neuro
+  reklam bölməsinə tətbiq olunmayıb. Tətbiq et. Və digər göstərdiyim
+  səhifələr"): with Neumorf on, the module's adb* ground / panel / line /
+  text and its teal follow the Neumorf palette (orange accent; the money
+  colours — income, minus, gold, the bar — stay); AdbizGlass, AdbizCard, the
+  month / year rows and the list cards (AdbizListCard: Reklam idarəetməsi's
+  companies, the day history) are raised, the Gün · Ay · İl track and the
+  three chips pressed in; Şəxsi məlumatlarım's card raised, its rows (name,
+  e-mail + phone, birth date, gender, phone hidden) pressed in
+  (_personalRowBox, a name error keeps its red edge). Classic unchanged
+  (neumorph_adbiz_test.dart).
 - Night (dark) theme is the default and its look never changes; Day
   mode (owner, 18.10.2026) is chosen in Settings and kept on the device.
   Night colours (owner, 29.10.2026, 0076): only the admin changes them,
@@ -1280,6 +1300,15 @@ files to the owner separately (they are run by hand in the SQL editor).
   reduced motion, an error, refused autoplay (e.g. iPhone Low Power Mode) or no
   playback within 2.5 s → the static logo + spinner; a stalled clip holds the
   app at most its length + 1.5 s (web/index.html, startup_speed_test).
+  The first open (owner, 30.11.2026: "telefonda ilk açılış yükləməsində
+  animasiya görünmür"): the setting reached a device only through the app
+  (localStorage fl_startup_animations_v1), so a phone's FIRST start knew
+  nothing and showed the static logo. Now, with nothing kept, index.html
+  reads the public startup_animations row itself (meta fl-supabase: the
+  public URL + anon key, filled into build/web/index.html by deploy.yml;
+  placeholders in the repo), waits at most 1.5 s, builds and keeps the same
+  config the app writes; a failure = the old behaviour ("no-setting" in Admin
+  → Açılış animasiyaları, which also says "ilk açılış").
 - AutoFix self-healing (owner, 15.11.2026: "bunları həll et və avtomatik
   həll yolunu tap"): a realtime / socket drop fails several chat streams at
   once — ONE reconnect covers them all and each is counted as recovered

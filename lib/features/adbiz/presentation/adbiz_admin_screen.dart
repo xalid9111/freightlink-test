@@ -89,8 +89,7 @@ class _AdbizAdminScreenState extends ConsumerState<AdbizAdminScreen> {
                   const SizedBox(height: 14),
                   if (async.isLoading && !async.hasValue) const Center(child: CircularProgressIndicator()),
                   for (final c in list)
-                    Card(
-                      margin: const EdgeInsets.only(bottom: 8),
+                    AdbizListCard(
                       child: ListTile(
                         key: ValueKey('adb-company-${c.id}'),
                         leading: Icon(Icons.campaign_outlined, color: c.isActive ? AppColors.accent : AppColors.textSoft),

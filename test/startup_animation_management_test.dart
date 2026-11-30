@@ -76,4 +76,28 @@ void main() {
     final page = File('lib/features/admin/presentation/admin_startup_animations.dart').readAsStringSync();
     expect(page, contains('describeStartupStatus(lastStartupVideoStatus())'));
   });
+
+  // Owner, 30.11.2026: "telefonda ilk açılış yükləməsində animasiya görünmür"
+  // — a device's FIRST start knew no setting (it came only through the app),
+  // so a phone stayed on the static logo. index.html now reads the public
+  // row itself when nothing is kept, with a short wait, and caches it.
+  test('first open reads the setting itself; deploy fills the public address; status says so', () {
+    final html = File('web/index.html').readAsStringSync();
+    expect(html, contains('<meta name="fl-supabase" data-url="__FL_SUPABASE_URL__" data-key="__FL_SUPABASE_ANON_KEY__">'));
+    expect(html, contains("'/rest/v1/startup_animations?select=slot,value'"));
+    expect(html, contains('var STARTUP_CONFIG_WAIT_MS = 1500;'));
+    expect(html, contains("localStorage.setItem('fl_startup_animations_v1', JSON.stringify(c))"));
+    expect(html, contains('startStartupVideo(cached, false)'));
+    // The same defaults as the app: computer on unless set, phone only when 'true'.
+    expect(html, contains("c[d] = v[d + '_enabled'] === 'true' || (d === 'computer' && v[d + '_enabled'] == null);"));
+    // No real key in the repository — only the placeholders.
+    expect(RegExp(r'eyJ[A-Za-z0-9_-]{10,}').hasMatch(html), isFalse);
+    final deploy = File('.github/workflows/deploy.yml').readAsStringSync();
+    expect(deploy, contains("s.replace('__FL_SUPABASE_URL__', url).replace('__FL_SUPABASE_ANON_KEY__', key)"));
+    expect(deploy, contains('push:\n    branches: [main]'));
+    expect(describeStartupStatus('{"result":"no-setting","device":"phone","theme":"night","source":"none","first":true}')!,
+        allOf(contains('ilk açılış'), contains('parametr serverdən vaxtında oxunmadı')));
+    expect(describeStartupStatus('{"result":"played","device":"phone","theme":"night","source":"built-in","first":true}')!,
+        contains('standart video, ilk açılış'));
+  });
 }

@@ -86,19 +86,15 @@ BoxDecoration neuRaisedDecoration({double radius = 16, double depth = 1, Color? 
 /// The inner rim of a raised surface at night: a light line on its upper
 /// left fading to a dark line on its lower right (CSS inset 1 px white 7 % /
 /// black 35 %), drawn on the shape's own edge — rounded box or circle.
-class NeuRimBorder extends BoxBorder {
+///
+/// A [Border] with no sides of its own (owner, 30.11.2026: grey boxes on
+/// Mesajlar when switching Şəxsi · Qruplar · Bəyəndiklərim): an animated
+/// change of decoration (AnimatedContainer) interpolates borders with
+/// BoxBorder.lerp, which accepts only Border / BorderDirectional — any other
+/// BoxBorder threw there. As a Border it fades like any other border and the
+/// rim is drawn again once the animation ends.
+class NeuRimBorder extends Border {
   const NeuRimBorder();
-
-  @override
-  BorderSide get top => BorderSide.none;
-  @override
-  BorderSide get bottom => BorderSide.none;
-  @override
-  bool get isUniform => true;
-  @override
-  EdgeInsetsGeometry get dimensions => EdgeInsets.zero;
-  @override
-  ShapeBorder scale(double t) => this;
 
   @override
   void paint(Canvas canvas, Rect rect,
