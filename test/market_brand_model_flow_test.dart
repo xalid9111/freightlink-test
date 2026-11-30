@@ -59,9 +59,7 @@ String _field(WidgetTester t, String key) => t
     .join('|');
 
 Future<void> _apply(WidgetTester t) async {
-  final apply = find.text('mk_apply');
-  await t.ensureVisible(apply);
-  await t.tap(apply);
+  await t.tap(find.byKey(const ValueKey('mk-filter-show')));
   await t.pumpAndSettle();
 }
 
@@ -114,6 +112,29 @@ void main() {
     await t.tap(find.byKey(const ValueKey('mk-model-done')));
     await t.pumpAndSettle();
     expect(_field(t, 'mk-filter-model'), contains('FH'));
+    await t.binding.setSurfaceSize(null);
+  });
+
+  testWidgets('"Elanları göstər" stays fixed at the bottom while the filters scroll; a brand alone is enough', (t) async {
+    await t.binding.setSurfaceSize(const Size(400, 900));
+    final r = await _open(t);
+    final button = find.byKey(const ValueKey('mk-filter-show'));
+    final before = t.getRect(button);
+    // Scroll the choices far down: the button does not move.
+    await t.drag(find.byType(SingleChildScrollView).last, const Offset(0, -600));
+    await t.pumpAndSettle();
+    expect(t.getRect(button), before);
+    expect(find.byKey(const ValueKey('mk-filter-reset')), findsOneWidget);
+    // Only a brand, no price: the ads show at once.
+    await t.drag(find.byType(SingleChildScrollView).last, const Offset(0, 600));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Volvo').first);
+    await t.pump();
+    await t.tap(button);
+    await t.pumpAndSettle();
+    expect(r.filter?.brand, 'Volvo');
+    expect(r.filter?.minPrice, isNull);
+    expect(r.filter?.maxPrice, isNull);
     await t.binding.setSurfaceSize(null);
   });
 

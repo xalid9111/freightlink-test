@@ -720,16 +720,29 @@ class _MarketFilterSheetState extends State<MarketFilterSheet> {
           keyboardType: number ? TextInputType.number : TextInputType.text,
           decoration: InputDecoration(labelText: label, isDense: true),
         );
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
+    // Like Turbo.az (owner's pictures, 30.11.2026): "Filtrlər" + "Sıfırla"
+    // on top, the choices scroll, "Elanları göstər" stays fixed at the
+    // bottom — a brand / model alone is enough, no price needed.
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 8, 4),
+        child: Row(children: [
+          Expanded(child: Text(s.t('mk_filters'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600))),
+          TextButton(
+            key: const ValueKey('mk-filter-reset'),
+            onPressed: () => Navigator.pop(context, MarketFilter(category: widget.filter.category, q: widget.filter.q)),
+            child: Text(s.t('mk_reset'), style: TextStyle(fontSize: 16, color: AppColors.accent)),
+          ),
+        ]),
+      ),
+      Expanded(
       child: SingleChildScrollView(
         controller: widget.scrollController,
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(s.t('mk_filters'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 12),
             if (popular.isNotEmpty) ...[
               label('mk_popular_brands'),
               GridView.count(
@@ -852,44 +865,43 @@ class _MarketFilterSheetState extends State<MarketFilterSheet> {
             ]),
             const SizedBox(height: 10),
             field(_maxKm, s.t('mk_max_km'), number: true),
-            const SizedBox(height: 16),
-            Row(children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () =>
-                      Navigator.pop(context, MarketFilter(category: widget.filter.category, q: widget.filter.q)),
-                  child: Text(s.t('mk_reset')),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: FilledButton(
-                  onPressed: () => Navigator.pop(
-                    context,
-                    widget.filter.copyWith(
-                      brand: () => _t(_brand),
-                      models: () => _t(_brand) == null ? const [] : _models,
-                      bodyType: () => _body,
-                      availability: () => _avail,
-                      axleFormula: () => marketHasAxleFormula(cat) ? _axle : null,
-                      equipment: () => [for (final e in kMarketEquipment) if (_equip.contains(e)) e],
-                      damaged: () => _damaged,
-                      city: () => _t(_city),
-                      minPrice: () => _i(_minPrice)?.toDouble(),
-                      maxPrice: () => _i(_maxPrice)?.toDouble(),
-                      yearFrom: () => _i(_yearFrom),
-                      yearTo: () => _i(_yearTo),
-                      maxMileage: () => _i(_maxKm),
-                    ),
-                  ),
-                  child: Text(s.t('mk_apply')),
-                ),
-              ),
-            ]),
           ],
         ),
       ),
-    );
+      ),
+      SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(16, 8, 16, 12 + MediaQuery.viewInsetsOf(context).bottom),
+          child: FilledButton(
+            key: const ValueKey('mk-filter-show'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(54),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            ),
+            onPressed: () => Navigator.pop(
+              context,
+              widget.filter.copyWith(
+                brand: () => _t(_brand),
+                models: () => _t(_brand) == null ? const [] : _models,
+                bodyType: () => _body,
+                availability: () => _avail,
+                axleFormula: () => marketHasAxleFormula(cat) ? _axle : null,
+                equipment: () => [for (final e in kMarketEquipment) if (_equip.contains(e)) e],
+                damaged: () => _damaged,
+                city: () => _t(_city),
+                minPrice: () => _i(_minPrice)?.toDouble(),
+                maxPrice: () => _i(_maxPrice)?.toDouble(),
+                yearFrom: () => _i(_yearFrom),
+                yearTo: () => _i(_yearTo),
+                maxMileage: () => _i(_maxKm),
+              ),
+            ),
+            child: Text(s.t('mk_show_ads'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w500)),
+          ),
+        ),
+      ),
+    ]);
   }
 }
 
