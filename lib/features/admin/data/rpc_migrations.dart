@@ -242,6 +242,7 @@ const kRpcMigration = <String, String>{
   'my_phone': '0123_phone_hidden_chief_admin.sql',
   'admin_hidden_phones': '0123_phone_hidden_chief_admin.sql',
   'admin_site_logo_set': '0124_site_logos.sql',
+  'admin_startup_animation_set': '0138_startup_animation.sql',
   'admin_osm_park_set_hidden': '0117_osm_truck_parks.sql',
   'admin_osm_parks_status': '0117_osm_truck_parks.sql',
   'adbiz_admin_company_save': '0110_ad_business.sql',
