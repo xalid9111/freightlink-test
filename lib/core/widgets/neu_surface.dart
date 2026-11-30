@@ -21,7 +21,15 @@ class NeuSurface extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         boxShadow: AppColors.neuRaised(depth: depth),
       ),
-      child: child,
+      // The "Qabarıq yastıq" rim at night over the child's own card.
+      position: DecorationPosition.background,
+      child: AppColors.neuSurfaceGradient == null
+          ? child
+          : DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(radius), border: const NeuRimBorder()),
+              child: child,
+            ),
     );
   }
 }
@@ -59,12 +67,59 @@ BoxDecoration neuInsetDecoration({double radius = 16}) {
   );
 }
 
-/// Neumorf: a raised surface's decoration (card colour + two shadows).
-BoxDecoration neuRaisedDecoration({double radius = 16, double depth = 1, Color? color}) => BoxDecoration(
-      color: color ?? AppColors.card,
-      borderRadius: BorderRadius.circular(radius),
-      boxShadow: AppColors.neuRaised(depth: depth),
-    );
+/// Neumorf: a raised surface's decoration (card colour + two shadows). At
+/// night the owner's "Qabarıq yastıq" (30.11.2026): the surface lit upper
+/// left and darker lower right, a thin light rim upper left and a dark rim
+/// lower right ([NeuRimBorder]); a [color] of its own keeps it flat.
+BoxDecoration neuRaisedDecoration({double radius = 16, double depth = 1, Color? color, bool circle = false}) {
+  final g = color == null ? AppColors.neuSurfaceGradient : null;
+  return BoxDecoration(
+    color: color ?? AppColors.card,
+    gradient: g,
+    shape: circle ? BoxShape.circle : BoxShape.rectangle,
+    borderRadius: circle ? null : BorderRadius.circular(radius),
+    border: g == null ? null : const NeuRimBorder(),
+    boxShadow: AppColors.neuRaised(depth: depth),
+  );
+}
+
+/// The inner rim of a raised surface at night: a light line on its upper
+/// left fading to a dark line on its lower right (CSS inset 1 px white 7 % /
+/// black 35 %), drawn on the shape's own edge — rounded box or circle.
+class NeuRimBorder extends BoxBorder {
+  const NeuRimBorder();
+
+  @override
+  BorderSide get top => BorderSide.none;
+  @override
+  BorderSide get bottom => BorderSide.none;
+  @override
+  bool get isUniform => true;
+  @override
+  EdgeInsetsGeometry get dimensions => EdgeInsets.zero;
+  @override
+  ShapeBorder scale(double t) => this;
+
+  @override
+  void paint(Canvas canvas, Rect rect,
+      {TextDirection? textDirection, BoxShape shape = BoxShape.rectangle, BorderRadius? borderRadius}) {
+    final r = rect.deflate(0.5);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..shader = const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0x12FFFFFF), Color(0x00FFFFFF), Color(0x00000000), Color(0x59000000)],
+        stops: [0, 0.4, 0.6, 1],
+      ).createShader(rect);
+    if (shape == BoxShape.circle) {
+      canvas.drawCircle(r.center, r.shortestSide / 2, paint);
+    } else {
+      canvas.drawRRect((borderRadius ?? BorderRadius.zero).toRRect(r), paint);
+    }
+  }
+}
 
 /// Neumorf: a round raised button (bell, heart, share, filter …).
 class NeuRoundButton extends StatelessWidget {
@@ -79,7 +134,7 @@ class NeuRoundButton extends StatelessWidget {
     Widget b = Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(color: AppColors.card, shape: BoxShape.circle, boxShadow: AppColors.neuRaised(depth: size / 48)),
+      decoration: neuRaisedDecoration(circle: true, depth: size / 48),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(customBorder: const CircleBorder(), onTap: onTap, child: Center(child: child)),

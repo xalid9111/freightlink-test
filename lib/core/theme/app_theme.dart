@@ -187,12 +187,34 @@ class AppColors {
   /// The deepest corner of a pressed-in part (upper left); by day the shade.
   static Color get neuInsetShade => isDay ? neuShade : const Color(0xFF0B0E13);
   /// A raised neumorf surface's two shadows (Neumorf only; empty otherwise).
+  ///
+  /// At night the owner's chosen "Qabarıq yastıq" (30.11.2026, variant 1):
+  /// one light from the upper left — a deep soft shadow cast lower right
+  /// (CSS 7 px / 16 px, black 55 %) and a faint light upper left (CSS −5 px /
+  /// 13 px, white 3.5 %); Flutter's blurRadius = (CSS blur / 2 − 0.5) / 0.577.
+  /// By day as approved.
   static List<BoxShadow> neuRaised({double depth = 1}) => !neumorph
       ? const []
-      : [
-          BoxShadow(color: neuShade, offset: Offset(5 * depth, 5 * depth), blurRadius: 12 * depth),
-          BoxShadow(color: neuLight, offset: Offset(-4 * depth, -4 * depth), blurRadius: 10 * depth),
-        ];
+      : isDay
+          ? [
+              BoxShadow(color: neuShade, offset: Offset(5 * depth, 5 * depth), blurRadius: 12 * depth),
+              BoxShadow(color: neuLight, offset: Offset(-4 * depth, -4 * depth), blurRadius: 10 * depth),
+            ]
+          : [
+              BoxShadow(color: const Color(0x8C000000), offset: Offset(7 * depth, 7 * depth), blurRadius: 13 * depth),
+              BoxShadow(color: const Color(0x09FFFFFF), offset: Offset(-5 * depth, -5 * depth), blurRadius: 10.4 * depth),
+            ];
+
+  /// The raised surface itself at night ("Qabarıq yastıq"): lit upper left,
+  /// darker lower right; null by day / in the classic look (plain card).
+  static Gradient? get neuSurfaceGradient => !neumorph || isDay
+      ? null
+      : const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF2A303A), Color(0xFF242A33), Color(0xFF1F242C)],
+          stops: [0, 0.45, 1],
+        );
 
   /// Load-type tiles on the Loads page and the load form (owner,
   /// 21.10.2026). Day: a white tile, dark navy picture and text, a thin

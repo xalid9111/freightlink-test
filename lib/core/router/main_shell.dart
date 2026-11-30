@@ -421,7 +421,7 @@ class _SideNav extends ConsumerWidget {
                     Container(
                       width: 40,
                       height: 40,
-                      decoration: BoxDecoration(color: AppColors.card, shape: BoxShape.circle, boxShadow: AppColors.neuRaised(depth: 0.6)),
+                      decoration: neuRaisedDecoration(circle: true, depth: 0.6),
                       child: Icon(selected ? it.selectedIcon : it.icon, color: color, size: 22),
                     ),
                     const SizedBox(width: 14),

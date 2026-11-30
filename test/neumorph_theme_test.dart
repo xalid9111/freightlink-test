@@ -212,4 +212,21 @@ void main() {
     expect(day.colors.length, 3);
     expect(day.stops, const [0, 0.35, 1]);
   });
+
+  test('raised parts at night: "Qabarıq yastıq" (lit surface, rim, deep soft shadow); day unchanged', () {
+    AppColors.use(AppPalette.neuDark);
+    final d = neuRaisedDecoration(radius: 20);
+    expect(d.gradient, isNotNull);
+    expect(d.border, isA<NeuRimBorder>());
+    final sh = AppColors.neuRaised();
+    expect(sh.first.offset, const Offset(7, 7));
+    expect(sh.first.color.a, closeTo(0.55, 0.01));
+    expect(neuRaisedDecoration(circle: true).shape, BoxShape.circle);
+    // A colour of its own stays flat (no gradient, no rim).
+    expect(neuRaisedDecoration(color: Colors.red).gradient, isNull);
+    AppColors.use(AppPalette.neuLight);
+    expect(neuRaisedDecoration().gradient, isNull);
+    expect(neuRaisedDecoration().border, isNull);
+    expect(AppColors.neuRaised().first.offset, const Offset(5, 5));
+  });
 }

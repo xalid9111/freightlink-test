@@ -672,9 +672,12 @@ class CargoListRow extends ConsumerWidget {
       final neuCard = Container(
         decoration: BoxDecoration(
           color: AppColors.card,
+          gradient: AppColors.neuSurfaceGradient,
           borderRadius: BorderRadius.circular(22),
           boxShadow: AppColors.neuRaised(depth: 0.9),
-          border: marked ? Border.all(color: AppColors.accent.withValues(alpha: 0.55), width: 1.2) : null,
+          border: marked
+              ? Border.all(color: AppColors.accent.withValues(alpha: 0.55), width: 1.2)
+              : (AppColors.neuSurfaceGradient == null ? null : const NeuRimBorder()),
         ),
         child: Material(
           type: MaterialType.transparency,
@@ -718,7 +721,7 @@ class CargoListRow extends ConsumerWidget {
                   Container(
                     key: const ValueKey('row-poster'),
                     padding: const EdgeInsets.all(2),
-                    decoration: BoxDecoration(color: AppColors.card, shape: BoxShape.circle, boxShadow: AppColors.neuRaised(depth: 0.5)),
+                    decoration: neuRaisedDecoration(circle: true, depth: 0.5),
                     child: UserAvatar(imageUrl: poster?.avatarUrl, initials: _initialsOf(posterName), radius: 15),
                   ),
                   const SizedBox(width: 10),

@@ -299,6 +299,15 @@ files to the owner separately (they are run by hand in the SQL editor).
   #0B0E13 fading evenly to a soft light lower-right edge), the raised
   shade / light moved with the ground (#0E1217 / #2A2F39) so raised edges
   stay as soft as approved. Nothing added on top; day and classic unchanged.
+  Raised parts "Qabarıq yastıq" (owner's choice 1 of three shadow
+  pictures, 30.11.2026): one light from the upper left — the surface itself
+  lit upper left and darker lower right (AppColors.neuSurfaceGradient
+  #2A303A → #242A33 → #1F242C), a 1 px rim light upper left / dark lower
+  right (NeuRimBorder), a deep soft cast shadow lower right (black 55 %,
+  7 × depth, blur 13) and a faint light upper left (white 3.5 %);
+  neuRaisedDecoration / NeuRoundButton / NeuSurface and the round raised
+  buttons use it. A card with its own colour or a VIP / Premium frame keeps
+  that. Night only; day and classic unchanged.
 - Night (dark) theme is the default and its look never changes; Day
   mode (owner, 18.10.2026) is chosen in Settings and kept on the device.
   Night colours (owner, 29.10.2026, 0076): only the admin changes them,

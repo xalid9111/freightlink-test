@@ -1660,7 +1660,7 @@ class _MenuRow extends StatelessWidget {
             Container(
               width: 48,
               height: 48,
-              decoration: BoxDecoration(color: AppColors.card, shape: BoxShape.circle, boxShadow: AppColors.neuRaised(depth: 0.6)),
+              decoration: neuRaisedDecoration(circle: true, depth: 0.6),
               child: Icon(icon, color: iconColor == AppColors.text ? AppColors.accent : iconColor, size: 23),
             ),
             const SizedBox(width: 14),
@@ -1684,7 +1684,7 @@ class _MenuRow extends StatelessWidget {
             Container(
               width: 34,
               height: 34,
-              decoration: BoxDecoration(color: AppColors.card, shape: BoxShape.circle, boxShadow: AppColors.neuRaised(depth: 0.45)),
+              decoration: neuRaisedDecoration(circle: true, depth: 0.45),
               child: Icon(Icons.chevron_right, size: 20, color: AppColors.textSoft),
             ),
           ]),

@@ -967,7 +967,7 @@ class _NeuBrand extends StatelessWidget {
             height: 58,
             decoration: selected
                 ? neuInsetDecoration(radius: 29)
-                : BoxDecoration(color: AppColors.card, shape: BoxShape.circle, boxShadow: AppColors.neuRaised(depth: 0.7)),
+                : neuRaisedDecoration(circle: true, depth: 0.7),
             alignment: Alignment.center,
             child: ClipOval(child: BrandBadge(brand, size: 38)),
           ),
