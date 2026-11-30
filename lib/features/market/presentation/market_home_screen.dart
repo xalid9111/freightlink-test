@@ -372,7 +372,7 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
                         padding: const EdgeInsets.only(bottom: 6),
                         child: Wrap(spacing: 6, children: [
                           InputChip(
-                            label: Text([filter.brand, filter.model].whereType<String>().join(' ')),
+                            label: Text([filter.brand, if (filter.chosenModels.isNotEmpty) filter.chosenModels.join(', ')].whereType<String>().join(' ')),
                             onDeleted: () => _setFilter(filter.copyWith(brand: () => null, model: () => null)),
                           ),
                         ]),
@@ -459,7 +459,7 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
 
   /// Text in the search field: the free text, or "Brand Model".
   static String _searchLabel(MarketFilter f) =>
-      (f.q ?? '').isNotEmpty ? f.q! : [f.brand, f.model].whereType<String>().join(' ');
+      (f.q ?? '').isNotEmpty ? f.q! : [f.brand, if (f.chosenModels.isNotEmpty) f.chosenModels.join(', ')].whereType<String>().join(' ');
 
   Future<void> _openSearch(BuildContext context, AppStrings s, MarketFilter f) async {
     final pick = await openMarketSearch(context, s: s, filter: f);
@@ -470,7 +470,7 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
     } else if (pick.text != null) {
       _setFilter(cur.copyWith(q: () => pick.text, brand: () => null, model: () => null));
     } else {
-      _setFilter(cur.copyWith(q: () => null, brand: () => pick.brand, model: () => pick.model));
+      _setFilter(cur.copyWith(q: () => null, brand: () => pick.brand, models: () => pick.models));
     }
   }
 
@@ -656,7 +656,8 @@ class MarketFilterSheet extends StatefulWidget {
 
 class _MarketFilterSheetState extends State<MarketFilterSheet> {
   late final _brand = TextEditingController(text: widget.filter.brand ?? '');
-  late final _model = TextEditingController(text: widget.filter.model ?? '');
+  /// Ticked models of the brand (several allowed; empty = every model).
+  late List<String> _models = widget.filter.chosenModels;
   late final _city = TextEditingController(text: widget.filter.city ?? '');
   late final _minPrice = TextEditingController(text: widget.filter.minPrice?.round().toString() ?? '');
   late final _maxPrice = TextEditingController(text: widget.filter.maxPrice?.round().toString() ?? '');
@@ -671,7 +672,7 @@ class _MarketFilterSheetState extends State<MarketFilterSheet> {
 
   @override
   void dispose() {
-    for (final c in [_brand, _model, _city, _minPrice, _maxPrice, _yearFrom, _yearTo, _maxKm]) {
+    for (final c in [_brand, _city, _minPrice, _maxPrice, _yearFrom, _yearTo, _maxKm]) {
       c.dispose();
     }
     super.dispose();
@@ -680,24 +681,35 @@ class _MarketFilterSheetState extends State<MarketFilterSheet> {
   String? _t(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
   int? _i(TextEditingController c) => int.tryParse(c.text.replaceAll(RegExp(r'\s'), ''));
 
+  /// The sheet's own choice so far, for the Marka / Model pages.
+  MarketFilter get _now => widget.filter.copyWith(q: () => null, brand: () => _t(_brand), models: () => _models);
+
+  Future<void> _pickBrandAndModels(AppStrings s) async {
+    final pick = await openMarketSearch(context, s: s, filter: _now);
+    if (pick == null || !mounted) return;
+    setState(() {
+      _brand.text = pick.cleared ? '' : (pick.brand ?? _brand.text);
+      _models = pick.cleared ? const [] : pick.models;
+    });
+  }
+
+  Future<void> _pickModels(AppStrings s, String brand) async {
+    final list = await openMarketModels(context, s: s, filter: _now, brand: brand);
+    if (list == null || !mounted) return;
+    setState(() => _models = list);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = widget.s;
-    final brands = widget.filter.category == null
-        ? ({for (final c in MarketCategory.values) ...marketBrands(c)}.toList()..sort())
-        : marketBrands(widget.filter.category!);
     // Popular brands with logos (owner, 25.10.2026); only those of the
     // chosen type. One tap picks, a second tap clears.
     final cat = widget.filter.category;
     final popular = [for (final b in kMarketPopularBrands) if (cat == null || marketBrands(cat).contains(b)) b];
     final picked = _t(_brand) == null ? null : canonicalMarketBrand(_t(_brand)!);
-    // Models of the chosen brand appear at once as choices (owner,
-    // 25.10.2026); a brand without catalogue models keeps the text field.
-    final models = marketFilterModels(cat, _t(_brand));
-    final typedModel = _t(_model);
     void pick(String b) => setState(() {
           _brand.text = picked == b ? '' : b;
-          _model.clear();
+          _models = const [];
         });
     Widget label(String key) => Padding(
           padding: const EdgeInsets.only(bottom: 6),
@@ -735,60 +747,22 @@ class _MarketFilterSheetState extends State<MarketFilterSheet> {
               const SizedBox(height: 10),
             ],
             // Marka and Model are only picked, never typed (owner,
-            // 23.11.2026: "yalnız seçilə bilər, yazılması düz deyil").
-            DropdownButtonFormField<String?>(
-              key: ValueKey('mk-filter-brand:${picked ?? ''}'),
-              initialValue: picked,
-              isExpanded: true,
-              menuMaxHeight: 420,
-              decoration: InputDecoration(labelText: s.t('mk_brand'), isDense: true),
-              items: [
-                DropdownMenuItem(value: null, child: Text(s.t('svc_all'))),
-                // A brand from an earlier search that is not in this list stays.
-                for (final b in [if (picked != null && !brands.contains(picked)) picked, ...brands])
-                  DropdownMenuItem(value: b, child: Text(b)),
-              ],
-              onChanged: (v) => setState(() {
-                _brand.text = v ?? '';
-                _model.clear();
-              }),
+            // 23.11.2026); a tap opens Marka → Model → "Hazırdır", which
+            // comes back here (owner's Turbo.az pictures, 30.11.2026).
+            _PickField(
+              key: const ValueKey('mk-filter-brand'),
+              label: s.t('mk_brand'),
+              value: picked ?? s.t('svc_all'),
+              leading: picked == null ? null : BrandBadge(picked, size: 30),
+              onTap: () => _pickBrandAndModels(s),
             ),
             const SizedBox(height: 10),
-            if (models.isEmpty)
-              // No catalogue models (or no brand yet): a closed choice, no typing.
-              DropdownButtonFormField<String?>(
-                key: ValueKey('mk-filter-model-${picked ?? ''}'),
-                initialValue: typedModel,
-                isExpanded: true,
-                decoration: InputDecoration(labelText: s.t('mk_model'), isDense: true),
-                items: [
-                  DropdownMenuItem(value: null, child: Text(s.t('svc_all'))),
-                  if (typedModel != null) DropdownMenuItem(value: typedModel, child: Text(typedModel)),
-                ],
-                onChanged: typedModel == null ? null : (v) => setState(() => _model.text = v ?? ''),
-              )
-            else ...[
-              label('mk_model'),
-              Wrap(key: const ValueKey('mk-filter-models'), spacing: 6, runSpacing: 6, children: [
-                ChoiceChip(
-                  key: const ValueKey('mk-filter-model-all'),
-                  label: Text(s.t('svc_all')),
-                  selected: typedModel == null,
-                  onSelected: (_) => setState(_model.clear),
-                ),
-                // A model typed earlier that is not in the list stays visible.
-                for (final m in [
-                  if (typedModel != null && !models.contains(typedModel)) typedModel,
-                  ...models,
-                ])
-                  ChoiceChip(
-                    key: ValueKey('mk-filter-model-$m'),
-                    label: Text(m),
-                    selected: typedModel == m,
-                    onSelected: (on) => setState(() => _model.text = on ? m : ''),
-                  ),
-              ]),
-            ],
+            _PickField(
+              key: const ValueKey('mk-filter-model'),
+              label: s.t('mk_model'),
+              value: _models.isEmpty ? s.t(picked == null ? 'svc_all' : 'mk_all_models') : _models.join(', '),
+              onTap: picked == null ? null : () => _pickModels(s, picked),
+            ),
             const SizedBox(height: 10),
             DropdownButtonFormField<String?>(
               key: const ValueKey('mk-filter-body'),
@@ -894,7 +868,7 @@ class _MarketFilterSheetState extends State<MarketFilterSheet> {
                     context,
                     widget.filter.copyWith(
                       brand: () => _t(_brand),
-                      model: () => _t(_model),
+                      models: () => _t(_brand) == null ? const [] : _models,
                       bodyType: () => _body,
                       availability: () => _avail,
                       axleFormula: () => marketHasAxleFormula(cat) ? _axle : null,
@@ -1027,6 +1001,38 @@ class MarketFloatingFilters extends StatelessWidget {
             ],
           ]),
         ),
+      ),
+    );
+  }
+}
+
+/// A closed field of the filter sheet (Marka / Model): its label, the chosen
+/// value (or "Hamısı") and a ›; a tap opens the picking page. Never typed.
+class _PickField extends StatelessWidget {
+  const _PickField({super.key, required this.label, required this.value, required this.onTap, this.leading});
+  final String label;
+  final String? value;
+  final VoidCallback? onTap;
+  final Widget? leading;
+
+  @override
+  Widget build(BuildContext context) {
+    final off = onTap == null;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: InputDecorator(
+        decoration: InputDecoration(labelText: label, isDense: true, enabled: !off),
+        child: Row(children: [
+          if (leading != null) ...[leading!, const SizedBox(width: 10)],
+          Expanded(
+            child: Text(value ?? '—',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 16, color: off || value == null ? AppColors.textSoft : AppColors.text)),
+          ),
+          Icon(Icons.chevron_right, color: AppColors.textSoft),
+        ]),
       ),
     );
   }

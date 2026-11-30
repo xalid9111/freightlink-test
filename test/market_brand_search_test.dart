@@ -56,12 +56,14 @@ void main() {
     // Owner, 25.10.2026 (later): after a brand its models open at once;
     // a brand without models is picked straight away.
     expect(page, contains('builder: (_) => _ModelPage(s: widget.s, filter: widget.filter, brand: brand)'));
-    expect(page, contains('nav.pop(MarketSearchPick(brand: brand, model: model.isEmpty ? null : model))'));
+    // Owner's Turbo.az pictures (30.11.2026): Model = tick boxes, Hazırdır
+    // comes back with the ticks (none = the whole brand).
+    expect(page, contains('nav.pop(MarketSearchPick(brand: brand, models: models));'));
     expect(page, contains('nav.pop(MarketSearchPick(brand: brand));'));
-    expect(page, contains("ValueKey('mk-model-all')"));
-    // The filter shows the brand's models as choices.
-    expect(home, contains('final models = marketFilterModels(cat, _t(_brand));'));
-    expect(home, contains("ValueKey('mk-filter-model-\$m')"));
+    expect(page, contains("ValueKey('mk-model-done')"));
+    // The filter's Marka / Model fields open the same pages.
+    expect(home, contains('openMarketSearch(context, s: s, filter: _now)'));
+    expect(home, contains('openMarketModels(context, s: s, filter: _now, brand: brand)'));
     // A swipe down closes the filters (owner, 25.10.2026).
     expect(home, contains('showDragHandle: true,'));
     expect(home, contains('builder: (_, scroll) => MarketFilterSheet(filter: f, s: s, scrollController: scroll),'));

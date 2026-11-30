@@ -1199,6 +1199,17 @@ files to the owner separately (they are run by hand in the SQL editor).
   ⚙ + the word, a dot when a filter is on) slides in on the right just above
   the floating bar and opens the same filter sheet; back up, it goes away
   (classic and Neumorf; the computer page is unchanged).
+  Marka → Model like Turbo.az (owner's pictures, 30.11.2026: "keçid ardıcıl
+  olsun … hazırdır basdıqdan sonra mövcud səhifəyə geri dönsün … model qeyd
+  etmədən hazırdır seçilə bilsin"): the Marka page (✕, title, search,
+  Populyar with logos and counts) → a brand opens its Model page: the
+  models with their counts and a TICK BOX each (several at once), "Sıfırla"
+  top right, "Hazırdır" fixed at the bottom, never blocked (no tick = the
+  whole brand) → back where the flow began. The filter sheet's Marka and
+  Model are closed fields (_PickField) that open the same pages and come
+  back to the sheet with the choice (Model alone = openMarketModels).
+  MarketFilter.models holds several ticked models (model = the first);
+  the search sends every spelling of each in p_models (no SQL change).
 - The app icon number (owner, 14.11.2026): read chats leave the phone's
   notification shade (an open chat closes its own notification, no unread =
   all chat notifications closed) and the icon number follows the unread
