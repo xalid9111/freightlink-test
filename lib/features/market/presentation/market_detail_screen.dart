@@ -22,6 +22,7 @@ import '../../chat/presentation/widgets/location_message.dart';
 import '../data/market_repository.dart';
 import '../domain/market_models.dart';
 import 'market_card.dart';
+import 'market_narrow_layout.dart';
 import 'market_promo.dart';
 import 'market_providers.dart';
 import '../../../core/router/guest_access.dart';
@@ -473,34 +474,17 @@ class _MarketDetailScreenState extends ConsumerState<MarketDetailScreen> {
             const SizedBox(height: 16),
             Text(s.t('mk_location'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                  color: AppColors.card,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.line)),
-              child: Row(children: [
-                Icon(Icons.location_on, color: AppColors.danger, size: 30),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(placeText, style: const TextStyle(fontWeight: FontWeight.w400)),
-                    // Honest: say whether the pin is the seller's mark or only the city.
-                    Text(s.t(l.locationExact ? 'mk_location_exact' : 'mk_location_city_only'),
-                        style: TextStyle(color: AppColors.textSoft, fontSize: 12)),
-                  ]),
-                ),
-                if (l.lat != null && l.lng != null)
-                  FilledButton.icon(
-                    onPressed: () => showNavigationPicker(
-                      context,
-                      s,
-                      ChatLocation(url: 'https://maps.google.com/?q=${l.lat},${l.lng}', lat: l.lat, lng: l.lng),
-                    ),
-                    icon: const Icon(Icons.map_outlined, size: 18),
-                    label: Text(s.t('mk_show_on_map')),
-                  ),
-              ]),
+            MarketLocationCard(
+              place: placeText,
+              note: s.t(l.locationExact ? 'mk_location_exact' : 'mk_location_city_only'),
+              mapLabel: s.t('mk_show_on_map'),
+              onMap: l.lat != null && l.lng != null
+                  ? () => showNavigationPicker(
+                        context,
+                        s,
+                        ChatLocation(url: 'https://maps.google.com/?q=${l.lat},${l.lng}', lat: l.lat, lng: l.lng),
+                      )
+                  : null,
             ),
             if (!isOwner) ...[
               const SizedBox(height: 6),
@@ -577,6 +561,29 @@ class _MarketDetailScreenState extends ConsumerState<MarketDetailScreen> {
           ),
         );
 
+    if (isOwner && !desk) {
+      // Seller on his own ad (phone): the same buttons, one under another
+      // when a big text size does not let them stand side by side.
+      final active = l.status == MarketStatus.active;
+      return SafeArea(
+        top: false,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          decoration: BoxDecoration(color: AppColors.hero, border: Border(top: BorderSide(color: AppColors.line))),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            MarketOwnerButtons(
+              editLabel: s.t('mk_edit'),
+              onEdit: () => context.pushOnce('/market/edit/${l.id}'),
+              soldLabel: s.t('mk_mark_sold'),
+              onSold: active ? () => _markSold(s, l) : null,
+              deleteTooltip: s.t('mk_delete'),
+              onDelete: () => _delete(s, l),
+            ),
+            if (active) ...[const SizedBox(height: 8), _vipButton(s, l)],
+          ]),
+        ),
+      );
+    }
     if (isOwner) {
       // Seller on his own ad: manage instead of contact.
       return bar([
