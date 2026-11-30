@@ -728,6 +728,10 @@ class _Specs extends StatelessWidget {
       if (l.axleFormula != null) ('axle', Icons.tire_repair_outlined, s.t('mk_axle_formula'), l.axleFormula),
       if (l.equipment.isNotEmpty)
         ('equipment', Icons.build_outlined, s.t('mk_equipment'), l.equipment.map((e) => s.t('mk_eq_$e')).join(', ')),
+      // 0140: dump body volume, barter, sale on credit.
+      if (l.bodyVolumeM3 != null) ('volume', Icons.view_in_ar_outlined, s.t('mk_volume'), '${l.bodyVolumeM3} m³'),
+      if (l.barter) ('barter', Icons.swap_horiz, s.t('mk_barter'), '✓'),
+      if (l.credit) ('credit', Icons.percent, s.t('mk_credit'), '✓'),
       if (l.damaged != null)
         ('damage', Icons.car_crash_outlined, s.t('mk_condition'), s.t(l.damaged! ? 'mk_damage_yes' : 'mk_damage_no')),
     ].where((e) => e.$4 != null).toList();

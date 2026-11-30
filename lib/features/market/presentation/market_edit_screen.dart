@@ -19,11 +19,12 @@ import '../../services/presentation/gps_logic.dart';
 import '../../services/presentation/services_providers.dart' show userLocationProvider;
 import '../data/market_repository.dart';
 import '../domain/market_catalog.dart';
+import '../domain/market_kinds.dart';
 import '../domain/market_models.dart';
 import '../../../core/widgets/published_notice.dart';
 import '../../../core/router/after_save.dart';
 import 'market_card.dart';
-import 'market_home_screen.dart' show marketCategoryIcon;
+import 'market_kind_picker.dart';
 import 'market_providers.dart';
 
 const _other = '__other__';
@@ -52,6 +53,58 @@ class _MarketEditScreenState extends ConsumerState<MarketEditScreen> {
   String? _error;
   bool _brandOther = false;
   bool _modelOther = false;
+
+  /// Step by step (owner, 30.11.2026: "səhifələr basıldıqca digərinə keçsin
+  /// … istifadəçi keçidləri baş qarışmadan doldursun"): one section a page.
+  int _step = 0;
+  static const _steps = 7;
+  static const _stepTitles = [
+    'mk_s_category', 'mk_s_brand', 'mk_s_tech', 'mk_s_price', 'mk_s_location', 'mk_s_photos', 'mk_s_description', //
+  ];
+
+  /// A new ad has picked a row of the category list.
+  bool _kindChosen = false;
+
+  void _goStep(int i) {
+    if (i < 0 || i >= _steps) return;
+    setState(() {
+      _step = i;
+      _error = null;
+    });
+  }
+
+  /// Which step a "missing" message belongs to.
+  static int _stepOf(String key) => switch (key) {
+        'mk_err_kind' => 0,
+        'mk_err_brand' || 'mk_err_model' || 'mk_err_year' => 1,
+        'mk_err_price' => 3,
+        'mk_err_city' => 4,
+        'mk_err_photos' => 5,
+        _ => 0,
+      };
+
+  /// What the current step still needs before "Növbəti".
+  String? _missingHere() {
+    if (_step == 0 && !_kindChosen && !_editing) return 'mk_err_kind';
+    for (final k in _d.missingForPublish()) {
+      if (_stepOf(k) == _step) return k;
+    }
+    return null;
+  }
+
+  void _next(AppStrings s) {
+    _collect();
+    if (_step == _steps - 1) {
+      _save(s, publish: true);
+      return;
+    }
+    final miss = _missingHere();
+    if (miss != null) {
+      setState(() => _error = miss);
+      return;
+    }
+    _goStep(_step + 1);
+  }
 
   final _brand = TextEditingController();
   final _model = TextEditingController();
@@ -293,7 +346,10 @@ class _MarketEditScreenState extends ConsumerState<MarketEditScreen> {
     if (publish) {
       final missing = _d.missingForPublish();
       if (missing.isNotEmpty) {
-        setState(() => _error = missing.first);
+        setState(() {
+          _step = _stepOf(missing.first);
+          _error = missing.first;
+        });
         return;
       }
     }
@@ -348,71 +404,31 @@ class _MarketEditScreenState extends ConsumerState<MarketEditScreen> {
     final lang = ref.watch(currentLocaleProvider).languageCode;
     final brands = marketBrands(_d.category);
     final models = marketModels(_d.category, _d.brand);
-    return PopScope(
-      onPopInvokedWithResult: (didPop, _) {
-        // Leaving without saving: drop the photos uploaded just now.
-        if (didPop) {
-          for (final url in _fresh) {
-            ref.read(marketRepositoryProvider).removePhoto(url);
-          }
-        }
-      },
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(s.t(_editing ? 'mk_edit_title' : 'mk_new_title')),
-          actions: [
-            TextButton.icon(
-              key: const ValueKey('mk-save-draft'),
-              onPressed: _busy || _uploading || !_loaded || _missing ? null : () => _save(s, publish: false),
-              icon: Icon(Icons.save_outlined, color: AppColors.accent),
-              label: Text(s.t('mk_save'), style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.w500)),
-            ),
-          ],
-        ),
-        body: !_loaded
-            ? const Center(child: CircularProgressIndicator())
-            : _missing
-                ? Center(
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Text(s.t(_error ?? 'mk_not_found'), style: TextStyle(color: AppColors.textSoft)),
-                      const SizedBox(height: 8),
-                      TextButton(
-                        onPressed: () {
-                          setState(() => _loaded = false);
-                          _load();
-                        },
-                        child: Text(s.t('common_try_again')),
-                      ),
-                    ]),
-                  )
-                : ListView(
-                padding: const EdgeInsets.fromLTRB(14, 8, 14, 32),
-                children: [
-                  if (_orig?.status == MarketStatus.rejected && (_orig?.adminNote ?? '').isNotEmpty)
-                    _Note(text: '${s.t('mk_rejected_note')}: ${_orig!.adminNote}'),
-                  _Section(n: 1, title: s.t('mk_s_category'), child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final c in MarketCategory.values)
-                        _CatTile(
-                          icon: marketCategoryIcon(c),
-                          label: s.t(c.labelKey),
-                          selected: _d.category == c,
-                          onTap: () => setState(() {
-                            if (_d.category != c) {
-                              _d
-                                ..category = c
-                                ..brand = null
-                                ..model = null;
-                              _brandOther = marketBrands(c).isEmpty;
-                              _modelOther = _brandOther;
-                            }
-                          }),
-                        ),
-                    ],
+    final sections = <Widget>[
+      _Section(n: 1, title: s.t('mk_s_category'), child: MarketKindPicker(
+                    s: s,
+                    selected: _kindChosen || _editing ? marketKindOf(_d.category, _d.bodyType) : null,
+                    fallbackLabel: _editing ? s.t(_d.category.labelKey) : null,
+                    onPick: (k) {
+                      setState(() {
+                        if (_d.category != k.category) {
+                          _d
+                            ..brand = null
+                            ..model = null;
+                          _brandOther = marketBrands(k.category).isEmpty;
+                          _modelOther = _brandOther;
+                        }
+                        _d
+                          ..category = k.category
+                          ..bodyType = k.bodyType;
+                        if (!k.hasVolume) _d.bodyVolumeM3 = null;
+                        _kindChosen = true;
+                        _error = null;
+                      });
+                      _goStep(1);
+                    },
                   )),
-                  _Section(n: 2, title: s.t('mk_s_brand'), child: Column(children: [
+      _Section(n: 2, title: s.t('mk_s_brand'), child: Column(children: [
                     Row(children: [
                       Expanded(
                         child: _brandOther || brands.isEmpty
@@ -461,24 +477,6 @@ class _MarketEditScreenState extends ConsumerState<MarketEditScreen> {
                       items: {for (final y in marketYears()) y: '$y'},
                       onChanged: (v) => setState(() => _d.year = v),
                     ),
-                    // Body type (owner, 25.10.2026): not required, one tap;
-                    // a second tap on the chosen one clears it.
-                    const SizedBox(height: 12),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(s.t('mk_body_type_optional'),
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w400, color: AppColors.textSoft)),
-                    ),
-                    const SizedBox(height: 6),
-                    Wrap(spacing: 6, runSpacing: 6, children: [
-                      for (final b in kMarketBodyTypes)
-                        ChoiceChip(
-                          key: ValueKey('mk-body-$b'),
-                          label: Text(s.t('mk_body_$b')),
-                          selected: _d.bodyType == b,
-                          onSelected: (on) => setState(() => _d.bodyType = on ? b : null),
-                        ),
-                    ]),
                     // In stock (default) or brought on order (owner, 25.10.2026).
                     _label(s.t('mk_availability')),
                     Align(alignment: Alignment.centerLeft, child: Wrap(spacing: 6, runSpacing: 6, children: [
@@ -491,7 +489,20 @@ class _MarketEditScreenState extends ConsumerState<MarketEditScreen> {
                         ),
                     ])),
                   ])),
-                  _Section(n: 3, title: s.t('mk_s_tech'), child: Column(children: [
+      _Section(n: 3, title: s.t('mk_s_tech'), child: Column(children: [
+                    // A dump body: its volume in m³ (owner, 30.11.2026, 0140).
+                    if (_d.bodyType == 'dump') ...[
+                      _label(s.t('mk_volume')),
+                      Align(alignment: Alignment.centerLeft, child: Wrap(spacing: 6, runSpacing: 6, children: [
+                        for (final v in kMarketBodyVolumes)
+                          ChoiceChip(
+                            key: ValueKey('mk-vol-$v'),
+                            label: Text('$v m³'),
+                            selected: _d.bodyVolumeM3 == v,
+                            onSelected: (on) => setState(() => _d.bodyVolumeM3 = on ? v : null),
+                          ),
+                      ])),
+                    ],
                     // A trailer has no engine (owner, 30.11.2026, 0139):
                     // "Yeni / İşlənmiş" instead of mileage … fuel.
                     if (!marketHasEngine(_d.category)) ...[
@@ -567,7 +578,8 @@ class _MarketEditScreenState extends ConsumerState<MarketEditScreen> {
                         ),
                     ])),
                   ])),
-                  _Section(n: 4, title: s.t('mk_s_price'), child: Row(children: [
+      _Section(n: 4, title: s.t('mk_s_price'), child: Column(children: [
+                    Row(children: [
                     Expanded(flex: 3, child: _num(_price, s.t('mk_price'))),
                     const SizedBox(width: 8),
                     Expanded(
@@ -579,8 +591,27 @@ class _MarketEditScreenState extends ConsumerState<MarketEditScreen> {
                         onChanged: (v) => setState(() => _d.currency = v ?? kDefaultCargoCurrency),
                       ),
                     ),
+                  ]),
+                    const SizedBox(height: 8),
+                    // Barter / sale with interest (owner, 30.11.2026, 0140).
+                    _DealSwitch(
+                      key: const ValueKey('mk-barter'),
+                      color: AppColors.online,
+                      icon: Icons.swap_horiz,
+                      label: s.t('mk_barter'),
+                      value: _d.barter,
+                      onChanged: (v) => setState(() => _d.barter = v),
+                    ),
+                    _DealSwitch(
+                      key: const ValueKey('mk-credit'),
+                      color: AppColors.promoVip,
+                      icon: Icons.percent,
+                      label: s.t('mk_credit'),
+                      value: _d.credit,
+                      onChanged: (v) => setState(() => _d.credit = v),
+                    ),
                   ])),
-                  _Section(n: 5, title: s.t('mk_s_location'), child: Column(children: [
+      _Section(n: 5, title: s.t('mk_s_location'), child: Column(children: [
                     InkWell(
                       onTap: () => _pickCity(s, lang),
                       borderRadius: BorderRadius.circular(12),
@@ -604,7 +635,7 @@ class _MarketEditScreenState extends ConsumerState<MarketEditScreen> {
                       decoration: InputDecoration(labelText: s.t('mk_phone'), prefixIcon: const Icon(Icons.phone_outlined)),
                     ),
                   ])),
-                  _Section(
+      _Section(
                     n: 6,
                     title: s.t('mk_s_photos'),
                     trailing: Text('${_d.photos.length} / $kMarketMaxPhotos', style: TextStyle(color: AppColors.textSoft)),
@@ -661,7 +692,7 @@ class _MarketEditScreenState extends ConsumerState<MarketEditScreen> {
                       Text(s.t('mk_photos_hint'), style: TextStyle(color: AppColors.textSoft, fontSize: 11.5)),
                     ]),
                   ),
-                  _Section(n: 7, title: s.t('mk_s_description'), child: TextField(
+      _Section(n: 7, title: s.t('mk_s_description'), child: TextField(
                     controller: _desc,
                     maxLines: 5,
                     minLines: 3,
@@ -671,24 +702,82 @@ class _MarketEditScreenState extends ConsumerState<MarketEditScreen> {
                       counterText: '${_desc.text.length}/$kMarketMaxDescription',
                     ),
                   )),
-                  if (_error != null) ...[
-                    const SizedBox(height: 4),
-                    Text(s.t(_error!), style: TextStyle(color: AppColors.danger)),
-                  ],
-                  const SizedBox(height: 12),
-                  FilledButton.icon(
-                    key: const ValueKey('mk-publish'),
-                    onPressed: _busy || _uploading ? null : () => _save(s, publish: true),
-                    style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
-                    icon: _busy
-                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                        : const Icon(Icons.send),
-                    label: Text(s.t('mk_publish'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w500)),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(s.t(_orig?.status == MarketStatus.inactive ? 'mk_review_note' : 'mk_publish_note'), textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSoft, fontSize: 12)),
-                ],
-              ),
+    ];
+    return PopScope(
+      // Back = the step before (owner, 30.11.2026: "səhifələr basıldıqca
+      // digərinə keçsin"); on the first step it leaves the form.
+      canPop: _step == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          _goStep(_step - 1);
+          return;
+        }
+        // Leaving without saving: drop the photos uploaded just now.
+        if (didPop) {
+          for (final url in _fresh) {
+            ref.read(marketRepositoryProvider).removePhoto(url);
+          }
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(s.t(_editing ? 'mk_edit_title' : 'mk_new_title')),
+          actions: [
+            TextButton.icon(
+              key: const ValueKey('mk-save-draft'),
+              onPressed: _busy || _uploading || !_loaded || _missing ? null : () => _save(s, publish: false),
+              icon: Icon(Icons.save_outlined, color: AppColors.accent),
+              label: Text(s.t('mk_save'), style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.w500)),
+            ),
+          ],
+        ),
+        body: !_loaded
+            ? const Center(child: CircularProgressIndicator())
+            : _missing
+                ? Center(
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Text(s.t(_error ?? 'mk_not_found'), style: TextStyle(color: AppColors.textSoft)),
+                      const SizedBox(height: 8),
+                      TextButton(
+                        onPressed: () {
+                          setState(() => _loaded = false);
+                          _load();
+                        },
+                        child: Text(s.t('common_try_again')),
+                      ),
+                    ]),
+                  )
+                : Column(children: [
+                    _StepHeader(s: s, step: _step, total: _steps, title: s.t(_stepTitles[_step])),
+                    Expanded(
+                      child: ListView(
+                        key: ValueKey('mk-step-$_step'),
+                        padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
+                        children: [
+                          if (_step == 0 && _orig?.status == MarketStatus.rejected && (_orig?.adminNote ?? '').isNotEmpty)
+                            _Note(text: '${s.t('mk_rejected_note')}: ${_orig!.adminNote}'),
+                          sections[_step],
+                          if (_error != null) ...[
+                            const SizedBox(height: 4),
+                            Text(s.t(_error!), key: const ValueKey('mk-step-error'), style: TextStyle(color: AppColors.danger)),
+                          ],
+                          if (_step == _steps - 1) ...[
+                            const SizedBox(height: 8),
+                            Text(s.t(_orig?.status == MarketStatus.inactive ? 'mk_review_note' : 'mk_publish_note'),
+                                textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSoft, fontSize: 12)),
+                          ],
+                        ],
+                      ),
+                    ),
+                    _StepBar(
+                      s: s,
+                      step: _step,
+                      total: _steps,
+                      busy: _busy || _uploading,
+                      onBack: _step == 0 ? null : () => _goStep(_step - 1),
+                      onNext: () => _next(s),
+                    ),
+                  ]),
       ),
     );
   }
@@ -745,42 +834,6 @@ class _Section extends StatelessWidget {
   }
 }
 
-class _CatTile extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  const _CatTile({required this.icon, required this.label, required this.selected, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final fg = selected ? AppColors.accent : AppColors.text;
-    return SizedBox(
-      width: 104,
-      height: 78,
-      child: Material(
-        color: selected ? AppColors.accent.withValues(alpha: 0.10) : AppColors.background,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: onTap,
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: selected ? AppColors.accent : AppColors.line, width: selected ? 2 : 1),
-            ),
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(icon, color: fg, size: 26),
-              const SizedBox(height: 4),
-              Text(label, textAlign: TextAlign.center, maxLines: 2, style: TextStyle(color: fg, fontWeight: FontWeight.w500, fontSize: 12.5)),
-            ]),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _Drop<T> extends StatelessWidget {
   final String label;
   final T? value;
@@ -812,6 +865,119 @@ class _Note extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(color: AppColors.urgentBg, borderRadius: BorderRadius.circular(12)),
       child: Text(text, style: TextStyle(color: AppColors.urgentFg)),
+    );
+  }
+}
+
+/// "Addım 2 / 7" + the step's name + a bar of how far the form is.
+class _StepHeader extends StatelessWidget {
+  final AppStrings s;
+  final int step, total;
+  final String title;
+  const _StepHeader({required this.s, required this.step, required this.total, required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      key: const ValueKey('mk-step-header'),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Text(s.t('mk_step').replaceAll('{n}', '${step + 1}').replaceAll('{total}', '$total'),
+              style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.w500, fontSize: 13)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.textSoft, fontSize: 13)),
+          ),
+        ]),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: (step + 1) / total,
+            minHeight: 5,
+            color: AppColors.accentFill,
+            backgroundColor: AppColors.line,
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Geri · Növbəti (the last step: "Elanı dərc et").
+class _StepBar extends StatelessWidget {
+  final AppStrings s;
+  final int step, total;
+  final bool busy;
+  final VoidCallback? onBack;
+  final VoidCallback onNext;
+  const _StepBar({required this.s, required this.step, required this.total, required this.busy, required this.onBack, required this.onNext});
+
+  @override
+  Widget build(BuildContext context) {
+    final last = step == total - 1;
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+        decoration: BoxDecoration(color: AppColors.hero, border: Border(top: BorderSide(color: AppColors.line))),
+        child: Row(children: [
+          if (onBack != null) ...[
+            Expanded(
+              flex: 2,
+              child: OutlinedButton.icon(
+                key: const ValueKey('mk-step-back'),
+                onPressed: busy ? null : onBack,
+                style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+                icon: const Icon(Icons.arrow_back, size: 18),
+                label: Text(s.t('job_wz_back'), maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
+            ),
+            const SizedBox(width: 10),
+          ],
+          Expanded(
+            flex: 3,
+            child: FilledButton.icon(
+              key: ValueKey(last ? 'mk-publish' : 'mk-step-next'),
+              onPressed: busy ? null : onNext,
+              style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+              icon: busy && last
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : Icon(last ? Icons.send : Icons.arrow_forward, size: 18),
+              label: Text(s.t(last ? 'mk_publish' : 'job_wz_next'), maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w500)),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// "Barter mümkündür" / "Faizlə (kreditlə) satış": a round coloured icon,
+/// the words and a switch (owner's approved design, 30.11.2026).
+class _DealSwitch extends StatelessWidget {
+  final Color color;
+  final IconData icon;
+  final String label;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  const _DealSwitch({super.key, required this.color, required this.icon, required this.label, required this.value, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () => onChanged(!value),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(children: [
+          CircleAvatar(radius: 15, backgroundColor: color, child: Icon(icon, size: 17, color: Colors.white)),
+          const SizedBox(width: 12),
+          Expanded(child: Text(label, style: const TextStyle(fontSize: 15))),
+          Switch(value: value, onChanged: onChanged),
+        ]),
+      ),
     );
   }
 }

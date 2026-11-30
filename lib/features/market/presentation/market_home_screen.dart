@@ -16,6 +16,7 @@ import '../../../core/widgets/mouse_drag_scroll.dart';
 import '../../../core/widgets/page_hero.dart';
 import '../../auth/data/activities_repository.dart';
 import '../../auth/domain/activities.dart';
+import '../../auth/presentation/providers/auth_providers.dart' show currentUserIdProvider;
 import '../../cargo/domain/vip_rows.dart' show vipRotation;
 import '../domain/market_catalog.dart';
 import '../domain/market_models.dart';
@@ -36,9 +37,24 @@ IconData marketCategoryIcon(MarketCategory c) => switch (c) {
 
 /// "Satış elanı yerləşdir": a user without the "Satış" activity turns it
 /// on with one tap first (owner's decision), then the form opens.
+/// Asked only when "Satış" is really off (owner, 30.11.2026: "hər dəfə bu
+/// bildiriş gəlməsin, bir dəfə seçildikdən sonra yaddaşda qalsın"): a tap
+/// before the server answered no longer counts as "off" — the device's
+/// memory of this account opens the form at once, otherwise the server's
+/// answer is awaited first.
+Future<bool> sellerDialogNeeded(MyActivitiesController c, AsyncValue<Set<Activity>> now, String? uid) async {
+  final known = now.isLoading ? null : now.valueOrNull;
+  if (known != null) return !known.contains(Activity.seller);
+  if (uid != null && await SellerMemory.isOn(uid)) return false;
+  final later = await c.whenKnown();
+  return !(later ?? const <Activity>{}).contains(Activity.seller);
+}
+
 Future<void> openNewMarketAd(BuildContext context, WidgetRef ref, AppStrings s) async {
-  final acts = ref.read(myActivitiesProvider).valueOrNull ?? const <Activity>{};
-  if (!acts.contains(Activity.seller)) {
+  final ask = await sellerDialogNeeded(
+      ref.read(myActivitiesProvider.notifier), ref.read(myActivitiesProvider), ref.read(currentUserIdProvider));
+  if (!context.mounted) return;
+  if (ask) {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -71,11 +87,34 @@ class MarketHomeScreen extends ConsumerStatefulWidget {
   ConsumerState<MarketHomeScreen> createState() => _MarketHomeScreenState();
 }
 
+/// Whether the search line (with its filter button) has gone up out of view:
+/// its lower edge [lineBottom] above the screen's [top]; not built any more
+/// (null) = far down once the page has moved.
+@visibleForTesting
+bool marketFiltersAway({required double? lineBottom, required double top, required double pixels}) =>
+    lineBottom == null ? pixels > 200 : lineBottom < top;
+
 class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
   // Made in initState, not lazily: on a computer build() returns the desktop
   // page without touching it, and a lazy controller first touched in
   // dispose() would read ref after the widget was disposed.
   late final TextEditingController _search;
+
+  /// Turbo.az-like (owner's pictures, 30.11.2026): once the search line with
+  /// its filter button has scrolled away above, a "Filtrlər" pill stands on
+  /// the right just above the floating bar; back up, it goes away.
+  final _searchKey = GlobalKey();
+  bool _floatFilters = false;
+
+  void _checkFloatFilters(ScrollMetrics m) {
+    final box = _searchKey.currentContext?.findRenderObject() as RenderBox?;
+    final away = marketFiltersAway(
+      lineBottom: box == null || !box.attached || !box.hasSize ? null : box.localToGlobal(Offset(0, box.size.height)).dy,
+      top: MediaQuery.paddingOf(context).top,
+      pixels: m.pixels,
+    );
+    if (away != _floatFilters) setState(() => _floatFilters = away);
+  }
 
   @override
   void initState() {
@@ -130,11 +169,13 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
     });
 
     return Scaffold(
-      body: SafeArea(
+      body: Stack(children: [
+      SafeArea(
         bottom: false,
         child: NotificationListener<ScrollNotification>(
           onNotification: (n) {
             if (n.metrics.pixels > n.metrics.maxScrollExtent - 600) ref.read(marketFeedProvider.notifier).loadMore();
+            if (n.metrics.axis == Axis.vertical && n.depth == 0) _checkFloatFilters(n.metrics);
             return false;
           },
           child: RefreshIndicator(
@@ -206,7 +247,7 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
                     // "+ Elan yerləşdir" on one line (the same field and the
                     // same button), then the types and the popular brands.
                     if (AppColors.neumorph) ...[
-                      Row(children: [
+                      Row(key: _searchKey, children: [
                         Expanded(
                           child: _SearchBox(
                             controller: _search,
@@ -233,9 +274,13 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
                       ]),
                       const SizedBox(height: 14),
                     ] else ...[
-                    MarketSellBanner(s: s, onTap: () => openNewMarketAd(context, ref, s)),
+                    MarketNewAdButton(s: s, onTap: () => openNewMarketAd(context, ref, s)),
                     const SizedBox(height: 14),
                     ],
+                    // The type pills stay only in Neumorf (owner's picture,
+                    // 30.11.2026: the classic page has the button, then the
+                    // search).
+                    if (AppColors.neumorph) ...[
                     SizedBox(
                       height: AppColors.neumorph ? 56 : 44,
                       child: MouseDragScroll(child: ListView(
@@ -260,6 +305,7 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
                       )),
                     ),
                     const SizedBox(height: 12),
+                    ],
                     if (AppColors.neumorph)
                       // The popular brands as round raised buttons (the same
                       // list and choice as the filter's popular brands).
@@ -290,6 +336,7 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
                       )
                     else
                     _SearchBox(
+                      key: _searchKey,
                       controller: _search,
                       hint: s.t('mk_search_hint'),
                       highlighted: filter.hasDetails,
@@ -325,7 +372,7 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
                         padding: const EdgeInsets.only(bottom: 6),
                         child: Wrap(spacing: 6, children: [
                           InputChip(
-                            label: Text([filter.brand, filter.model].whereType<String>().join(' ')),
+                            label: Text([filter.brand, if (filter.chosenModels.isNotEmpty) filter.chosenModels.join(', ')].whereType<String>().join(' ')),
                             onDeleted: () => _setFilter(filter.copyWith(brand: () => null, model: () => null)),
                           ),
                         ]),
@@ -385,12 +432,34 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
           ),
         ),
       ),
+      Positioned(
+        right: 16,
+        bottom: MediaQuery.paddingOf(context).bottom + 12,
+        child: IgnorePointer(
+          ignoring: !_floatFilters,
+          child: AnimatedSlide(
+            offset: _floatFilters ? Offset.zero : const Offset(0, 0.4),
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+            child: AnimatedOpacity(
+              opacity: _floatFilters ? 1 : 0,
+              duration: const Duration(milliseconds: 200),
+              child: MarketFloatingFilters(
+                s: s,
+                active: filter.hasDetails,
+                onTap: () => _openFilters(context, s, ref.read(marketFilterProvider)),
+              ),
+            ),
+          ),
+        ),
+      ),
+      ]),
     );
   }
 
   /// Text in the search field: the free text, or "Brand Model".
   static String _searchLabel(MarketFilter f) =>
-      (f.q ?? '').isNotEmpty ? f.q! : [f.brand, f.model].whereType<String>().join(' ');
+      (f.q ?? '').isNotEmpty ? f.q! : [f.brand, if (f.chosenModels.isNotEmpty) f.chosenModels.join(', ')].whereType<String>().join(' ');
 
   Future<void> _openSearch(BuildContext context, AppStrings s, MarketFilter f) async {
     final pick = await openMarketSearch(context, s: s, filter: f);
@@ -401,7 +470,7 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
     } else if (pick.text != null) {
       _setFilter(cur.copyWith(q: () => pick.text, brand: () => null, model: () => null));
     } else {
-      _setFilter(cur.copyWith(q: () => null, brand: () => pick.brand, model: () => pick.model));
+      _setFilter(cur.copyWith(q: () => null, brand: () => pick.brand, models: () => pick.models));
     }
   }
 
@@ -425,76 +494,38 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
   }
 }
 
-class MarketSellBanner extends StatelessWidget {
+/// "Elan yerləşdir" — one big orange button across the page (owner's
+/// picture, 30.11.2026: replaces the "Al və sat | Satış elanı yerləşdir |
+/// truck" card); the label never breaks inside a word and only shrinks on a
+/// very narrow phone at a big text size.
+class MarketNewAdButton extends StatelessWidget {
   final AppStrings s;
   final VoidCallback onTap;
-  const MarketSellBanner({super.key, required this.s, required this.onTap});
+  const MarketNewAdButton({super.key, required this.s, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    final label = Text(s.t('mk_buy_sell'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500));
-    final button = FilledButton.icon(
-      key: const ValueKey('mk-new-ad'),
-      onPressed: onTap,
-      style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12)),
-      icon: const Icon(Icons.add_circle_outline, size: 20),
-      label: Text(s.t('mk_new_ad'), style: const TextStyle(fontWeight: FontWeight.w500)),
-    );
-    final truck = Icon(Icons.local_shipping_outlined, color: AppColors.accent);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
-      decoration: AppColors.neumorph
-          ? neuRaisedDecoration(radius: 20)
-          : BoxDecoration(
-              color: AppColors.card,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.line),
-            ),
-      // Owner, 14.11.2026: in a long language at a big text size the button
-      // left the title one letter wide (written downwards). When the title
-      // and the button do not fit side by side, the title goes on top and
-      // the button below it, across the card.
-      child: LayoutBuilder(builder: (context, c) {
-        if (sellBannerFitsInRow(context, s, c.maxWidth)) {
-          return Row(children: [Expanded(child: label), button, const SizedBox(width: 6), truck]);
-        }
-        return Column(
-          key: const ValueKey('mk-sell-stacked'),
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(children: [Expanded(child: label), truck]),
-            const SizedBox(height: 8),
-            button,
-          ],
-        );
-      }),
+    return SizedBox(
+      width: double.infinity,
+      child: FilledButton(
+        key: const ValueKey('mk-new-ad'),
+        onPressed: onTap,
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(0, 58),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.add_circle_outline, size: 26),
+            const SizedBox(width: 10),
+            Text(s.t('mk_place_ad'), maxLines: 1, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w500)),
+          ]),
+        ),
+      ),
     );
   }
-}
-
-/// True when "Alış-satış" (never broken inside a word) and the "Elan
-/// yerləşdir" button fit side by side in [width] at the current text size.
-@visibleForTesting
-bool sellBannerFitsInRow(BuildContext context, AppStrings s, double width) {
-  final scaler = MediaQuery.textScalerOf(context);
-  double w(String text, double size) {
-    final tp = TextPainter(
-      text: TextSpan(text: text, style: TextStyle(fontSize: size, fontWeight: FontWeight.w500)),
-      textDirection: TextDirection.ltr,
-      textScaler: scaler,
-      maxLines: 1,
-    )..layout();
-    return tp.width;
-  }
-
-  // The button: padding 2 × 14, icon 20, gap 8, text (14 pt) + a little room.
-  final buttonW = 28 + 20 + 8 + w(s.t('mk_new_ad'), 14) + 8;
-  const truckW = 6 + 24;
-  // The longest word of the title must fit whole; at most two lines.
-  final title = s.t('mk_buy_sell');
-  final longestWord = title.split(RegExp(r'\s+')).fold<double>(0, (m, x) => x.isEmpty ? m : (w(x, 15) > m ? w(x, 15) : m));
-  final room = width - buttonW - truckW - 8;
-  return room >= longestWord && room * 2 >= w(title, 15);
 }
 
 class _CategoryChip extends StatelessWidget {
@@ -560,6 +591,7 @@ class _SearchBox extends StatelessWidget {
   final VoidCallback? onClear;
   final VoidCallback onFilters;
   const _SearchBox({
+    super.key,
     required this.controller,
     required this.hint,
     required this.highlighted,
@@ -624,7 +656,8 @@ class MarketFilterSheet extends StatefulWidget {
 
 class _MarketFilterSheetState extends State<MarketFilterSheet> {
   late final _brand = TextEditingController(text: widget.filter.brand ?? '');
-  late final _model = TextEditingController(text: widget.filter.model ?? '');
+  /// Ticked models of the brand (several allowed; empty = every model).
+  late List<String> _models = widget.filter.chosenModels;
   late final _city = TextEditingController(text: widget.filter.city ?? '');
   late final _minPrice = TextEditingController(text: widget.filter.minPrice?.round().toString() ?? '');
   late final _maxPrice = TextEditingController(text: widget.filter.maxPrice?.round().toString() ?? '');
@@ -639,7 +672,7 @@ class _MarketFilterSheetState extends State<MarketFilterSheet> {
 
   @override
   void dispose() {
-    for (final c in [_brand, _model, _city, _minPrice, _maxPrice, _yearFrom, _yearTo, _maxKm]) {
+    for (final c in [_brand, _city, _minPrice, _maxPrice, _yearFrom, _yearTo, _maxKm]) {
       c.dispose();
     }
     super.dispose();
@@ -648,24 +681,35 @@ class _MarketFilterSheetState extends State<MarketFilterSheet> {
   String? _t(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
   int? _i(TextEditingController c) => int.tryParse(c.text.replaceAll(RegExp(r'\s'), ''));
 
+  /// The sheet's own choice so far, for the Marka / Model pages.
+  MarketFilter get _now => widget.filter.copyWith(q: () => null, brand: () => _t(_brand), models: () => _models);
+
+  Future<void> _pickBrandAndModels(AppStrings s) async {
+    final pick = await openMarketSearch(context, s: s, filter: _now);
+    if (pick == null || !mounted) return;
+    setState(() {
+      _brand.text = pick.cleared ? '' : (pick.brand ?? _brand.text);
+      _models = pick.cleared ? const [] : pick.models;
+    });
+  }
+
+  Future<void> _pickModels(AppStrings s, String brand) async {
+    final list = await openMarketModels(context, s: s, filter: _now, brand: brand);
+    if (list == null || !mounted) return;
+    setState(() => _models = list);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = widget.s;
-    final brands = widget.filter.category == null
-        ? ({for (final c in MarketCategory.values) ...marketBrands(c)}.toList()..sort())
-        : marketBrands(widget.filter.category!);
     // Popular brands with logos (owner, 25.10.2026); only those of the
     // chosen type. One tap picks, a second tap clears.
     final cat = widget.filter.category;
     final popular = [for (final b in kMarketPopularBrands) if (cat == null || marketBrands(cat).contains(b)) b];
     final picked = _t(_brand) == null ? null : canonicalMarketBrand(_t(_brand)!);
-    // Models of the chosen brand appear at once as choices (owner,
-    // 25.10.2026); a brand without catalogue models keeps the text field.
-    final models = marketFilterModels(cat, _t(_brand));
-    final typedModel = _t(_model);
     void pick(String b) => setState(() {
           _brand.text = picked == b ? '' : b;
-          _model.clear();
+          _models = const [];
         });
     Widget label(String key) => Padding(
           padding: const EdgeInsets.only(bottom: 6),
@@ -703,60 +747,22 @@ class _MarketFilterSheetState extends State<MarketFilterSheet> {
               const SizedBox(height: 10),
             ],
             // Marka and Model are only picked, never typed (owner,
-            // 23.11.2026: "yalnız seçilə bilər, yazılması düz deyil").
-            DropdownButtonFormField<String?>(
-              key: ValueKey('mk-filter-brand:${picked ?? ''}'),
-              initialValue: picked,
-              isExpanded: true,
-              menuMaxHeight: 420,
-              decoration: InputDecoration(labelText: s.t('mk_brand'), isDense: true),
-              items: [
-                DropdownMenuItem(value: null, child: Text(s.t('svc_all'))),
-                // A brand from an earlier search that is not in this list stays.
-                for (final b in [if (picked != null && !brands.contains(picked)) picked, ...brands])
-                  DropdownMenuItem(value: b, child: Text(b)),
-              ],
-              onChanged: (v) => setState(() {
-                _brand.text = v ?? '';
-                _model.clear();
-              }),
+            // 23.11.2026); a tap opens Marka → Model → "Hazırdır", which
+            // comes back here (owner's Turbo.az pictures, 30.11.2026).
+            _PickField(
+              key: const ValueKey('mk-filter-brand'),
+              label: s.t('mk_brand'),
+              value: picked ?? s.t('svc_all'),
+              leading: picked == null ? null : BrandBadge(picked, size: 30),
+              onTap: () => _pickBrandAndModels(s),
             ),
             const SizedBox(height: 10),
-            if (models.isEmpty)
-              // No catalogue models (or no brand yet): a closed choice, no typing.
-              DropdownButtonFormField<String?>(
-                key: ValueKey('mk-filter-model-${picked ?? ''}'),
-                initialValue: typedModel,
-                isExpanded: true,
-                decoration: InputDecoration(labelText: s.t('mk_model'), isDense: true),
-                items: [
-                  DropdownMenuItem(value: null, child: Text(s.t('svc_all'))),
-                  if (typedModel != null) DropdownMenuItem(value: typedModel, child: Text(typedModel)),
-                ],
-                onChanged: typedModel == null ? null : (v) => setState(() => _model.text = v ?? ''),
-              )
-            else ...[
-              label('mk_model'),
-              Wrap(key: const ValueKey('mk-filter-models'), spacing: 6, runSpacing: 6, children: [
-                ChoiceChip(
-                  key: const ValueKey('mk-filter-model-all'),
-                  label: Text(s.t('svc_all')),
-                  selected: typedModel == null,
-                  onSelected: (_) => setState(_model.clear),
-                ),
-                // A model typed earlier that is not in the list stays visible.
-                for (final m in [
-                  if (typedModel != null && !models.contains(typedModel)) typedModel,
-                  ...models,
-                ])
-                  ChoiceChip(
-                    key: ValueKey('mk-filter-model-$m'),
-                    label: Text(m),
-                    selected: typedModel == m,
-                    onSelected: (on) => setState(() => _model.text = on ? m : ''),
-                  ),
-              ]),
-            ],
+            _PickField(
+              key: const ValueKey('mk-filter-model'),
+              label: s.t('mk_model'),
+              value: _models.isEmpty ? s.t(picked == null ? 'svc_all' : 'mk_all_models') : _models.join(', '),
+              onTap: picked == null ? null : () => _pickModels(s, picked),
+            ),
             const SizedBox(height: 10),
             DropdownButtonFormField<String?>(
               key: const ValueKey('mk-filter-body'),
@@ -862,7 +868,7 @@ class _MarketFilterSheetState extends State<MarketFilterSheet> {
                     context,
                     widget.filter.copyWith(
                       brand: () => _t(_brand),
-                      model: () => _t(_model),
+                      models: () => _t(_brand) == null ? const [] : _models,
                       bodyType: () => _body,
                       availability: () => _avail,
                       axleFormula: () => marketHasAxleFormula(cat) ? _axle : null,
@@ -958,6 +964,74 @@ class _NeuBrand extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 11, color: selected ? AppColors.accent : AppColors.textSoft)),
+        ]),
+      ),
+    );
+  }
+}
+
+/// The floating "Filtrlər" pill (owner's Turbo.az pictures, 30.11.2026): the
+/// filter icon + the word, orange, raised; a dot when a filter is on.
+class MarketFloatingFilters extends StatelessWidget {
+  const MarketFloatingFilters({super.key, required this.s, required this.onTap, this.active = false});
+  final AppStrings s;
+  final VoidCallback onTap;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      key: const ValueKey('mk-float-filters'),
+      color: AppColors.accentFill,
+      elevation: 6,
+      shadowColor: Colors.black54,
+      shape: const StadiumBorder(),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.tune, color: Colors.white, size: 22),
+            const SizedBox(width: 8),
+            Text(s.t('mk_filters'), style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w500)),
+            if (active) ...[
+              const SizedBox(width: 6),
+              Container(width: 8, height: 8, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)),
+            ],
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// A closed field of the filter sheet (Marka / Model): its label, the chosen
+/// value (or "Hamısı") and a ›; a tap opens the picking page. Never typed.
+class _PickField extends StatelessWidget {
+  const _PickField({super.key, required this.label, required this.value, required this.onTap, this.leading});
+  final String label;
+  final String? value;
+  final VoidCallback? onTap;
+  final Widget? leading;
+
+  @override
+  Widget build(BuildContext context) {
+    final off = onTap == null;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: InputDecorator(
+        decoration: InputDecoration(labelText: label, isDense: true, enabled: !off),
+        child: Row(children: [
+          if (leading != null) ...[leading!, const SizedBox(width: 10)],
+          Expanded(
+            child: Text(value ?? '—',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 16, color: off || value == null ? AppColors.textSoft : AppColors.text)),
+          ),
+          Icon(Icons.chevron_right, color: AppColors.textSoft),
         ]),
       ),
     );

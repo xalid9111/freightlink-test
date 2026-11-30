@@ -152,6 +152,7 @@ class MarketCard extends ConsumerWidget {
                     // the price (owner, 25.10.2026, 0066).
                     MarketPhoto(url: l.cover, light: true),
                     Positioned(right: 6, top: 6, child: FavoriteHeart(id: l.id, size: 18)),
+                    if (l.barter || l.credit) Positioned(left: 8, top: 8, child: MarketDealBadges(l)),
                     if (l.onOrder) Positioned(left: 8, bottom: 8, child: MarketOnOrderTag(s: s)),
                     if (l.photos.length > 1 && !compact)
                       Positioned(
@@ -218,6 +219,7 @@ String marketCardDetails(MarketListing l) => [
       if (l.year != null) '${l.year}',
       if (l.engineL != null) '${l.engineL!.toStringAsFixed(1)} L',
       if (l.mileageKm != null) marketKm(l.mileageKm),
+      if (l.bodyVolumeM3 != null) '${l.bodyVolumeM3} m³',
     ].join(', ');
 
 /// Phone feed card (owner, 21.10.2026, like the picture he sent): the photo
@@ -298,6 +300,10 @@ class MarketFeedCard extends ConsumerWidget {
                   Positioned(right: 6, top: 6, child: FavoriteHeart(id: l.id, size: 18)),
                   // Neumorf: the Premium / VIP marks on the picture (approved picture B).
                   if (neu) Positioned(left: 8, top: 8, child: MarketPromoMarks(l, key: const ValueKey('feed-marks'))),
+                  // Barter / credit (owner's sample, 30.11.2026, 0140): top left,
+                  // under the Neumorf marks when they are there.
+                  if (l.barter || l.credit)
+                    Positioned(left: 8, top: neu && (l.premiumActive() || l.vipActive()) ? 40 : 8, child: MarketDealBadges(l)),
                   if (l.onOrder) Positioned(left: 8, bottom: 8, child: MarketOnOrderTag(s: s)),
                   if (l.status == MarketStatus.sold)
                     Container(
@@ -355,5 +361,29 @@ class MarketFeedCard extends ConsumerWidget {
       decoration: neuRaisedDecoration(radius: 22, depth: 0.8),
       child: card,
     );
+  }
+}
+
+/// Green ⇄ (barter) and orange % (sale on credit) on an ad's picture, as in
+/// the owner's sample (30.11.2026, 0140); nothing when neither is on.
+class MarketDealBadges extends StatelessWidget {
+  const MarketDealBadges(this.l, {super.key, this.size = 26});
+  final MarketListing l;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget dot(String key, Color c, IconData icon) => Container(
+          key: ValueKey(key),
+          width: size,
+          height: size,
+          margin: const EdgeInsets.only(right: 5),
+          decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+          child: Icon(icon, size: size * 0.62, color: Colors.white),
+        );
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      if (l.barter) dot('mk-badge-barter', AppColors.online, Icons.swap_horiz),
+      if (l.credit) dot('mk-badge-credit', AppColors.promoVip, Icons.percent),
+    ]);
   }
 }

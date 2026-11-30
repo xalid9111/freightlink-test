@@ -13,10 +13,14 @@ import 'market_providers.dart';
 /// free text, or [cleared] (everything off).
 class MarketSearchPick {
   final String? brand;
-  final String? model;
+  /// The models ticked on the Model page; empty = every model of [brand].
+  final List<String> models;
   final String? text;
   final bool cleared;
-  const MarketSearchPick({this.brand, this.model, this.text, this.cleared = false});
+  const MarketSearchPick({this.brand, this.models = const [], this.text, this.cleared = false});
+
+  /// The first ticked model (or none).
+  String? get model => models.isEmpty ? null : models.first;
 }
 
 /// Opens the full-screen "Marka" page (owner, 24.10.2026, like the brand
@@ -26,6 +30,14 @@ Future<MarketSearchPick?> openMarketSearch(BuildContext context, {required AppSt
     Navigator.of(context, rootNavigator: true).push<MarketSearchPick>(MaterialPageRoute(
       fullscreenDialog: true,
       builder: (_) => _BrandPage(s: s, filter: filter),
+    ));
+
+/// Only the Model page of [brand] (the filter sheet's "Model" field):
+/// the ticked models, an empty list = every model, null = closed with ✕.
+Future<List<String>?> openMarketModels(BuildContext context, {required AppStrings s, required MarketFilter filter, required String brand}) =>
+    Navigator.of(context, rootNavigator: true).push<List<String>>(MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => _ModelPage(s: s, filter: filter, brand: brand),
     ));
 
 List<String> _catalogueBrands(MarketCategory? c) => c == null
@@ -125,23 +137,37 @@ class _PickFrame extends StatelessWidget {
   final ValueChanged<String> onQuery;
   final List<Widget> children;
   final Key fieldKey;
-  const _PickFrame({required this.title, required this.hint, required this.onQuery, required this.children, required this.fieldKey});
+  /// "Sıfırla" on the right of ✕ (Model page).
+  final Widget? action;
+  /// "Hazırdır" fixed at the bottom (Model page).
+  final Widget? bottom;
+  const _PickFrame({
+    required this.title,
+    required this.hint,
+    required this.onQuery,
+    required this.children,
+    required this.fieldKey,
+    this.action,
+    this.bottom,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      bottomNavigationBar: bottom,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
           children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: IconButton(
+            Row(children: [
+              IconButton(
                 key: const ValueKey('mk-pick-close'),
                 icon: Icon(Icons.close, size: 28, color: AppColors.textSoft),
                 onPressed: () => Navigator.of(context).pop(),
               ),
-            ),
+              const Spacer(),
+              if (action != null) action!,
+            ]),
             const SizedBox(height: 6),
             Text(title, style: TextStyle(fontSize: 30, fontWeight: FontWeight.w600, color: AppColors.text)),
             const SizedBox(height: 16),
@@ -194,11 +220,13 @@ class _BrandPageState extends ConsumerState<_BrandPage> {
       nav.pop(MarketSearchPick(brand: brand));
       return;
     }
-    final model = await nav.push<String>(MaterialPageRoute(
+    // Marka → Model → "Hazırdır" → back where the flow began (owner's
+    // Turbo.az pictures, 30.11.2026); no model ticked = the whole brand.
+    final models = await nav.push<List<String>>(MaterialPageRoute(
       builder: (_) => _ModelPage(s: widget.s, filter: widget.filter, brand: brand),
     ));
-    if (!mounted || model == null) return; // back from Model: stay on Marka
-    nav.pop(MarketSearchPick(brand: brand, model: model.isEmpty ? null : model));
+    if (!mounted || models == null) return; // ✕ on Model: stay on Marka
+    nav.pop(MarketSearchPick(brand: brand, models: models));
   }
 
   @override
@@ -266,8 +294,10 @@ class _BrandPageState extends ConsumerState<_BrandPage> {
   }
 }
 
-/// Models of the chosen brand: catalogue + models that have ads, with
-/// their counts; "Bütün modellər" first. Filtered while typing.
+/// Models of the chosen brand (owner's Turbo.az pictures, 30.11.2026):
+/// catalogue + models that have ads with their counts, a tick box each —
+/// several may be ticked; "Sıfırla" takes every tick off; "Hazırdır" at the
+/// bottom always works — with no tick it means every model of the brand.
 class _ModelPage extends ConsumerStatefulWidget {
   final AppStrings s;
   final MarketFilter filter;
@@ -281,6 +311,12 @@ class _ModelPage extends ConsumerStatefulWidget {
 class _ModelPageState extends ConsumerState<_ModelPage> {
   String _q = '';
 
+  /// Ticked models, lower-case name → name as shown.
+  late final Map<String, String> _ticked = {
+    if (widget.filter.brand != null && canonicalMarketBrand(widget.filter.brand!) == canonicalMarketBrand(widget.brand))
+      for (final m in widget.filter.chosenModels) m.toLowerCase(): m,
+  };
+
   @override
   Widget build(BuildContext context) {
     final s = widget.s;
@@ -291,33 +327,45 @@ class _ModelPageState extends ConsumerState<_ModelPage> {
         .models(widget.brand, marketFilterModels(f.category, widget.brand))
         .where((m) => q.isEmpty || marketSearchKey(m.name).contains(q))
         .toList();
-    final sameBrand = f.brand != null && canonicalMarketBrand(f.brand!) == canonicalMarketBrand(widget.brand);
-    final current = sameBrand ? f.model?.toLowerCase() : null;
 
     return _PickFrame(
       title: widget.brand,
       hint: s.t('mk_pick_model_search'),
       fieldKey: const ValueKey('mk-pick-model-field'),
       onQuery: (v) => setState(() => _q = v),
-      children: [
-        if (q.isEmpty)
-          _PickRow(
-            key: const ValueKey('mk-model-all'),
-            leading: BrandBadge(widget.brand),
-            name: s.t('mk_all_models'),
-            count: index.countOf(widget.brand),
-            selected: sameBrand && current == null,
-            onTap: () => Navigator.of(context).pop(''),
+      action: TextButton(
+        key: const ValueKey('mk-model-reset'),
+        onPressed: _ticked.isEmpty ? null : () => setState(_ticked.clear),
+        child: Text(s.t('mk_reset'), style: TextStyle(fontSize: 17, color: _ticked.isEmpty ? AppColors.textSoft : AppColors.accent)),
+      ),
+      bottom: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+          child: FilledButton(
+            key: const ValueKey('mk-model-done'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(54),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            ),
+            // Never blocked: no tick = every model of the brand.
+            onPressed: () => Navigator.of(context).pop(_ticked.values.toList()),
+            child: Text(s.t('mk_done'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w500)),
           ),
+        ),
+      ),
+      children: [
         _section(s.t('mk_model')),
         for (final m in models)
-          _PickRow(
+          _TickRow(
             key: ValueKey('mk-model-${m.name}'),
-            leading: const SizedBox(width: 44),
             name: m.name,
             count: m.count,
-            selected: current == m.name.toLowerCase(),
-            onTap: () => Navigator.of(context).pop(m.name),
+            ticked: _ticked.containsKey(m.name.toLowerCase()),
+            onTap: () => setState(() {
+              final k = m.name.toLowerCase();
+              _ticked.containsKey(k) ? _ticked.remove(k) : _ticked[k] = m.name;
+            }),
           ),
         if (models.isEmpty)
           Padding(
@@ -326,6 +374,40 @@ class _ModelPageState extends ConsumerState<_ModelPage> {
             child: Text(s.t('mk_model_not_found'), style: TextStyle(fontSize: 16, color: AppColors.textSoft)),
           ),
       ],
+    );
+  }
+}
+
+/// One model row: name, (count), a square tick box on the right.
+class _TickRow extends StatelessWidget {
+  final String name;
+  final int count;
+  final bool ticked;
+  final VoidCallback onTap;
+  const _TickRow({super.key, required this.name, required this.count, required this.ticked, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line.withValues(alpha: 0.6)))),
+        child: Row(children: [
+          Expanded(
+            child: Text.rich(
+              TextSpan(children: [
+                TextSpan(text: name, style: TextStyle(fontSize: 17, color: AppColors.text)),
+                if (count > 0) TextSpan(text: '  ($count)', style: TextStyle(fontSize: 16, color: AppColors.textSoft)),
+              ]),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          Icon(ticked ? Icons.check_box : Icons.check_box_outline_blank,
+              color: ticked ? AppColors.accent : AppColors.line, size: 28),
+        ]),
+      ),
     );
   }
 }

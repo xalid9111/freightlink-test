@@ -122,6 +122,7 @@ flutter:
     - assets/images/tirpark/
     - assets/images/utep/
     - assets/images/brand/
+    - assets/images/market/
     # Country flags for the web (loaded at run time, see
     # lib/core/theme/flag_font.dart; Noto Color Emoji, SIL OFL 1.1).
     - assets/fonts/flags/

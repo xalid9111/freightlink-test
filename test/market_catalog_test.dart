@@ -195,10 +195,12 @@ void main() {
       }
     });
 
-    test('form: body type chips, not required; filter and detail show it', () {
+    test('form: body type comes from the category list (owner, 30.11.2026); filter and detail show it', () {
       final form = File('lib/features/market/presentation/market_edit_screen.dart').readAsStringSync();
-      expect(form.contains("ValueKey('mk-body-\$b')"), isTrue);
-      expect(form.contains("s.t('mk_body_type_optional')"), isTrue);
+      // The old chips were replaced by the searchable list (MarketKindPicker),
+      // whose rows set category + body type.
+      expect(form.contains('MarketKindPicker('), isTrue);
+      expect(form.contains('..bodyType = k.bodyType'), isTrue);
       expect(File('lib/features/market/presentation/market_home_screen.dart').readAsStringSync().contains("ValueKey('mk-filter-body')"), isTrue);
       expect(File('lib/features/market/presentation/market_detail_screen.dart').readAsStringSync().contains('if (l.bodyType != null)'), isTrue);
     });
