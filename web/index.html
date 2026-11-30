@@ -420,7 +420,7 @@
         releaseStartupVideo(el);
         el.remove();
       }
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (!el.classList.contains('startup-playing') || matchMedia('(prefers-reduced-motion: reduce)').matches) {
         finish();
       } else {
         el.addEventListener('transitionend', finish, { once: true });
