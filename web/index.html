@@ -117,6 +117,9 @@
       visibility: hidden;
     }
     #app-loading.startup-playing #startup-video { visibility: visible; }
+    /* One layer: while the animation loads or plays, no old logo / spinner. */
+    #app-loading.startup-pending picture,
+    #app-loading.startup-pending .spinner,
     #app-loading.startup-playing picture,
     #app-loading.startup-playing .spinner { visibility: hidden; }
     #app-loading img {
@@ -150,7 +153,11 @@
        when the page is pulled (graphite at night, light grey by day). */
     html.neu, html.neu body, html.neu #app-loading { background: #20262F; }
     html.neu.day, html.neu.day body, html.neu.day #app-loading { background: #E8EBF0; }
+    /* The clip's own ground from the very first paint (no white / black /
+       graphite flash between the page, the animation and its end). */
+    html #app-loading.startup-pending,
     html #app-loading.startup-playing { background: #01050B; }
+    html.day #app-loading.startup-pending,
     html.day #app-loading.startup-playing { background: #FFF; }
   </style>
   <script>
@@ -355,8 +362,21 @@
     // dark page in between (owner, 08.11.2026).
     var startupVideoRequest = null;
     var startupVideoUrl = null;
+    // Start-up animation (owner, 30.11.2026, hotfix of PR #279): ONE layer.
+    // Animation on → no old logo / spinner, the clip plays to its end while
+    // the app loads behind it, the last frame stays until the app is ready,
+    // then a 240 ms fade. Off, reduced motion, an error or no playback within
+    // STARTUP_VIDEO_WAIT_MS → the static logo (never an endless wait).
+    var STARTUP_VIDEO_WAIT_MS = 2500;
+    var startupState = { active: false, videoDone: true, appReady: false, timers: [], themeColor: null };
+
+    function clearStartupTimers() {
+      startupState.timers.forEach(function (t) { clearTimeout(t); });
+      startupState.timers = [];
+    }
 
     function releaseStartupVideo(el) {
+      clearStartupTimers();
       if (startupVideoRequest) startupVideoRequest.abort();
       startupVideoRequest = null;
       var video = el.querySelector('#startup-video');
@@ -368,16 +388,30 @@
       if (startupVideoUrl) URL.revokeObjectURL(startupVideoUrl);
       startupVideoUrl = null;
       el.classList.remove('startup-playing');
+      el.classList.remove('startup-pending');
+      restoreStartupThemeColor();
+      startupState.videoDone = true;
+    }
+
+    function restoreStartupThemeColor() {
+      if (startupState.themeColor === null) return;
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', startupState.themeColor);
+      startupState.themeColor = null;
+    }
+
+    function startupDevice() {
+      var ua = navigator.userAgent || '';
+      var platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+      var mobile = /Android|iPhone|iPad|iPod|Windows Phone|Mobile/i.test(ua) ||
+        (navigator.userAgentData && navigator.userAgentData.mobile) ||
+        (/^Mac/i.test(platform) && navigator.maxTouchPoints > 1);
+      // Every other device (Windows, macOS, Linux, ChromeOS) is a computer.
+      return mobile ? 'phone' : 'computer';
     }
 
     function startupVideoSource() {
-      var ua = navigator.userAgent || '';
-      var platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
-      var mobile = /Android|iPhone|iPad|iPod|Windows Phone/i.test(ua) ||
-        (navigator.userAgentData && navigator.userAgentData.mobile) ||
-        (/^Mac/i.test(platform) && navigator.maxTouchPoints > 1);
-      var device = mobile ? 'phone' : /^Win/i.test(platform) ? 'computer' : null;
-      if (!device) return null;
+      var device = startupDevice();
       var config = {};
       try {
         config = JSON.parse(localStorage.getItem('fl_startup_animations_v1')) || {};
@@ -400,64 +434,109 @@
       return day ? 'startup/tirlink_gunduz_v2.mp4' : 'startup/tirlink_gece_v2.mp4';
     }
 
-    // The async Flutter bootstrap can begin downloading before the video.
-    // With no src in the markup, only the selected theme can request media.
-    requestAnimationFrame(function () {
-      var el = document.getElementById('app-loading');
-      if (!el || el.classList.contains('is-leaving') ||
-          el.dataset.bootError || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      var source = startupVideoSource();
-      var video = el.querySelector('#startup-video');
-      if (!source || !video) return;
-      function fallback() {
-        releaseStartupVideo(el);
-      }
-      video.addEventListener('error', fallback, { once: true });
-      video.addEventListener('playing', function () {
-        if (!el.classList.contains('is-leaving') && !el.dataset.bootError) {
-          el.classList.add('startup-playing');
-        }
-      }, { once: true });
-      var request = new AbortController();
-      startupVideoRequest = request;
-      // Buffer the small local clip before showing it so a slow transfer
-      // cannot interrupt playback. Flutter resources keep their priority.
-      fetch(source, { signal: request.signal, priority: 'low' }).then(function (response) {
-        if (!response.ok || Number(response.headers.get('content-length')) > 256000) {
-          throw new Error('Startup video unavailable');
-        }
-        return response.blob();
-      }).then(function (blob) {
-        if (startupVideoRequest !== request || el.classList.contains('is-leaving')) return;
-        if (!blob.size || blob.size > 256000) throw new Error('Invalid startup video size');
-        startupVideoRequest = null;
-        startupVideoUrl = URL.createObjectURL(blob);
-        video.muted = true;
-        video.src = startupVideoUrl;
-        return video.play();
-      }).catch(function (error) {
-        if (!request.signal.aborted) fallback();
-      });
-    });
-
-    window.flHideSplash = function () {
+    // Leave only when BOTH are true: the app drew its first frame
+    // (flHideSplash) and the animation is over (ended, failed or never on).
+    function maybeLeaveStartup() {
       var el = document.getElementById('app-loading');
       if (!el || el.classList.contains('is-leaving')) return;
+      if (!startupState.appReady || !startupState.videoDone) return;
       el.classList.add('is-leaving');
+      clearStartupTimers();
       if (startupVideoRequest) startupVideoRequest.abort();
       startupVideoRequest = null;
-      var video = el.querySelector('#startup-video');
-      if (video) video.pause();
+      var faded = false;
       function finish() {
+        if (faded) return;
+        faded = true;
         releaseStartupVideo(el);
         el.remove();
       }
       if (!el.classList.contains('startup-playing') || matchMedia('(prefers-reduced-motion: reduce)').matches) {
         finish();
       } else {
+        // The last frame stays on screen during the 240 ms fade.
         el.addEventListener('transitionend', finish, { once: true });
         setTimeout(finish, 280);
       }
+    }
+
+    // Decided at once (before the first paint), so the old logo never shows
+    // under or before the animation. With no src in the markup, only the
+    // selected theme can request media.
+    (function () {
+      var el = document.getElementById('app-loading');
+      var video = el && el.querySelector('#startup-video');
+      if (!el || el.dataset.bootError || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var source = startupVideoSource();
+      if (!source || !video) return;
+      startupState.active = true;
+      startupState.videoDone = false;
+      el.classList.add('startup-pending');
+      // The status bar takes the clip's ground while it plays (no seam).
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) {
+        startupState.themeColor = meta.getAttribute('content');
+        meta.setAttribute('content', document.documentElement.classList.contains('day') ? '#FFFFFF' : '#01050B');
+      }
+      var played = false;
+      function fallback() {
+        // Static logo + spinner instead (still waits for the app).
+        if (played && startupState.videoDone) return;
+        releaseStartupVideo(el);
+        maybeLeaveStartup();
+      }
+      function done() {
+        // The clip ended (or stalled past its length): keep the last frame.
+        clearStartupTimers();
+        startupState.videoDone = true;
+        maybeLeaveStartup();
+      }
+      video.muted = true;
+      video.defaultMuted = true;
+      video.playsInline = true;
+      video.setAttribute('muted', '');
+      video.setAttribute('playsinline', '');
+      video.setAttribute('webkit-playsinline', '');
+      video.addEventListener('error', fallback, { once: true });
+      video.addEventListener('ended', done, { once: true });
+      video.addEventListener('playing', function () {
+        if (played || el.classList.contains('is-leaving') || el.dataset.bootError) return;
+        played = true;
+        clearStartupTimers();
+        el.classList.add('startup-playing');
+        el.classList.remove('startup-pending');
+        // A clip that stalls never holds the app: its length + 1.5 s at most.
+        var length = isFinite(video.duration) && video.duration > 0 ? video.duration : 4;
+        startupState.timers.push(setTimeout(done, Math.min(length, 6) * 1000 + 1500));
+      });
+      // Not playing within the wait → the static logo, never a blank screen.
+      startupState.timers.push(setTimeout(function () { if (!played) fallback(); }, STARTUP_VIDEO_WAIT_MS));
+      var request = new AbortController();
+      startupVideoRequest = request;
+      // Buffer the whole small clip first so a slow transfer cannot
+      // interrupt playback. Flutter resources keep their priority.
+      fetch(source, { signal: request.signal, priority: 'low' }).then(function (response) {
+        if (!response.ok || Number(response.headers.get('content-length')) > 256000) {
+          throw new Error('Startup video unavailable');
+        }
+        return response.blob();
+      }).then(function (blob) {
+        if (startupVideoRequest !== request || startupState.videoDone) return;
+        if (!blob.size || blob.size > 256000) throw new Error('Invalid startup video size');
+        startupVideoRequest = null;
+        startupVideoUrl = URL.createObjectURL(blob);
+        video.src = startupVideoUrl;
+        // Muted + playsinline autoplay; refused (e.g. iPhone Low Power Mode)
+        // → the static logo.
+        return video.play();
+      }).catch(function () {
+        if (!request.signal.aborted) fallback();
+      });
+    })();
+
+    window.flHideSplash = function () {
+      startupState.appReady = true;
+      maybeLeaveStartup();
     };
     function flShowBootError(msg) {
       var el = document.getElementById('app-loading');

@@ -238,4 +238,40 @@ void main() {
     expect(html, contains("video.removeAttribute('src');"));
     expect(html, contains('transition: opacity 240ms ease-out;'));
   });
+
+  test('start-up animation hotfix (owner, 30.11.2026): plays to its end, one layer, never an endless wait', () {
+    final html = src('web/index.html');
+    // The app being ready (first frame) no longer cuts the clip: leave only
+    // when BOTH the app is ready and the animation is over.
+    final hide = html.substring(html.indexOf('window.flHideSplash = function () {'));
+    expect(hide.substring(0, hide.indexOf('};')), contains('startupState.appReady = true;'));
+    expect(hide.substring(0, hide.indexOf('};')), isNot(contains('is-leaving')));
+    expect(html, contains('if (!startupState.appReady || !startupState.videoDone) return;'));
+    // Ended → the last frame stays (no loop, no restart) until the app is ready.
+    expect(html, contains("video.addEventListener('ended', done, { once: true });"));
+    expect(RegExp(r'<video id="startup-video"[^>]*>').firstMatch(html)!.group(0)!, isNot(contains('loop')));
+    // One layer: while the clip loads or plays, no old logo / spinner.
+    expect(html, contains('#app-loading.startup-pending picture,'));
+    expect(html, contains('#app-loading.startup-pending .spinner,'));
+    expect(html, contains("el.classList.add('startup-pending');"));
+    // Fallbacks: no playback within the wait or an error → static logo; a
+    // stalled clip holds the app at most its length + 1.5 s.
+    expect(html, contains('var STARTUP_VIDEO_WAIT_MS = 2500;'));
+    expect(html, contains('startupState.timers.push(setTimeout(function () { if (!played) fallback(); }, STARTUP_VIDEO_WAIT_MS));'));
+    expect(html, contains("video.addEventListener('error', fallback, { once: true });"));
+    expect(html, contains('Math.min(length, 6) * 1000 + 1500'));
+    // Decided before the first paint (not in requestAnimationFrame), so the
+    // old logo never flashes before the animation.
+    expect(html.contains('requestAnimationFrame(function () {\n      var el = document.getElementById(\'app-loading\');'), isFalse);
+    // Phones: off by default, on when the Baş admin enables them; every
+    // non-phone device (also macOS / Linux) counts as a computer.
+    expect(html, contains("if (typeof config[device] === 'boolean' ? !config[device] : device !== 'computer') return null;"));
+    expect(html, contains("return mobile ? 'phone' : 'computer';"));
+    // Muted inline autoplay on iPhone / Android.
+    expect(html, contains("video.setAttribute('playsinline', '');"));
+    expect(html, contains('video.defaultMuted = true;'));
+    // The clip's ground from the first paint, also over Neumorf / day.
+    expect(html, contains('html #app-loading.startup-pending,'));
+    expect(html, contains('html.day #app-loading.startup-pending,'));
+  });
 }
