@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../router/browser_nav.dart';
 import 'flag_font.dart';
+import 'page_ground_stub.dart' if (dart.library.js_interop) 'page_ground_web.dart' as page_ground;
 
 /// One set of app colours. [dark] is the approved "night map" design
 /// (dark navy ground, orange accent, teal route colour) and must never
@@ -174,7 +175,13 @@ class AppColors {
   static AppPalette _p = AppPalette.dark;
   static AppPalette get palette => _p;
   static bool get isDay => _p.isDay;
-  static void use(AppPalette p) => _p = p;
+  static void use(AppPalette p) {
+    _p = p;
+    // The browser's own ground follows (Safari 26 tints its bars with it).
+    final c = p.background.toARGB32() & 0xFFFFFF;
+    page_ground.applyPageGround('#${c.toRadixString(16).padLeft(6, '0').toUpperCase()}',
+        neumorph: p.neumorph, day: p.isDay);
+  }
 
   /// The "Neumorf" look is on (0137).
   static bool get neumorph => _p.neumorph;
