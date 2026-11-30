@@ -22,6 +22,7 @@ import '../../chat/presentation/widgets/location_message.dart';
 import '../data/market_repository.dart';
 import '../domain/market_models.dart';
 import 'market_card.dart';
+import 'market_narrow_layout.dart';
 import 'market_promo.dart';
 import 'market_providers.dart';
 import '../../../core/router/guest_access.dart';
@@ -473,34 +474,17 @@ class _MarketDetailScreenState extends ConsumerState<MarketDetailScreen> {
             const SizedBox(height: 16),
             Text(s.t('mk_location'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                  color: AppColors.card,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.line)),
-              child: Row(children: [
-                Icon(Icons.location_on, color: AppColors.danger, size: 30),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(placeText, style: const TextStyle(fontWeight: FontWeight.w400)),
-                    // Honest: say whether the pin is the seller's mark or only the city.
-                    Text(s.t(l.locationExact ? 'mk_location_exact' : 'mk_location_city_only'),
-                        style: TextStyle(color: AppColors.textSoft, fontSize: 12)),
-                  ]),
-                ),
-                if (l.lat != null && l.lng != null)
-                  FilledButton.icon(
-                    onPressed: () => showNavigationPicker(
-                      context,
-                      s,
-                      ChatLocation(url: 'https://maps.google.com/?q=${l.lat},${l.lng}', lat: l.lat, lng: l.lng),
-                    ),
-                    icon: const Icon(Icons.map_outlined, size: 18),
-                    label: Text(s.t('mk_show_on_map')),
-                  ),
-              ]),
+            MarketLocationCard(
+              place: placeText,
+              note: s.t(l.locationExact ? 'mk_location_exact' : 'mk_location_city_only'),
+              mapLabel: s.t('mk_show_on_map'),
+              onMap: l.lat != null && l.lng != null
+                  ? () => showNavigationPicker(
+                        context,
+                        s,
+                        ChatLocation(url: 'https://maps.google.com/?q=${l.lat},${l.lng}', lat: l.lat, lng: l.lng),
+                      )
+                  : null,
             ),
             if (!isOwner) ...[
               const SizedBox(height: 6),
@@ -577,6 +561,29 @@ class _MarketDetailScreenState extends ConsumerState<MarketDetailScreen> {
           ),
         );
 
+    if (isOwner && !desk) {
+      // Seller on his own ad (phone): the same buttons, one under another
+      // when a big text size does not let them stand side by side.
+      final active = l.status == MarketStatus.active;
+      return SafeArea(
+        top: false,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          decoration: BoxDecoration(color: AppColors.hero, border: Border(top: BorderSide(color: AppColors.line))),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            MarketOwnerButtons(
+              editLabel: s.t('mk_edit'),
+              onEdit: () => context.pushOnce('/market/edit/${l.id}'),
+              soldLabel: s.t('mk_mark_sold'),
+              onSold: active ? () => _markSold(s, l) : null,
+              deleteTooltip: s.t('mk_delete'),
+              onDelete: () => _delete(s, l),
+            ),
+            if (active) ...[const SizedBox(height: 8), _vipButton(s, l)],
+          ]),
+        ),
+      );
+    }
     if (isOwner) {
       // Seller on his own ad: manage instead of contact.
       return bar([
@@ -701,12 +708,18 @@ class _Specs extends StatelessWidget {
     String? v(String x) => x == '—' ? null : x;
     // One under the other with big icons (owner, 25.10.2026); only what the
     // seller gave. Status only when on order — in stock is the usual case.
+    // A trailer has no engine (owner, 30.11.2026, 0139): new / used instead.
+    final engine = marketHasEngine(l.category);
     final items = <(String, IconData, String, String?)>[
+      if (!engine && l.itemCondition != null)
+        ('condition', Icons.new_releases_outlined, s.t('mk_item_cond'), s.t('mk_cond_${l.itemCondition}')),
+      if (engine) ...[
       ('mileage', Icons.add_road, s.t('mk_mileage_short'), v(marketKm(l.mileageKm))),
       ('engine', Icons.settings_suggest_outlined, s.t('mk_engine_short'), l.engineL == null ? null : '${l.engineL} L'),
       ('power', Icons.bolt, s.t('mk_power_short'), l.powerHp == null ? null : '${l.powerHp} ${s.t('mk_hp')}'),
       ('gearbox', Icons.settings_outlined, s.t('mk_gearbox_short'), l.gearbox == null ? null : s.t('mk_gear_${l.gearbox}')),
       ('fuel', Icons.local_gas_station_outlined, s.t('mk_fuel_short'), l.fuel == null ? null : s.t('mk_fuel_${l.fuel}')),
+      ],
       ('year', Icons.calendar_month_outlined, s.t('mk_year'), l.year?.toString()),
       // Body type only when the seller chose one (0064).
       if (l.bodyType != null) ('body', Icons.local_shipping_outlined, s.t('mk_body_type'), s.t('mk_body_${l.bodyType}')),

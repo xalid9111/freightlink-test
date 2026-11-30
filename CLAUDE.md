@@ -1147,6 +1147,21 @@ files to the owner separately (they are run by hand in the SQL editor).
   title and the button do not fit side by side (long language, big text
   size) the title goes on top and the button under it; never one letter per
   line — tested for 6 languages × 5 text sizes × 320 / 360 / 390 pt.
+  The ad page on a narrow phone at a big text size (owner, 30.11.2026,
+  Android, ru, text size 5: the place stood one letter a line): the place
+  card puts "Xəritədə göstər" under the place when the place would keep
+  less than 140 pt (MarketLocationCard), and the seller's Redaktə et ·
+  Satılıb kimi qeyd et · 🗑 go one under another when their labels do not
+  fit (MarketOwnerButtons); a normal phone keeps the old rows
+  (market_narrow_layout_test.dart, 6 languages × 5 sizes × 320–412 pt).
+- TIR Bazarı trailers (owner, 30.11.2026, SQL 0139: "qoşqu seçildikdə …
+  yürüş, at gücü, sürət qutusu, mühərrik, yanacaq olmamalıdır, onun yerinə
+  təzə və işlənmiş"): a Qoşqu or Yarımqoşqu (marketHasEngine false) asks
+  "Yeni / İşlənmiş" (market_listings.item_condition 'new' / 'used', optional)
+  instead of mileage, engine, power, fuel and gearbox; saving a trailer
+  clears those five; its ad page shows the condition and no engine rows.
+  Trucks unchanged. Before 0139 is run the choice is left out (optional
+  column fallback), nothing else breaks.
 - The app icon number (owner, 14.11.2026): read chats leave the phone's
   notification shade (an open chat closes its own notification, no unread =
   all chat notifications closed) and the icon number follows the unread

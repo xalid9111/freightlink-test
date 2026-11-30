@@ -41,6 +41,16 @@ String? marketAxleFormula(String? s) => kMarketAxleFormulas.contains(s) ? s : nu
 /// Whether [c] has a wheel formula (trailers do not).
 bool marketHasAxleFormula(MarketCategory? c) => c != MarketCategory.trailer && c != MarketCategory.semitrailer;
 
+/// A trailer / semi-trailer has no engine (owner, 30.11.2026, 0139): its
+/// form asks "Yeni / İşlənmiş" instead of mileage, horsepower, gearbox,
+/// engine and fuel.
+bool marketHasEngine(MarketCategory? c) => marketHasAxleFormula(c);
+
+/// New or used (0139); empty = not given.
+const kMarketItemConditions = ['new', 'used'];
+
+String? marketItemCondition(String? s) => kMarketItemConditions.contains(s) ? s : null;
+
 /// Truck equipment (owner, 25.10.2026, 0065); any of them, not required.
 const kMarketEquipment = ['retarder', 'adr', 'air_conditioning', 'sleeper'];
 
@@ -73,6 +83,8 @@ class MarketListing {
   final String? axleFormula;
   final List<String> equipment;
   final bool? damaged;
+  /// 'new' / 'used' for a trailer (0139); null = not given.
+  final String? itemCondition;
   final int? year, mileageKm, powerHp;
   final double? engineL, price;
   final String? gearbox, fuel;
@@ -106,6 +118,7 @@ class MarketListing {
     this.axleFormula,
     this.equipment = const [],
     this.damaged,
+    this.itemCondition,
     this.year,
     this.mileageKm,
     this.powerHp,
@@ -163,6 +176,7 @@ class MarketListing {
         axleFormula: marketAxleFormula(j['axle_formula'] as String?),
         equipment: marketEquipment(j['equipment']),
         damaged: j['damaged'] is bool ? j['damaged'] as bool : null,
+        itemCondition: marketItemCondition(j['item_condition'] as String?),
         year: _i(j['year']),
         mileageKm: _i(j['mileage_km']),
         powerHp: _i(j['power_hp']),
@@ -199,6 +213,7 @@ class MarketDraft {
   String? axleFormula;
   List<String> equipment;
   bool? damaged;
+  String? itemCondition;
   int? year, mileageKm, powerHp;
   double? engineL, price, lat, lng;
   /// The seller marked the place on the map (0053).
@@ -215,6 +230,7 @@ class MarketDraft {
     this.axleFormula,
     List<String>? equipment,
     this.damaged,
+    this.itemCondition,
     this.gearbox,
     this.fuel,
     this.country,
@@ -243,6 +259,7 @@ class MarketDraft {
         axleFormula: l.axleFormula,
         equipment: [...l.equipment],
         damaged: l.damaged,
+        itemCondition: l.itemCondition,
         gearbox: l.gearbox,
         fuel: l.fuel,
         country: l.country,
@@ -274,12 +291,15 @@ class MarketDraft {
         'axle_formula': marketHasAxleFormula(category) ? marketAxleFormula(axleFormula) : null,
         'equipment': marketEquipment(equipment),
         'damaged': damaged,
+        // Left out by the repository while 0139 is not run.
+        'item_condition': marketHasEngine(category) ? null : marketItemCondition(itemCondition),
         'year': year,
-        'mileage_km': mileageKm,
-        'engine_l': engineL,
-        'power_hp': powerHp,
-        'gearbox': gearbox,
-        'fuel': fuel,
+        // A trailer has no engine (0139): its old engine figures are cleared.
+        'mileage_km': marketHasEngine(category) ? mileageKm : null,
+        'engine_l': marketHasEngine(category) ? engineL : null,
+        'power_hp': marketHasEngine(category) ? powerHp : null,
+        'gearbox': marketHasEngine(category) ? gearbox : null,
+        'fuel': marketHasEngine(category) ? fuel : null,
         'price': price,
         'currency': currency,
         'country': _n(country),
