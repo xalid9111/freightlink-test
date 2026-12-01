@@ -328,6 +328,13 @@ files to the owner separately (they are run by hand in the SQL editor).
   e-mail + phone, birth date, gender, phone hidden) pressed in
   (_personalRowBox, a name error keeps its red edge). Classic unchanged
   (neumorph_adbiz_test.dart).
+- Soft scroll edges (owner, 01.12.2026, stage 1 = Yüklər only): ScrollEdgeFade
+  (core/widgets/scroll_edge_fade.dart) lays two short LinearGradients (the
+  page ground → clear) over the list's top and bottom, in IgnorePointer, no
+  blur; the top one only once the list has left its start (logo / title
+  clear on open), the bottom one while more is below; one 160 ms fade on
+  change, only the shades rebuild; day / night via AppColors.background
+  (scroll_edge_fade_test.dart).
 - Night (dark) theme is the default and its look never changes; Day
   mode (owner, 18.10.2026) is chosen in Settings and kept on the device.
   Night colours (owner, 29.10.2026, 0076): only the admin changes them,

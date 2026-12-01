@@ -1,4 +1,5 @@
 import '../../../core/widgets/neu_surface.dart';
+import '../../../core/widgets/scroll_edge_fade.dart';
 import '../../favorites/favorites.dart' show openFavorites, FavTab;
 import '../../notices/notices.dart' show NoticeBell;
 import 'dart:math' as math;
@@ -186,8 +187,10 @@ class CargoMarketplaceScreen extends ConsumerWidget {
           ref.invalidate(myEmptyTrucksProvider);
         },
         // Open Loads feed: plain scroll, no card animation (owner,
-        // 22.10.2026); only the detent haptic stays.
-        child: WheelScope(
+        // 22.10.2026); only the detent haptic stays. Soft top / bottom edges
+        // (owner, 01.12.2026, first on Yüklər): ScrollEdgeFade.
+        child: ScrollEdgeFade(
+          child: WheelScope(
           child: CustomScrollView(
           // iOS-style momentum everywhere: long, soft glide and no hard stop.
           physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
@@ -296,6 +299,7 @@ class CargoMarketplaceScreen extends ConsumerWidget {
               },
             ),
           ],
+        ),
         ),
         ),
       ),
