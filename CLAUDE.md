@@ -1140,6 +1140,14 @@ files to the owner separately (they are run by hand in the SQL editor).
   the owner / the Baş admin (RLS), written only through adbiz_debt_add /
   adbiz_debt_delete, deleted_at keeps the history, every change audited
   (adbiz_debts_test.dart, SQL 178).
+  Phone on a debt (owner, 03.12.2026, SQL 0142: "nömrə məcburi olsun …
+  qarşısına WhatsApp logosu … +994 avtomatik yazılsın"): the add line has a
+  required "Telefon nömrəsi" field that starts with "+994 " (the rest typed;
+  a number without + gets +994, kept as +digits — adbizDebtPhone; server
+  adbiz_debt_add p_phone, 'phone_required'); each debt shows "☎ +994 50 …"
+  (a tap calls) and the WhatsApp logo (AdbizWhatsAppLogo, drawn in code; a
+  tap = openWhatsAppChat) in the worker's notebook and on the owner's panel;
+  debts from before 0142 show no number.
   A job shown twice for a few seconds (owner, 03.12.2026): Supabase's live
   stream (supabase 2.16) appends an INSERT its first read already had (the
   notebook re-subscribes right after a write); adbizUniqueRows keeps one row

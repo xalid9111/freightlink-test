@@ -329,6 +329,8 @@ void main() {
       final repo = _Repo();
       await _pumpNotebook(t, repo, days: [_day(status: 'closed', closedBy: 'me')]);
       expect(find.byKey(const ValueKey('adb-worker-reopen')), findsOneWidget);
+      await t.ensureVisible(find.byKey(const ValueKey('adb-worker-reopen')));
+      await t.pump();
       await t.tap(find.byKey(const ValueKey('adb-worker-reopen')));
       await t.pump();
       await t.pump(const Duration(milliseconds: 400)); // the star keeps blinking: no pumpAndSettle

@@ -14,7 +14,7 @@ import 'package:freightlink/features/adbiz/presentation/adbiz_notebook_screen.da
 const _s = AppStrings({});
 
 final _debts = [
-  AdbizDebt(id: 'd1', companyId: 'c', userId: 'w', title: 'Əli — banner', amount: 50, createdAt: DateTime(2026, 12, 2)),
+  AdbizDebt(id: 'd1', companyId: 'c', userId: 'w', title: 'Əli — banner', amount: 50, createdAt: DateTime(2026, 12, 2), phone: '+994501234567'),
   AdbizDebt(id: 'd2', companyId: 'c', userId: 'w', title: 'Nur — stiker', amount: 30, createdAt: DateTime(2026, 12, 3)),
 ];
 
@@ -43,6 +43,38 @@ void main() {
     await t.tap(find.byKey(const ValueKey('adb-debt-delete-ok')));
     await t.pump();
     expect(find.text('adb_err_note_required'), findsOneWidget, reason: 'no note = not deleted');
+    await t.binding.setSurfaceSize(null);
+  });
+
+  test('0142 phone: +994 written in, required, tidy', () {
+    expect(kAdbizPhonePrefix, '+994 ');
+    expect(adbizDebtPhone('+994 50 123-45-67'), '+994501234567');
+    expect(adbizDebtPhone('050 123 45 67'), '+994501234567', reason: 'no + = +994, the 0 dropped');
+    expect(adbizDebtPhone('0090 532 123 45 67'), '+905321234567');
+    expect(adbizDebtPhone('+994 '), isNull, reason: 'only the prefix is not a number');
+    expect(adbizDebtPhone('+994 50 123'), isNull, reason: 'a short AZ number');
+    expect(adbizDebtPhone(''), isNull);
+    expect(adbizPhoneText('+994501234567'), '+994 50 123 45 67');
+    expect(AdbizDebt.fromJson({'id': 'x', 'company_id': 'c', 'user_id': 'w', 'title': 'T', 'amount': 1, 'phone': '+994501234567'}).phone,
+        '+994501234567');
+    expect(AdbizDebt.fromJson({'id': 'x', 'company_id': 'c', 'user_id': 'w', 'title': 'T', 'amount': 1}).phone, isNull);
+  });
+
+  testWidgets('the form starts with +994, refuses a debt without a phone; a debt shows its number + WhatsApp', (t) async {
+    await t.binding.setSurfaceSize(const Size(420, 900));
+    await t.pumpWidget(ProviderScope(
+      child: MaterialApp(home: Scaffold(body: SingleChildScrollView(child: AdbizDebtsCard(s: _s, debts: _debts, userId: 'w')))),
+    ));
+    expect(t.widget<TextField>(find.byKey(const ValueKey('adb-debt-phone'))).controller!.text, '+994 ');
+    expect(find.byKey(const ValueKey('adb-debt-call-d1')), findsOneWidget);
+    expect(find.text('+994 50 123 45 67'), findsOneWidget);
+    expect(find.byKey(const ValueKey('adb-debt-wa-d1')), findsOneWidget);
+    expect(find.byType(AdbizWhatsAppLogo), findsOneWidget, reason: 'd2 (before 0142) has no number');
+    await t.enterText(find.byKey(const ValueKey('adb-debt-title')), 'Kamal');
+    await t.enterText(find.byKey(const ValueKey('adb-debt-amount')), '40');
+    await t.tap(find.byKey(const ValueKey('adb-debt-add')));
+    await t.pump();
+    expect(find.text('adb_err_phone_required'), findsOneWidget);
     await t.binding.setSurfaceSize(null);
   });
 
