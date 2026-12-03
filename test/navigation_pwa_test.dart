@@ -64,7 +64,7 @@ void main() {
       expect(index.contains('content="black-translucent"'), isFalse);
       expect(index.contains('<meta name="apple-mobile-web-app-status-bar-style" content="black">'), isTrue);
       final guard = _read('web/pwa_guard.js');
-      expect(guard.contains('function unshift()'), isTrue);
+      expect(guard.contains('function unshift(why)'), isTrue);
       expect(guard.contains('if (typing()) return;'), isTrue);
     });
     test('old service workers are removed, user storage untouched', () {
