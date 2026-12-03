@@ -135,6 +135,8 @@ Future<void> _pumpNotebook(WidgetTester t, _Repo repo,
       currentUserIdProvider.overrideWithValue('me'),
       stringsProvider.overrideWithValue(_s),
       adbizRepositoryProvider.overrideWithValue(repo),
+      adbizUserDebtsProvider.overrideWith((ref, id) => Stream.value(const <AdbizDebt>[])),
+      adbizCompanyDebtsProvider.overrideWith((ref, id) => Stream.value(const <AdbizDebt>[])),
       adbizDaysProvider('me').overrideWith((ref) => Stream.value(days)),
       adbizEntriesProvider('d1').overrideWith((ref) => Stream.value(entries)),
       adbizDayExpensesProvider('d1').overrideWith((ref) => Stream.value(expenses)),
@@ -441,6 +443,9 @@ void main() {
     Future<void> closeWith(WidgetTester t, List<AdbizEntry> e) async {
       final repo = _Repo();
       await _pumpNotebook(t, repo, days: [_day()], company: _c113, entries: e);
+      // The Borclar card (0141) stands above the actions on a phone.
+      await t.ensureVisible(find.byKey(const ValueKey('adb-close-day')));
+      await t.pump();
       await t.tap(find.byKey(const ValueKey('adb-close-day')));
       await t.pump();
       await t.pump(const Duration(milliseconds: 400));
@@ -479,6 +484,8 @@ void main() {
       await _pumpNotebook(t, repo, days: [_day()],
           company: const AdbizCompany(id: 'c', name: 'U', v113: true, v114: true, resultMissText: 'Bu gün {qalan} AZN çatmadı. Sabah güclü ol!'),
           entries: const [AdbizEntry(id: 'e1', dayId: 'd1', title: 'Nömrə', amount: 182)]);
+      await t.ensureVisible(find.byKey(const ValueKey('adb-close-day')));
+      await t.pump();
       await t.tap(find.byKey(const ValueKey('adb-close-day')));
       await t.pump();
       await t.pump(const Duration(milliseconds: 400));
@@ -542,6 +549,8 @@ void main() {
         overrides: [
           stringsProvider.overrideWithValue(_s),
           adbizRepositoryProvider.overrideWithValue(repo),
+          adbizUserDebtsProvider.overrideWith((ref, id) => Stream.value(const <AdbizDebt>[])),
+          adbizCompanyDebtsProvider.overrideWith((ref, id) => Stream.value(const <AdbizDebt>[])),
           adbizMeProvider.overrideWith((ref) async => AdbizMe(chief: chief, companyId: 'c', companyName: 'UTEP Reklam', role: 'owner')),
           adbizCompaniesProvider.overrideWith((ref) async =>
               [AdbizCompany(id: 'c', name: 'UTEP Reklam', dailyTarget: 245, v113: v113, taskNote: v113 ? 'Hamıya' : null,
@@ -931,6 +940,8 @@ void main() {
           currentUserIdProvider.overrideWithValue('boss'),
           stringsProvider.overrideWithValue(_s),
           adbizRepositoryProvider.overrideWithValue(repo),
+          adbizUserDebtsProvider.overrideWith((ref, id) => Stream.value(const <AdbizDebt>[])),
+          adbizCompanyDebtsProvider.overrideWith((ref, id) => Stream.value(const <AdbizDebt>[])),
           adbizDaysProvider('w1').overrideWith((ref) => Stream.value([day])),
           adbizEntriesProvider('d9').overrideWith((ref) => Stream.value(const [AdbizEntry(id: 'e', dayId: 'd9', title: 'Test', amount: 270)])),
           adbizDayExpensesProvider('d9').overrideWith((ref) => Stream.value(const <AdbizExpense>[])),
@@ -942,6 +953,7 @@ void main() {
       await t.pump();
       await t.pump();
       await t.ensureVisible(find.byKey(const ValueKey('adb-delete-day')));
+      await t.pump();
       await t.tap(find.byKey(const ValueKey('adb-delete-day')));
       await t.pump();
       await t.pump(const Duration(milliseconds: 300));
@@ -1307,6 +1319,8 @@ void main() {
         overrides: [
           stringsProvider.overrideWithValue(_s),
           adbizRepositoryProvider.overrideWithValue(repo),
+          adbizUserDebtsProvider.overrideWith((ref, id) => Stream.value(const <AdbizDebt>[])),
+          adbizCompanyDebtsProvider.overrideWith((ref, id) => Stream.value(const <AdbizDebt>[])),
           adbizCompaniesProvider.overrideWith((ref) async => const [
                 AdbizCompany(id: 'c1', name: 'UTEP Reklam', dailyTarget: 236),
                 AdbizCompany(id: 'c2', name: 'Neuro Reklam', dailyTarget: 235),

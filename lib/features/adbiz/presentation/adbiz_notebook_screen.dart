@@ -9,6 +9,7 @@ import '../../auth/presentation/providers/auth_providers.dart';
 import '../../finance/domain/finance_models.dart';
 import '../data/adbiz_repository.dart';
 import '../domain/adbiz_models.dart';
+import 'adbiz_debts.dart';
 import 'adbiz_providers.dart';
 import 'adbiz_widgets.dart';
 
@@ -518,6 +519,9 @@ class _AdbizDayPanelState extends ConsumerState<AdbizDayPanel> {
     final month = ref.watch(adbizMyMonthProvider((userId: day.userId, month: DateTime(day.workDate.year, day.workDate.month, 1)))).valueOrNull;
     final lang = ref.watch(currentLocaleProvider).languageCode;
     final card = cardTotal(entries);
+    // Borclar (0141): this notebook's open debts, added to Ümumi mənfi.
+    final debts = ref.watch(adbizUserDebtsProvider(day.userId)).valueOrNull ?? const <AdbizDebt>[];
+    final debtSum = adbizDebtTotal(debts);
     // The worker's own tick on a saved job: only on his open day (0113).
     bool canTick(AdbizEntry e) => v113 && (widget.manager || _open);
 
@@ -861,6 +865,15 @@ class _AdbizDayPanelState extends ConsumerState<AdbizDayPanel> {
       ]),
     );
 
+    final debtCard = AdbizDebtsCard(
+      s: s,
+      debts: debts,
+      userId: day.userId,
+      // The worker himself writes a note to delete (owner, 03.12.2026).
+      noteRequired: widget.masked,
+      onChanged: () => adbizResync(ref, day),
+    );
+
     return LayoutBuilder(builder: (context, c) {
       final wide = c.maxWidth >= 900;
       final main = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -869,12 +882,13 @@ class _AdbizDayPanelState extends ConsumerState<AdbizDayPanel> {
         numbers,
         const SizedBox(height: 10),
         // "Bu ay": the month's Ümumi mənfi, always shown (owner, 21.11.2026; 0133).
-        if (showTarget && month != null) ...[AdbizMonthCard(s: s, m: month, lang: lang, masked: masked), const SizedBox(height: 10)],
+        if (showTarget && month != null) ...[AdbizMonthCard(s: s, m: month, lang: lang, masked: masked, debt: debtSum), const SizedBox(height: 10)],
         if (taskCard != null) ...[taskCard, const SizedBox(height: 10)],
         if (form != null) ...[form, const SizedBox(height: 10)],
         list,
         const SizedBox(height: 10),
         expenseCard,
+        if (!wide) ...[const SizedBox(height: 10), debtCard],
         const SizedBox(height: 12),
         actions,
       ]);
@@ -883,7 +897,7 @@ class _AdbizDayPanelState extends ConsumerState<AdbizDayPanel> {
       return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(child: main),
         const SizedBox(width: 14),
-        SizedBox(width: 300, child: summary),
+        SizedBox(width: 300, child: Column(children: [summary, const SizedBox(height: 12), debtCard])),
       ]);
     });
   }
@@ -1483,11 +1497,16 @@ class AdbizMonthCard extends StatelessWidget {
   final String lang;
   /// The worker's own view: no "Toplanan" row.
   final bool masked;
-  const AdbizMonthCard({super.key, required this.s, required this.m, required this.lang, this.masked = false});
+
+  /// The notebook's open debts (0141), added to Ümumi mənfi.
+  final double debt;
+  const AdbizMonthCard({super.key, required this.s, required this.m, required this.lang, this.masked = false, this.debt = 0});
 
   @override
   Widget build(BuildContext context) {
-    final ok = m.reached;
+    // Ümumi mənfi with the open debts (owner, 03.12.2026).
+    final gap = ((m.gap - debt) * 100).roundToDouble() / 100;
+    final ok = m.target != null && gap >= 0;
     final c = ok ? AppColors.online : AppColors.danger;
     final soft = TextStyle(fontSize: 14.5, color: AppColors.textSoft);
     Widget row(String l, String v, Color vc, String key) => Padding(
@@ -1536,18 +1555,23 @@ class AdbizMonthCard extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         if (ok)
-          Text(s.t('adb_month_reached', {'over': adbizSigned(m.gap)}),
+          Text(s.t('adb_month_reached', {'over': adbizSigned(gap)}),
               key: const ValueKey('adb-month-reached'),
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c))
         else
           Row(children: [
             Expanded(child: Text(s.t('adb_month_gap'), style: TextStyle(fontSize: 16, color: AppColors.text))),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text('${adbizSigned(m.gap)} AZN',
-                  key: const ValueKey('adb-month-gap'), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: c)),
-            ),
+            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text('${adbizSigned(gap)} AZN',
+                    key: const ValueKey('adb-month-gap'), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: c)),
+              ),
+              if (debt > 0)
+                Text(s.t('adb_debt_in_minus', {'amount': adbizAmount(debt)}),
+                    key: const ValueKey('adb-month-debt'), style: TextStyle(fontSize: 12, color: AppColors.textSoft)),
+            ]),
           ]),
       ]),
     );

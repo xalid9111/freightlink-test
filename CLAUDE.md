@@ -1122,6 +1122,19 @@ files to the owner separately (they are run by hand in the SQL editor).
   the month's Aylıq hədəf + Ümumi mənfi stay; adding / fixing / closing work
   as before; the owner's / Baş admin's view unchanged. Screen only — the
   server still lets the worker read his rows (adbiz_worker_masked_test.dart).
+  Borclar (owner's approved picture, 03.12.2026, SQL 0141): a "Borclar" card
+  on the right of the worker's notebook and of the owner's panel (below on a
+  phone; AdbizDebtsCard) — every open debt (Kimdən / nə üçün, date, worker,
+  amount, 🗑), "Cəmi borc" and a line to add one; the worker adds into his
+  own notebook, the owner / Baş admin into any worker's (a worker picker on
+  the panel). Deleted = paid: the worker writes a note (required), the owner
+  / Baş admin optionally; a delete by anybody else sends the company's owner
+  a notice (adbiz_debt_paid → the company panel). The open total is added to
+  Ümumi mənfi (the notebook's "Bu ay", "borc daxil: …") and to the panel's
+  Mənfi for a period that includes today. adbiz_debts: read by the worker /
+  the owner / the Baş admin (RLS), written only through adbiz_debt_add /
+  adbiz_debt_delete, deleted_at keeps the history, every change audited
+  (adbiz_debts_test.dart, SQL 178).
   A job shown twice for a few seconds (owner, 03.12.2026): Supabase's live
   stream (supabase 2.16) appends an INSERT its first read already had (the
   notebook re-subscribes right after a write); adbizUniqueRows keeps one row

@@ -2596,5 +2596,22 @@
   "pw_link_new": "发送新链接",
   "error_site_closed": "网站目前已关闭。只有获得许可的账户可以登录。",
   "adb_code_job": "工-{n}",
-  "adb_code_expense": "支-{n}"
+  "adb_code_expense": "支-{n}",
+  "adb_debts": "欠款",
+  "adb_debts_until": "付清前",
+  "adb_debt_total": "欠款合计",
+  "adb_debt_who": "谁欠 / 用途",
+  "adb_debt_add": "添加欠款",
+  "adb_debt_delete": "删除欠款",
+  "adb_debt_delete_ok": "已付，删除",
+  "adb_debt_delete_body": "欠款已付？删除的欠款保留在记录中，并通知所有者。",
+  "adb_debt_note": "备注（必填），例如“现金已付”",
+  "adb_debt_note_optional": "备注（可选）",
+  "adb_debt_none": "暂无未结欠款",
+  "adb_debt_worker": "选择员工",
+  "adb_debt_pick_worker": "请选择欠款所属的员工。",
+  "adb_debt_err_form": "请填写谁欠/用途和金额。",
+  "adb_debt_hint": "欠款计入总负数。删除需填写备注，并通知所有者。",
+  "adb_debt_in_minus": "含欠款：{amount}",
+  "ntf_adb_debt_paid": "{name} 已将一笔欠款标记为已付并删除"
 }
