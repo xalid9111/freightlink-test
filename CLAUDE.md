@@ -1311,10 +1311,11 @@ files to the owner separately (they are run by hand in the SQL editor).
 - Start-up screen (owner, 04.12.2026): the logo 56 px (was 72, radius
   12.5), under it "C — Yol xətti" (the owner's pick of the samples: orange
   road markings running, faded at the ends; still for less motion) instead
-  of the turning circle; the logo no longer jumps twice in the Home Screen
-  app — #app-loading keeps one height from the start (the screen's height in
-  the standalone app with the see-through bar, else the first page height;
-  only a turn re-measures, <script id="splash-pin">) (splash_road_test.dart).
+  of the turning circle (splash_road_test.dart). The splash-pin script
+  (it set #app-loading's height in the Home Screen app) was taken out again
+  (owner, 04.12.2026: "saytın alt və üst hissəsinə toxunma … verdiyim
+  tapşırıqdan kənara çıxma"): #app-loading keeps inset: 0 as before; the
+  page's top and bottom are never changed by a start-up screen task.
 - Smooth ad lists (owner, 04.12.2026: "elanları sürüşdürərkən takılma olur …
   ilişməsin"): profile pictures (bucket avatars) come from the image service
   at about their shown size (lightAvatarUrl: 96 · 160 · 240 · 480 px WebP;

@@ -349,39 +349,6 @@
     <div class="spinner"></div>
     <video id="startup-video" muted autoplay playsinline preload="none" aria-hidden="true"></video>
   </div>
-  <!-- The start-up logo stands still (owner, 04.12.2026: "ana ekrana əlavə
-       edilən ikon yüklənərkən loqo iki dəfə yer dəyişir"). The logo was
-       centred in the page's height, and in the Home Screen app that height
-       changes twice while the app starts: Flutter swaps the viewport tag
-       (viewport-fit=cover goes and is put back) and iOS reports the page
-       short by the status bar until it settles. The box now keeps ONE
-       height from the start: the whole screen in the Home Screen app with
-       the see-through bar (the page starts at the screen's top edge there),
-       else the page's first height; only a turn of the phone measures again. -->
-  <script id="splash-pin">
-  (function () {
-    try {
-      var el = document.getElementById('app-loading');
-      if (!el) return;
-      var standalone = navigator.standalone === true ||
-        (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
-      var bar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
-      var fromTop = standalone && bar && bar.getAttribute('content') === 'black-translucent';
-      var width = 0;
-      var pin = function () {
-        var portrait = window.innerWidth <= window.innerHeight;
-        var h = fromTop && portrait ? Math.max(screen.width, screen.height) : window.innerHeight;
-        if (!(h > 0)) return;
-        width = window.innerWidth;
-        el.style.bottom = 'auto';
-        el.style.height = h + 'px';
-      };
-      pin();
-      // A turn of the phone (the width changes) is the only new measure.
-      window.addEventListener('resize', function () { if (window.innerWidth !== width) pin(); });
-    } catch (e) {}
-  })();
-  </script>
   <!-- The Baş admin's logos (Admin → Loqolar, SQL 0124), the device's last copy. -->
   <script id="site-logos">
 // The site's logos chosen by the Baş admin (owner, 15.11.2026, SQL 0124).
