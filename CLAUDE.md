@@ -375,6 +375,14 @@ files to the owner separately (they are run by hand in the SQL editor).
   viewPadding / padding), so fields and buttons stay where they were and the
   ground and lists run to the edge; the floating bar sits by that safe area
   (FloatingNav.bottomGap). Elsewhere nothing changes (full_height_ios_test).
+  Fixed the same night (owner's screenshot: the bar cut on a straight line;
+  his iOS 26 reference app: one ground #0D1620 edge to edge, the bar ~19 pt
+  over the edge): Flutter pins its host body with position:fixed; inset 0;
+  overflow:hidden, so the body stayed short and cut the taller app — while
+  the gap is given back, html.fl-full makes body that tall (--fl-full-h,
+  !important over Flutter's inline bottom:0); the capsule sits
+  max(19, safe − 25) from the edge (19 pt with the 44 pt room); the home-bar
+  strip of pwa_guard.js follows the full height (innerHeight + flBottomRoom).
 - Night (dark) theme is the default and its look never changes; Day
   mode (owner, 18.10.2026) is chosen in Settings and kept on the device.
   Night colours (owner, 29.10.2026, 0076): only the admin changes them,

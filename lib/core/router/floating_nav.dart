@@ -35,9 +35,10 @@ class FloatingNav {
   /// Room left between the capsule and the content above it.
   static const double contentGap = 10;
 
-  /// Distance from the screen's bottom edge to the capsule: 0.5 cm, or just
-  /// over the iPhone's home indicator when that is taller.
-  static double bottomGap(double safeBottom) => math.max(edgeGap, safeBottom - 12);
+  /// Distance from the screen's bottom edge to the capsule: 0.5 cm, also
+  /// with the Home Screen app's bottom room (owner's iOS 26 picture,
+  /// 03.12.2026: the bar ~19 pt from the edge); a taller room lifts it.
+  static double bottomGap(double safeBottom) => math.max(edgeGap, safeBottom - 25);
 
   /// Height the capsule takes at the bottom of the screen (with its gap).
   static double space(double safeBottom) => height + bottomGap(safeBottom);

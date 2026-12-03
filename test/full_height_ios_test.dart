@@ -8,6 +8,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:freightlink/core/router/floating_nav.dart';
 
 void main() {
   final html = File('web/index.html').readAsStringSync();
@@ -42,5 +43,18 @@ void main() {
     expect(html, contains('html:has(#app-loading.startup-playing) body { background: #01050B !important; }'));
     expect(html, contains('html:has(#app-loading.startup-pending) body,'));
     expect(html, contains("meta.setAttribute('content', document.documentElement.classList.contains('day') ? '#FFFFFF' : '#01050B');"));
+  });
+
+  test('the body takes the full height while the gap is given back', () {
+    final html = File('web/index.html').readAsStringSync();
+    expect(html, contains('html.fl-full body{bottom:auto!important;height:var(--fl-full-h)!important;}'));
+    expect(html, contains("de.style.setProperty('--fl-full-h', (native + gapCache) + 'px')"));
+    expect(html, contains('fullBody(native);'));
+  });
+
+  test('the floating bar sits ~19 pt from the edge with the 44 pt room', () {
+    expect(FloatingNav.bottomGap(0), 19);
+    expect(FloatingNav.bottomGap(44), 19);
+    expect(FloatingNav.bottomGap(47), 22);
   });
 }
