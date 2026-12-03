@@ -604,7 +604,13 @@
       var meta = document.querySelector('meta[name="theme-color"]');
       if (meta) {
         startupState.themeColor = meta.getAttribute('content');
-        meta.setAttribute('content', document.documentElement.classList.contains('day') ? '#FFFFFF' : '#01050B');
+        // Neumorf keeps its own ground for the bars during the clip (owner,
+        // 03.12.2026: the iPhone kept the clip's #01050B over the clock and
+        // Safari's bars after the clip ended — a hard black strip).
+        var root = document.documentElement;
+        meta.setAttribute('content', root.classList.contains('neu')
+          ? (root.classList.contains('day') ? '#E8EBF0' : '#1C2029')
+          : (root.classList.contains('day') ? '#FFFFFF' : '#01050B'));
       }
       var played = false;
       function fallback(reason) {

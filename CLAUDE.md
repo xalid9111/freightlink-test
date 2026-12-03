@@ -301,6 +301,19 @@ files to the owner separately (they are run by hand in the SQL editor).
   inline background-color, html.neu / html.day kept in step, data-ground for
   the start-up clip's theme-color restore, theme-color itself) — classic,
   Neumorf, day and an admin's night colours alike; nothing drawn on top.
+  Soft screen edges + one ground (owner, 03.12.2026, the turbo.az pictures:
+  "B təsdiq … A-da kəsik əvəzinə yüngül buzlu keçid … kəskin xətt
+  olmasın"; "saytın donmadan işləməsi ən önəmli məsələmizdir"): on a phone
+  ScreenEdgeFade (core/widgets/screen_edge_fade.dart, main.dart builder inside
+  NeuTopBlend) lays a short light "frosted" gradient (the page ground with a
+  breath of white at the edge → clear; 26 pt top, 14 pt bottom) over the
+  screen's edges — the top one only once the page's list has left its start
+  (logo / title clear on open), the bottom one while more is below; plain
+  gradients in IgnorePointer, no blur, one 160 ms fade on change. AppColors.use
+  paints html / body with the palette's ground (page_ground_web.dart — Safari 26
+  tints its bars with it), and in Neumorf the start-up clip keeps the Neumorf
+  ground in theme-color (it was #01050B, which the iPhone kept over the clock).
+  The computer is unchanged (screen_edge_fade_test.dart, page_ground_test.dart).
   Livelier night (owner's picture, 24.11.2026, task 3: "daha canlı və daha
   gözəldir"): neuDark = blue-tinted graphite #20262F, cards #242A33, a
   hotter orange (accent #FF5A12 / fill #FF3A00, gradients to it), bluish
