@@ -32,14 +32,18 @@ void main() {
     expect(find.byKey(const ValueKey('adb-target')), findsOneWidget);
     expect(find.byKey(const ValueKey('adb-minus')), findsOneWidget);
     expect(find.byKey(const ValueKey('adb-progress-label')), findsOneWidget);
-    expect(find.byKey(const ValueKey('adb-month-collected')), findsOneWidget);
+    // The bar stays, the collected amount is not written (owner, 03.12.2026).
+    expect(find.byKey(const ValueKey('adb-month-collected')), findsNothing);
+    expect(find.byKey(const ValueKey('adb-month-bar')), findsOneWidget);
     expect(find.byKey(const ValueKey('adb-month-gap')), findsOneWidget);
+    expect(t.widget<Text>(find.byKey(const ValueKey('adb-month-gap'))).style!.fontSize, 16, reason: 'small');
     expect(find.byKey(const ValueKey('adb-month-target')), findsNothing);
   });
 
   testWidgets('owner: the monthly target shows', (t) async {
     await pump(t, masked: false);
     expect(find.byKey(const ValueKey('adb-month-target')), findsOneWidget);
+    expect(find.byKey(const ValueKey('adb-month-collected')), findsOneWidget);
   });
 
   test('jobs and rasxod are written plainly again (no codes, no •••)', () {

@@ -447,21 +447,13 @@ class _AdbizDayPanelState extends ConsumerState<AdbizDayPanel> {
     try {
       await ref.read(adbizRepositoryProvider).closeDay(day.id);
       adbizResync(ref, day);
-      // The month's Ümumi mənfi with the result (0133; none before it).
-      AdbizMonth? month;
-      try {
-        final m = await ref.read(adbizRepositoryProvider).myMonth(day.userId, day.workDate);
-        month = m.target == null ? null : m;
-      } catch (_) {}
       // The day's result, at once (owner, 10.11.2026): "Təbriklər!" when
       // the target is reached, otherwise how much stayed in the minus.
       if (mounted) {
         await showAdbizDayResult(context, s, p,
             showTarget: showTarget,
             company: ref.read(adbizCompanyProvider(day.companyId)),
-            month: month,
-            date: day.workDate,
-            lang: ref.read(currentLocaleProvider).languageCode);
+            date: day.workDate);
       }
     } catch (e) {
       if (mounted) adbizSnack(context, adbizError(s, e));
@@ -1388,7 +1380,7 @@ String adbizFillResult(String text, DayProgress p) => text
 
 /// Shown at once when the worker closes the day.
 Future<void> showAdbizDayResult(BuildContext context, AppStrings s, DayProgress p,
-    {required bool showTarget, AdbizCompany? company, AdbizMonth? month, DateTime? date, String lang = 'az'}) {
+    {required bool showTarget, AdbizCompany? company, DateTime? date}) {
   if (!showTarget || p.target <= 0) {
     adbizSnack(context, s.t('adb_closed_done'));
     return Future.value();
@@ -1408,20 +1400,9 @@ Future<void> showAdbizDayResult(BuildContext context, AppStrings s, DayProgress 
         // own text: "Bu gün (03.12.2026) mənfi −35 AZN".
         const SizedBox(height: 14),
         AdbizDayResultRow(s: s, p: p, date: date),
-        // The month so far (0133): "Bu ay (Noyabr) ümumi mənfi −3 600 AZN".
-        if (month != null) ...[
-          const SizedBox(height: 8),
-          Row(children: [
-            Expanded(
-              child: Text(s.t(month.reached ? 'adb_month_plus' : 'adb_month_minus', {'month': adbizMonthTitle(month.month, lang)}),
-                  style: TextStyle(fontSize: 15, color: AppColors.text)),
-            ),
-            const SizedBox(width: 8),
-            Text('${adbizSigned(month.gap)} AZN',
-                key: const ValueKey('adb-result-month'),
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: month.reached ? AppColors.online : AppColors.danger)),
-          ]),
-        ],
+        // The month's Ümumi mənfi is NOT repeated here (owner, 03.12.2026:
+        // "bu ayın ümumi mənfisi gün bağlandığında görünməsin" — the
+        // notebook's "Bu ay" card already shows it).
       ]),
       actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(s.t('adb_ok')))],
       actionsAlignment: MainAxisAlignment.center,
@@ -1562,7 +1543,10 @@ class AdbizMonthCard extends StatelessWidget {
         // The worker does not see the monthly target (owner, 03.12.2026: "işçi
         // profilində sadəcə 6110 gizlənsin").
         if (!masked) row(s.t('adb_month_target'), '${adbizNum(m.target ?? 0)} AZN', AppColors.text, 'adb-month-target'),
-        row(s.t('adb_month_collected'), '${adbizNum(m.collected)} AZN', AppColors.online, 'adb-month-collected'),
+        // The worker sees the bar only, not the collected amount (owner,
+        // 03.12.2026: "toplanan pul şkalası qalsın, amma məbləğ yazı ilə
+        // göstərilməsin").
+        if (!masked) row(s.t('adb_month_collected'), '${adbizNum(m.collected)} AZN', AppColors.online, 'adb-month-collected'),
         const SizedBox(height: 10),
         // A still bar — never animated (owner, 21.11.2026).
         ClipRRect(
@@ -1588,12 +1572,13 @@ class AdbizMonthCard extends StatelessWidget {
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c))
         else
           Row(children: [
-            Expanded(child: Text(s.t('adb_month_gap'), style: TextStyle(fontSize: 16, color: AppColors.text))),
+            // Small (owner, 03.12.2026: "bu mənfi balaca göstərilsin").
+            Expanded(child: Text(s.t('adb_month_gap'), style: TextStyle(fontSize: 14.5, color: AppColors.text))),
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text('${adbizSigned(gap)} AZN',
-                    key: const ValueKey('adb-month-gap'), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: c)),
+                    key: const ValueKey('adb-month-gap'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c)),
               ),
               if (debt > 0)
                 Text(s.t('adb_debt_in_minus', {'amount': adbizAmount(debt)}),

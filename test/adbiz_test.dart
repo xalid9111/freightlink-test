@@ -1244,7 +1244,7 @@ void main() {
       expect(find.byKey(const ValueKey('adb-month-card')), findsNothing);
     });
 
-    testWidgets('closing the day shows the month\'s Ümumi mənfi too', (t) async {
+    testWidgets('closing the day shows the day\'s result, not the month\'s Ümumi mənfi', (t) async {
       final repo = _Repo()..month = AdbizMonth(month: DateTime(_today.year, _today.month, 1), target: 6110, collected: 2510, days: 13);
       await _pumpNotebook(t, repo, days: [_day()], entries: const [AdbizEntry(id: 'e1', dayId: 'd1', title: 'Vitrin', amount: 250)]);
       await t.ensureVisible(find.byKey(const ValueKey('adb-close-day')));
@@ -1257,7 +1257,8 @@ void main() {
       await t.pump(const Duration(milliseconds: 400));
       expect(find.byKey(const ValueKey('adb-result-reached')), findsOneWidget);
       expect(t.widget<Text>(find.byKey(const ValueKey('adb-result-day'))).data, '+15 AZN');
-      expect(t.widget<Text>(find.byKey(const ValueKey('adb-result-month'))).data, '−3 600 AZN');
+      // Not repeated in the dialog (owner, 03.12.2026) — the "Bu ay" card has it.
+      expect(find.byKey(const ValueKey('adb-result-month')), findsNothing);
     });
 
     test('the title says the target was reached (6 languages)', () {
