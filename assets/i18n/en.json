@@ -2594,5 +2594,7 @@
   "fl_link_by_code": "Join with a code",
   "pw_link_used": "This link no longer works: it has expired or was already opened. Every new request cancels the older links — open only the link in the newest e-mail. Tap the button below for a new link.",
   "pw_link_new": "Send a new link",
-  "error_site_closed": "The site is closed right now. Only accounts with permission can sign in."
+  "error_site_closed": "The site is closed right now. Only accounts with permission can sign in.",
+  "adb_code_job": "J-{n}",
+  "adb_code_expense": "E-{n}"
 }

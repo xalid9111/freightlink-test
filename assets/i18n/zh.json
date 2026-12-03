@@ -2594,5 +2594,7 @@
   "fl_link_by_code": "用代码加入",
   "pw_link_used": "此链接已失效：已过期或已被打开过。每次新的请求都会使旧链接失效——请只打开最新邮件中的链接。点击下方按钮获取新链接。",
   "pw_link_new": "发送新链接",
-  "error_site_closed": "网站目前已关闭。只有获得许可的账户可以登录。"
+  "error_site_closed": "网站目前已关闭。只有获得许可的账户可以登录。",
+  "adb_code_job": "工-{n}",
+  "adb_code_expense": "支-{n}"
 }
