@@ -1,3 +1,4 @@
+import 'core/widgets/screen_edge_fade.dart';
 import 'core/widgets/neu_surface.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -166,16 +167,22 @@ class FreightLinkApp extends ConsumerWidget {
       theme: themeForUiScale(AppTheme.current, uiScale),
       darkTheme: themeForUiScale(AppTheme.current, uiScale),
       themeMode: AppColors.isDay ? ThemeMode.light : ThemeMode.dark,
+      // Flutter web writes this colour into <meta name="theme-color"> (the
+      // iPhone's status bar / app switcher strip). Without it the theme's
+      // primaryColor (#141218) overwrote the page ground — the dark strip
+      // over the clock (owner, 03.12.2026, Home Screen app).
+      color: AppColors.background,
       routerConfig: router,
       // Site closed (0068): only admins see the app, others the notice.
       // An admin's try-out of night colours shows a "Bitir" pill (0076).
       scaffoldMessengerKey: appMessengerKey,
       // Scroll smoothness meter + poor-scroll reports (owner, 16.11.2026).
       builder: (context, child) => ScrollPerfScope(
-          child: NeuTopBlend(child: AuthLinkNotice(
+          // Soft top / bottom screen edges on a phone (owner, 03.12.2026).
+          child: NeuTopBlend(child: ScreenEdgeFade(child: AuthLinkNotice(
           router: router,
           child: NightPreviewBadge(
-              child: SiteGate(child: applyDesktopPreview(context, desktopPreview, applyUiScale(context, uiScale, child))))))),
+              child: SiteGate(child: applyDesktopPreview(context, desktopPreview, applyUiScale(context, uiScale, child)))))))),
       locale: locale,
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
