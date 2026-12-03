@@ -1111,6 +1111,21 @@ files to the owner separately (they are run by hand in the SQL editor).
   on the way — dark red at the start, then red, orange, yellow, green at the
   target (AppColors.adbHeat), the spark at the tip, the green star at the end;
   "111/245" over it, no percent.
+  The worker's own report in code (owner, 03.12.2026: "işçi hesabatı tam
+  görməməlidir, sadəcə mənfiləri göstərmək kifayətdir … 235 hədəfi
+  gizlətmə, mənfi aylıq gizlətmə, günlük mənfini gizlətmə"): in a worker's
+  own notebook (AdbizDayPanel masked = not the owner's / Baş admin's view
+  and adbiz role İşçi) jobs read "İ-12", rasxod "R-3" (adb_code_job /
+  adb_code_expense, 6 languages) with ••• for amounts; Cəmi gəlir, Kartla,
+  Günün xərcləri, "35/235", the month's Toplanan and Günün yekunu's income /
+  rasxod / qalan lines are hidden; Hədəf, the day's Mənfi / Hədəfə qalan and
+  the month's Aylıq hədəf + Ümumi mənfi stay; adding / fixing / closing work
+  as before; the owner's / Baş admin's view unchanged. Screen only — the
+  server still lets the worker read his rows (adbiz_worker_masked_test.dart).
+  A job shown twice for a few seconds (owner, 03.12.2026): Supabase's live
+  stream (supabase 2.16) appends an INSERT its first read already had (the
+  notebook re-subscribes right after a write); adbizUniqueRows keeps one row
+  per id in the jobs, days and rasxod streams (adbiz_unique_rows_test.dart).
   Never wait for realtime (owner, 13.11.2026: "the last 50 AZN job did not
   show"): the notebook's days, jobs and rasxod are the realtime stream PLUS
   a plain server read at once and every 20 s (adbizLive), and every write

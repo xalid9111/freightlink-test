@@ -111,7 +111,7 @@ class AdbizRepository {
       .stream(primaryKey: ['id'])
       .eq('day_id', dayId)
       .order('created_at', ascending: true)
-      .map((rows) => [for (final x in rows) AdbizEntry.fromJson(x)]);
+      .map((rows) => [for (final x in adbizUniqueRows(rows)) AdbizEntry.fromJson(x)]);
 
   /// Live: one person's days (status changes: closed / re-opened elsewhere).
   Stream<List<AdbizDay>> watchDays(String userId) => _c
@@ -119,7 +119,7 @@ class AdbizRepository {
       .stream(primaryKey: ['id'])
       .eq('user_id', userId)
       .order('work_date', ascending: false)
-      .map((rows) => [for (final x in rows) AdbizDay.fromJson(x)]);
+      .map((rows) => [for (final x in adbizUniqueRows(rows)) AdbizDay.fromJson(x)]);
 
   /// Live: one day's expenses (rasxod, 0111) — the worker sees his own.
   Stream<List<AdbizExpense>> watchDayExpenses(String dayId) => _c
@@ -127,7 +127,7 @@ class AdbizRepository {
       .stream(primaryKey: ['id'])
       .eq('day_id', dayId)
       .order('created_at', ascending: true)
-      .map((rows) => [for (final x in rows) AdbizExpense.fromJson(x)]);
+      .map((rows) => [for (final x in adbizUniqueRows(rows)) AdbizExpense.fromJson(x)]);
 
   /// A day expense into the worker's own open day (the owner / Baş admin:
   /// any day); a double tap sends the same key = one expense.
@@ -294,3 +294,26 @@ class AdbizRepository {
 }
 
 final adbizRepositoryProvider = Provider<AdbizRepository>((ref) => AdbizRepository());
+
+/// Supabase's live table stream (supabase 2.16) appends every INSERT it hears
+/// without looking at the rows it already has: when a just-saved job is in
+/// the stream's first read AND its INSERT event arrives right after (the
+/// notebook re-subscribes at once after a write, adbizResync), the same row
+/// stood twice until the next plain read (owner, 03.12.2026: "1 iş iki dəfə
+/// qeyd olunur, 5–10 saniyə sonra silinir"). One row per id; the later copy
+/// (the newest data) wins, in the place of the first.
+List<Map<String, dynamic>> adbizUniqueRows(List<Map<String, dynamic>> rows) {
+  final at = <Object?, int>{};
+  final out = <Map<String, dynamic>>[];
+  for (final r in rows) {
+    final id = r['id'];
+    final i = id == null ? null : at[id];
+    if (i == null) {
+      if (id != null) at[id] = out.length;
+      out.add(r);
+    } else {
+      out[i] = r;
+    }
+  }
+  return out;
+}
