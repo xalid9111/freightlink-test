@@ -1122,6 +1122,11 @@ files to the owner separately (they are run by hand in the SQL editor).
   the month's Aylıq hədəf + Ümumi mənfi stay; adding / fixing / closing work
   as before; the owner's / Baş admin's view unchanged. Screen only — the
   server still lets the worker read his rows (adbiz_worker_masked_test.dart).
+  Changed later the same day (owner: "görünən işləri gizlətmə … həm
+  yönətici, həm də işçi görə bilsin. İşçi profilində sadəcə 6110 gizlənsin"):
+  no codes / ••• any more — the worker sees his jobs, rasxod, totals, "35/235"
+  and Günün yekunu as before; ONLY the month card's "Aylıq hədəf" row is
+  hidden from him (AdbizMonthCard masked); the owner's view shows it.
   Borclar (owner's approved picture, 03.12.2026, SQL 0141): a "Borclar" card
   on the right of the worker's notebook and of the owner's panel (below on a
   phone; AdbizDebtsCard) — every open debt (Kimdən / nə üçün, date, worker,

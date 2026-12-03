@@ -235,11 +235,9 @@ class AdbizDayPanel extends ConsumerStatefulWidget {
   final AppStrings s;
   final bool manager, isToday;
 
-  /// The worker's own view (owner, 03.12.2026: "işçi hesabatı tam görməməlidir,
-  /// sadəcə mənfiləri göstərmək kifayətdir"): jobs and rasxod in code (İ-12 /
-  /// R-3, amounts •••), no income / collected / spent totals; the target, the
-  /// day's Mənfi and the month's Ümumi mənfi stay. The owner's / Baş admin's
-  /// view and every action are unchanged.
+  /// The worker's own view (owner, 03.12.2026, later the same day: "görünən
+  /// işləri gizlətmə … işçi profilində sadəcə 6110 gizlənsin"): everything as
+  /// before except the month's "Aylıq hədəf". Also: a note to delete a debt.
   final bool masked;
   const AdbizDayPanel(
       {super.key, required this.day, required this.s, required this.manager, required this.isToday, this.masked = false});
@@ -543,7 +541,7 @@ class _AdbizDayPanelState extends ConsumerState<AdbizDayPanel> {
 
     // 2. Hədəf · Toplanan gəlir · Rasxod → Qalan məbləğ + Hesablanma → bar.
     final masked = widget.masked;
-    final numbers = DayMoneyCard(s: s, p: p, showTarget: showTarget, caption: company?.targetLabel, masked: masked);
+    final numbers = DayMoneyCard(s: s, p: p, showTarget: showTarget, caption: company?.targetLabel);
 
     // The owner's task (0113): for every worker and / or for this one.
     final tasks = [if (company?.taskNote != null) company!.taskNote!, if (myTask != null) myTask];
@@ -657,10 +655,10 @@ class _AdbizDayPanelState extends ConsumerState<AdbizDayPanel> {
           _Row(
             key: ValueKey('adb-job-${entries[i].id}'),
             n: i + 1,
-            title: masked ? s.t('adb_code_job', {'n': '${i + 1}'}) : entries[i].title,
+            title: entries[i].title,
             time: hhmm(entries[i].createdAt),
-            amount: masked ? kAdbizMask : money(entries[i].amount),
-            fix: !masked && entries[i].isFixed
+            amount: money(entries[i].amount),
+            fix: entries[i].isFixed
                 ? s.t('adb_fixed', {'from': money(entries[i].fixedFrom!), 'to': money(entries[i].amount)}) +
                     (entries[i].fixNote == null ? '' : ' · ${entries[i].fixNote}')
                 : null,
@@ -684,11 +682,11 @@ class _AdbizDayPanelState extends ConsumerState<AdbizDayPanel> {
         _TotalBar(
           icon: Icons.functions,
           label: s.t('adb_total_income'),
-          value: masked ? kAdbizMask : money(p.collected),
+          value: money(p.collected),
           color: AppColors.online,
           valueKey: 'adb-total',
         ),
-        if (v113 && card > 0 && !masked)
+        if (v113 && card > 0)
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
             child: Row(children: [
@@ -763,7 +761,7 @@ class _AdbizDayPanelState extends ConsumerState<AdbizDayPanel> {
           child: _TotalBar(
             icon: null,
             label: s.t('adb_day_expenses_total'),
-            value: masked ? kAdbizMask : money(p.spent),
+            value: money(p.spent),
             color: AppColors.danger,
             valueKey: 'adb-spent-total',
             trailing: Icon(_showExpenses ? Icons.expand_less : Icons.chevron_right, color: AppColors.textSoft),
@@ -774,9 +772,9 @@ class _AdbizDayPanelState extends ConsumerState<AdbizDayPanel> {
             _Row(
               key: ValueKey('adb-exp-${expenses[i].id}'),
               n: i + 1,
-              title: masked ? s.t('adb_code_expense', {'n': '${i + 1}'}) : expenses[i].title,
+              title: expenses[i].title,
               time: hhmm(expenses[i].createdAt),
-              amount: masked ? kAdbizMask : money(expenses[i].amount),
+              amount: money(expenses[i].amount),
               amountColor: AppColors.danger,
               onEdit: _canFix ? () => _editExpense(expenses[i]) : null,
               onDelete: _canFix ? () => _deleteExpense(expenses[i]) : null,
@@ -854,14 +852,12 @@ class _AdbizDayPanelState extends ConsumerState<AdbizDayPanel> {
         Text(s.t('adb_day_summary'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.text)),
         const SizedBox(height: 8),
         if (showTarget) _Line(s.t('adb_target'), money(p.target), AppColors.text),
-        if (!masked) ...[
-          _Line(s.t('adb_income_day'), money(p.collected), AppColors.online),
-          _Line(s.t('adb_spent'), money(p.spent), AppColors.danger),
-          _Line(s.t('adb_left_money'), money(p.net), AppColors.blue),
-        ],
+        _Line(s.t('adb_income_day'), money(p.collected), AppColors.online),
+        _Line(s.t('adb_spent'), money(p.spent), AppColors.danger),
+        _Line(s.t('adb_left_money'), money(p.net), AppColors.blue),
         if (showTarget)
-          _Line(company?.targetLabel ?? s.t('adb_to_target'), masked ? money(p.remaining) : adbizTargetLine(p), AppColors.accent),
-        if (v113 && !masked) _Line(s.t('adb_card_total'), money(card), AppColors.blue),
+          _Line(company?.targetLabel ?? s.t('adb_to_target'), adbizTargetLine(p), AppColors.accent),
+        if (v113) _Line(s.t('adb_card_total'), money(card), AppColors.blue),
       ]),
     );
 
@@ -908,9 +904,6 @@ class _AdbizDayPanelState extends ConsumerState<AdbizDayPanel> {
 /// "money left / target" over it — it fills smoothly when a job comes in and
 /// a star at the target blinks (to keep the worker going) — and "Hədəfə
 /// qalan" in big numbers under it. No percent.
-/// What the worker's coded report shows in place of an amount.
-const kAdbizMask = '•••';
-
 class DayMoneyCard extends StatelessWidget {
   final AppStrings s;
   final DayProgress p;
@@ -921,9 +914,7 @@ class DayMoneyCard extends StatelessWidget {
 
   /// The owner's words instead of "Hədəfə qalan" (0113); null = the default.
   final String? caption;
-  /// The worker's own view: no "35/235" (it tells the collected money).
-  final bool masked;
-  const DayMoneyCard({super.key, required this.s, required this.p, this.showTarget = true, this.caption, this.masked = false});
+  const DayMoneyCard({super.key, required this.s, required this.p, this.showTarget = true, this.caption});
 
   Widget _col(IconData icon, String label, String value, Color color, String key) => Column(children: [
         Icon(icon, color: color, size: 32),
@@ -946,9 +937,9 @@ class DayMoneyCard extends StatelessWidget {
       return AdbizCard(
         padding: const EdgeInsets.fromLTRB(14, 18, 14, 18),
         child: Row(children: [
-          Expanded(child: _col(Icons.trending_up, s.t('adb_income_day'), masked ? kAdbizMask : adbizAmount(p.collected), AppColors.online, 'adb-collected')),
+          Expanded(child: _col(Icons.trending_up, s.t('adb_income_day'), adbizAmount(p.collected), AppColors.online, 'adb-collected')),
           sep,
-          Expanded(child: _col(Icons.payments_outlined, s.t('adb_spent'), masked ? kAdbizMask : adbizAmount(p.spent), AppColors.danger, 'adb-spent')),
+          Expanded(child: _col(Icons.payments_outlined, s.t('adb_spent'), adbizAmount(p.spent), AppColors.danger, 'adb-spent')),
         ]),
       );
     }
@@ -964,12 +955,11 @@ class DayMoneyCard extends StatelessWidget {
               done ? AppColors.online : AppColors.danger, 'adb-minus')),
         ]),
         Divider(height: 28, color: AppColors.line),
-        if (!masked)
-          Align(
-            alignment: Alignment.centerRight,
-            child: Text('${adbizNum(p.net < 0 ? 0 : p.net)}/${adbizNum(p.target)}', key: const ValueKey('adb-progress-label'),
-                style: TextStyle(fontSize: 15, color: AppColors.text)),
-          ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: Text('${adbizNum(p.net < 0 ? 0 : p.net)}/${adbizNum(p.target)}', key: const ValueKey('adb-progress-label'),
+              style: TextStyle(fontSize: 15, color: AppColors.text)),
+        ),
         const SizedBox(height: 8),
         AdbizLiveBar(value: p.bar, reached: done),
         Divider(height: 30, color: AppColors.line),
@@ -1495,7 +1485,7 @@ class AdbizMonthCard extends StatelessWidget {
   final AppStrings s;
   final AdbizMonth m;
   final String lang;
-  /// The worker's own view: no "Toplanan" row.
+  /// The worker's own view: no "Aylıq hədəf" row (owner, 03.12.2026).
   final bool masked;
 
   /// The notebook's open debts (0141), added to Ümumi mənfi.
@@ -1534,8 +1524,10 @@ class AdbizMonthCard extends StatelessWidget {
           ),
           Text(s.t('adb_month_days', {'n': '${m.days}'}), style: soft),
         ]),
-        row(s.t('adb_month_target'), '${adbizNum(m.target ?? 0)} AZN', AppColors.text, 'adb-month-target'),
-        if (!masked) row(s.t('adb_month_collected'), '${adbizNum(m.collected)} AZN', AppColors.online, 'adb-month-collected'),
+        // The worker does not see the monthly target (owner, 03.12.2026: "işçi
+        // profilində sadəcə 6110 gizlənsin").
+        if (!masked) row(s.t('adb_month_target'), '${adbizNum(m.target ?? 0)} AZN', AppColors.text, 'adb-month-target'),
+        row(s.t('adb_month_collected'), '${adbizNum(m.collected)} AZN', AppColors.online, 'adb-month-collected'),
         const SizedBox(height: 10),
         // A still bar — never animated (owner, 21.11.2026).
         ClipRRect(
