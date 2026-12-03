@@ -257,7 +257,7 @@ const kRpcMigration = <String, String>{
   'fleet_my_driver_invites': '0131_fleet_driver_invite.sql',
   'adbiz_entry_worker_fix': '0132_ad_business_worker_fix.sql',
   'adbiz_my_month': '0133_ad_business_month_target.sql',
-  'adbiz_debt_add': '0141_ad_business_debts.sql',
+  'adbiz_debt_add': '0142_ad_business_debt_phone.sql',
   'adbiz_debt_delete': '0141_ad_business_debts.sql',
   'adbiz_month_target_set': '0133_ad_business_month_target.sql',
   'fleet_truck_save': '0130_fleet.sql',

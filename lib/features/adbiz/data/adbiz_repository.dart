@@ -35,7 +35,7 @@ String adbizClientKey([Random? r]) {
 String _ymd(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 const kAdbizReasons = [
-  'day_closed', 'not_allowed', 'not_member', 'chief_admin_only', 'invalid_argument', 'not_found', 'other_company', 'company_deleted', 'note_required',
+  'day_closed', 'not_allowed', 'not_member', 'chief_admin_only', 'invalid_argument', 'not_found', 'other_company', 'company_deleted', 'note_required', 'phone_required',
 ];
 
 /// UTEP Reklam (0110). Reads go through RLS (a member sees only his own
@@ -182,8 +182,9 @@ class AdbizRepository {
 
   /// Into [userId]'s notebook (the worker himself, the owner, the Baş admin);
   /// a double tap with the same key = one debt.
-  Future<String> addDebt(String userId, String title, double amount, String clientKey) => _run(() async =>
-      (await _c.rpc('adbiz_debt_add', params: {'p_user': userId, 'p_title': title, 'p_amount': amount, 'p_client_key': clientKey}))
+  Future<String> addDebt(String userId, String title, double amount, String clientKey, String phone) => _run(() async =>
+      (await _c.rpc('adbiz_debt_add',
+          params: {'p_user': userId, 'p_title': title, 'p_amount': amount, 'p_client_key': clientKey, 'p_phone': phone}))
           as String);
 
   /// Deleted = paid; the worker must write a note; the owner is told.

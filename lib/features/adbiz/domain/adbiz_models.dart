@@ -504,8 +504,18 @@ class AdbizDebt {
   final String id, companyId, userId, title;
   final double amount;
   final DateTime? createdAt;
+
+  /// The debtor's number (0142: required for a new debt, +digits); debts
+  /// added before 0142 have none.
+  final String? phone;
   const AdbizDebt(
-      {required this.id, required this.companyId, required this.userId, required this.title, required this.amount, this.createdAt});
+      {required this.id,
+      required this.companyId,
+      required this.userId,
+      required this.title,
+      required this.amount,
+      this.createdAt,
+      this.phone});
 
   factory AdbizDebt.fromJson(Map<String, dynamic> j) => AdbizDebt(
         id: j['id'] as String,
@@ -514,6 +524,7 @@ class AdbizDebt {
         title: (j['title'] as String?) ?? '',
         amount: _d(j['amount']),
         createdAt: _t(j['created_at']),
+        phone: ((j['phone'] as String?) ?? '').trim().isEmpty ? null : (j['phone'] as String).trim(),
       );
 
   /// Only the open ones (a deleted debt stays in the table).
@@ -521,6 +532,22 @@ class AdbizDebt {
         for (final r in rows)
           if (r['deleted_at'] == null) AdbizDebt.fromJson(r)
       ]..sort((a, b) => (a.createdAt ?? DateTime(2000)).compareTo(b.createdAt ?? DateTime(2000)));
+}
+
+/// The debt form's phone (owner, 03.12.2026: "+994 avtomatik yazılsın,
+/// gerisi əlavə olunsun"): the field starts with [kAdbizPhonePrefix]; a number
+/// typed without "+" gets +994 in front (a leading 0 dropped). Null = not a
+/// full international number (only "+994" is not one).
+const kAdbizPhonePrefix = '+994 ';
+
+String? adbizDebtPhone(String raw) {
+  var t = raw.replaceAll(RegExp(r'[^0-9+]'), '');
+  if (t.isEmpty) return null;
+  if (t.startsWith('00')) t = '+${t.substring(2)}';
+  if (!t.startsWith('+')) t = '+994${t.replaceFirst(RegExp(r'^0+'), '')}';
+  if (!RegExp(r'^[+][1-9][0-9]{6,14}$').hasMatch(t)) return null;
+  if (t.startsWith('+994') && t.length != 13) return null;
+  return t;
 }
 
 /// The open debts' total.

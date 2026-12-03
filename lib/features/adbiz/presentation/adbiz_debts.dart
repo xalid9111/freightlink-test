@@ -1,8 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/whatsapp_open.dart';
 import '../../finance/domain/finance_models.dart';
 import '../data/adbiz_repository.dart';
 import '../domain/adbiz_models.dart';
@@ -13,6 +17,9 @@ import 'adbiz_widgets.dart';
 /// the worker's notebook and of the owner's panel. Every open debt (name,
 /// date, who, amount, 🗑), "Cəmi borc" and a line to add one (Kimdən / nə
 /// üçün + Məbləğ + "+"). A worker deletes only with a note; the owner is told.
+/// Phone (owner, 03.12.2026, SQL 0142): required, the field starts with +994;
+/// each debt shows its number (a tap calls) and the WhatsApp logo (a tap
+/// opens the chat) — in the worker's notebook and on the owner's panel.
 /// [workers] (the owner's panel): the debt goes into the chosen worker's
 /// notebook and each row names its worker.
 class AdbizDebtsCard extends ConsumerStatefulWidget {
@@ -43,6 +50,7 @@ class AdbizDebtsCard extends ConsumerStatefulWidget {
 class _AdbizDebtsCardState extends ConsumerState<AdbizDebtsCard> {
   final _title = TextEditingController();
   final _amount = TextEditingController();
+  final _phone = TextEditingController(text: kAdbizPhonePrefix);
   String _key = adbizClientKey();
   String? _worker;
   bool _busy = false;
@@ -54,6 +62,7 @@ class _AdbizDebtsCardState extends ConsumerState<AdbizDebtsCard> {
   void dispose() {
     _title.dispose();
     _amount.dispose();
+    _phone.dispose();
     super.dispose();
   }
 
@@ -70,8 +79,13 @@ class _AdbizDebtsCardState extends ConsumerState<AdbizDebtsCard> {
     final who = widget.userId ?? _worker ?? (widget.workers.length == 1 ? widget.workers.first.id : null);
     final title = _title.text.trim();
     final amount = parseAmount(_amount.text);
+    final phone = adbizDebtPhone(_phone.text);
     if (who == null || title.isEmpty || amount == null || amount <= 0) {
       setState(() => _error = s.t(who == null ? 'adb_debt_pick_worker' : 'adb_debt_err_form'));
+      return;
+    }
+    if (phone == null) {
+      setState(() => _error = s.t('adb_err_phone_required'));
       return;
     }
     setState(() {
@@ -79,10 +93,11 @@ class _AdbizDebtsCardState extends ConsumerState<AdbizDebtsCard> {
       _error = null;
     });
     try {
-      await ref.read(adbizRepositoryProvider).addDebt(who, title, amount, _key);
+      await ref.read(adbizRepositoryProvider).addDebt(who, title, amount, _key, phone);
       _key = adbizClientKey();
       _title.clear();
       _amount.clear();
+      _phone.text = kAdbizPhonePrefix;
       _refresh();
     } catch (e) {
       if (mounted) setState(() => _error = adbizError(s, e));
@@ -168,6 +183,7 @@ class _AdbizDebtsCardState extends ConsumerState<AdbizDebtsCard> {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(d.title, style: TextStyle(fontSize: 14.5, color: AppColors.text)),
+                    if (d.phone != null) _DebtPhoneLine(s: s, debt: d),
                     Text([if (d.createdAt != null) dmy(d.createdAt!.toLocal()), if (names[d.userId] != null) names[d.userId]!].join(' · '),
                         style: soft),
                   ]),
@@ -202,14 +218,29 @@ class _AdbizDebtsCardState extends ConsumerState<AdbizDebtsCard> {
                 onChanged: (v) => setState(() => _worker = v),
               ),
             ),
+          TextField(
+            key: const ValueKey('adb-debt-title'),
+            controller: _title,
+            maxLength: 120,
+            decoration: InputDecoration(hintText: s.t('adb_debt_who'), counterText: '', isDense: true),
+          ),
+          const SizedBox(height: 6),
           Row(children: [
             Expanded(
               flex: 3,
               child: TextField(
-                key: const ValueKey('adb-debt-title'),
-                controller: _title,
-                maxLength: 120,
-                decoration: InputDecoration(hintText: s.t('adb_debt_who'), counterText: '', isDense: true),
+                key: const ValueKey('adb-debt-phone'),
+                controller: _phone,
+                keyboardType: TextInputType.phone,
+                maxLength: 22,
+                decoration: InputDecoration(
+                  hintText: s.t('adb_debt_phone'),
+                  labelText: s.t('adb_debt_phone'),
+                  prefixIcon: Icon(Icons.phone_outlined, size: 18, color: AppColors.textSoft),
+                  prefixIconConstraints: const BoxConstraints(minWidth: 32),
+                  counterText: '',
+                  isDense: true,
+                ),
               ),
             ),
             const SizedBox(width: 6),
@@ -238,4 +269,111 @@ class _AdbizDebtsCardState extends ConsumerState<AdbizDebtsCard> {
       ),
     );
   }
+}
+
+/// "+994501234567" → "+994 50 123 45 67"; other countries as stored.
+String adbizPhoneText(String phone) {
+  final m = RegExp(r'^[+]994([0-9]{2})([0-9]{3})([0-9]{2})([0-9]{2})$').firstMatch(phone);
+  return m == null ? phone : '+994 ${m[1]} ${m[2]} ${m[3]} ${m[4]}';
+}
+
+/// Under a debt: the number (a tap calls) and the WhatsApp logo (a tap opens
+/// the chat with it, the app itself on a phone — openWhatsAppChat).
+class _DebtPhoneLine extends StatelessWidget {
+  final AppStrings s;
+  final AdbizDebt debt;
+  const _DebtPhoneLine({required this.s, required this.debt});
+
+  @override
+  Widget build(BuildContext context) {
+    final phone = debt.phone!;
+    final digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
+    return Padding(
+      padding: const EdgeInsets.only(top: 2, bottom: 1),
+      child: Row(children: [
+        Flexible(
+          child: InkWell(
+            key: ValueKey('adb-debt-call-${debt.id}'),
+            onTap: () => launchUrl(Uri(scheme: 'tel', path: phone)),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.phone, size: 14, color: AppColors.blue),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(adbizPhoneText(phone),
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: AppColors.blue)),
+                ),
+              ]),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Tooltip(
+          message: s.t('adb_debt_whatsapp'),
+          child: InkResponse(
+            key: ValueKey('adb-debt-wa-${debt.id}'),
+            radius: 18,
+            onTap: () {
+              final messenger = ScaffoldMessenger.maybeOf(context);
+              openWhatsAppChat(digits, onNotOpened: () {
+                messenger?.showSnackBar(SnackBar(
+                  content: Text(s.t('chat_whatsapp_not_opened')),
+                  action: SnackBarAction(
+                    label: s.t('chat_whatsapp_open_web'),
+                    onPressed: () => launchUrl(whatsAppWebUri(digits), mode: LaunchMode.externalApplication),
+                  ),
+                ));
+              });
+            },
+            child: const AdbizWhatsAppLogo(size: 24),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// The WhatsApp mark drawn in code (no picture file): a green circle, the
+/// white speech-bubble ring with its tail lower left, a white handset inside.
+class AdbizWhatsAppLogo extends StatelessWidget {
+  final double size;
+  const AdbizWhatsAppLogo({super.key, this.size = 24});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: size,
+        height: size,
+        child: CustomPaint(
+          painter: const _WaPainter(AppColors.whatsapp),
+          child: Center(child: Icon(Icons.phone, size: size * 0.36, color: Colors.white)),
+        ),
+      );
+}
+
+class _WaPainter extends CustomPainter {
+  final Color green;
+  const _WaPainter(this.green);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.shortestSide / 2;
+    canvas.drawCircle(c, r, Paint()..color = green);
+    final ring = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = r * 0.13;
+    final rr = r * 0.58;
+    // The ring, open where the tail leaves it (lower left).
+    canvas.drawArc(Rect.fromCircle(center: c, radius: rr), math.pi * 0.80, math.pi * 1.75, false, ring);
+    final tail = Path()
+      ..moveTo(c.dx + rr * math.cos(math.pi * 0.80), c.dy + rr * math.sin(math.pi * 0.80))
+      ..lineTo(c.dx - r * 0.66, c.dy + r * 0.66)
+      ..lineTo(c.dx + rr * math.cos(math.pi * 0.55), c.dy + rr * math.sin(math.pi * 0.55));
+    canvas.drawPath(tail, ring..strokeJoin = StrokeJoin.round);
+  }
+
+  @override
+  bool shouldRepaint(covariant _WaPainter old) => old.green != green;
 }
