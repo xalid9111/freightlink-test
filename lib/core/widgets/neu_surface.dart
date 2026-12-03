@@ -176,10 +176,27 @@ class NeuTopBlend extends StatelessWidget {
     // already runs under the clock — no shade needed.
     final room = status_bar.statusBarRoom();
     if (room > 0) {
+      // The app now runs to the very bottom (owner, 03.12.2026): the height
+      // iOS left off there is the bottom safe area, so fields / buttons stay
+      // where they were and only the ground (and lists) reach the edge.
+      final bottom = status_bar.bottomRoom();
+      final mq = MediaQuery.of(context);
       return ColoredBox(
         key: const ValueKey('neu-status-room'),
         color: AppColors.background,
-        child: Padding(padding: EdgeInsets.only(top: room), child: child),
+        child: Padding(
+          padding: EdgeInsets.only(top: room),
+          child: bottom <= 0
+              ? child
+              : MediaQuery(
+                  key: const ValueKey('neu-bottom-room'),
+                  data: mq.copyWith(
+                    viewPadding: mq.viewPadding.copyWith(bottom: bottom),
+                    padding: mq.padding.copyWith(bottom: (bottom - mq.viewInsets.bottom).clamp(0.0, bottom)),
+                  ),
+                  child: child,
+                ),
+        ),
       );
     }
     return child;

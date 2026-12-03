@@ -1,0 +1,46 @@
+// The phone app runs to the very bottom (owner, 03.12.2026: "o əlavələri
+// götür … ekranın ən altına qədər uzat … arxa fon tək rəng"): the soft edge
+// strips are gone; in the iPhone's Home Screen app with the see-through bar
+// the height iOS reports short by the status bar's height is given back
+// (only when the gap equals the bar), and that room stays the bottom safe
+// area so fields / buttons do not move. The start-up clip's ground covers
+// the whole screen while it plays.
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  final html = File('web/index.html').readAsStringSync();
+
+  test('no edge strips: ScreenEdgeFade is gone from the app root', () {
+    final main = File('lib/main.dart').readAsStringSync();
+    expect(main.contains('ScreenEdgeFade'), isFalse);
+    expect(main, contains('child: NeuTopBlend(child: AuthLinkNotice('));
+    expect(File('lib/core/widgets/screen_edge_fade.dart').existsSync(), isFalse);
+  });
+
+  test('the height is given back only in the standalone app, portrait, gap = the status bar', () {
+    final i = html.indexOf('window.flStatusBarRoom = function');
+    final j = html.indexOf('window.flBottomRoom = function');
+    expect(i, greaterThan(0));
+    expect(j, greaterThan(i), reason: 'inside the see-through bar branch only');
+    expect(html, contains('if (!navigator.standalone || window.innerWidth > window.innerHeight) return 0;'));
+    expect(html, contains('Math.abs(gap - room) <= 2'));
+    expect(html, contains("Object.defineProperty(document.documentElement, 'clientHeight'"));
+    expect(html, contains('get: function () { return nativeVV.get.call(this) + gapCache; }'));
+  });
+
+  test('the room given back is the bottom safe area (fields stay where they were)', () {
+    final w = File('lib/core/widgets/neu_surface.dart').readAsStringSync();
+    expect(w, contains('final bottom = status_bar.bottomRoom();'));
+    expect(w, contains('viewPadding: mq.viewPadding.copyWith(bottom: bottom)'));
+    expect(File('lib/core/perf/status_bar_stub.dart').readAsStringSync(), contains('double bottomRoom() => 0;'));
+    expect(File('lib/core/perf/status_bar_web.dart').readAsStringSync(), contains("@JS('flBottomRoom')"));
+  });
+
+  test('start-up: one ground on the whole screen while the clip plays', () {
+    expect(html, contains('html:has(#app-loading.startup-playing) body { background: #01050B !important; }'));
+    expect(html, contains('html:has(#app-loading.startup-pending) body,'));
+    expect(html, contains("meta.setAttribute('content', document.documentElement.classList.contains('day') ? '#FFFFFF' : '#01050B');"));
+  });
+}
