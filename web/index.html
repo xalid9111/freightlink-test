@@ -164,6 +164,16 @@
     html #app-loading.startup-playing { background: #01050B; }
     html.day #app-loading.startup-pending,
     html.day #app-loading.startup-playing { background: #FFF; }
+    /* One ground on the whole screen while the clip waits / plays (owner,
+       03.12.2026: "mərkəzdəki fonu yuxarı və aşağı uzat … arxa fon tək rəng"):
+       html + body take the clip's ground too, so nothing lighter shows over
+       the clock or under the home bar; !important beats the running app's
+       inline ground (page_ground_web.dart). Back to the app's ground as soon
+       as the layer leaves. */
+    html:has(#app-loading.startup-pending), html:has(#app-loading.startup-pending) body,
+    html:has(#app-loading.startup-playing), html:has(#app-loading.startup-playing) body { background: #01050B !important; }
+    html.day:has(#app-loading.startup-pending), html.day:has(#app-loading.startup-pending) body,
+    html.day:has(#app-loading.startup-playing), html.day:has(#app-loading.startup-playing) body { background: #FFF !important; }
   </style>
   <script>
     // The app keeps the choice in localStorage (SharedPreferences key
@@ -604,13 +614,10 @@
       var meta = document.querySelector('meta[name="theme-color"]');
       if (meta) {
         startupState.themeColor = meta.getAttribute('content');
-        // Neumorf keeps its own ground for the bars during the clip (owner,
-        // 03.12.2026: the iPhone kept the clip's #01050B over the clock and
-        // Safari's bars after the clip ended — a hard black strip).
-        var root = document.documentElement;
-        meta.setAttribute('content', root.classList.contains('neu')
-          ? (root.classList.contains('day') ? '#E8EBF0' : '#1C2029')
-          : (root.classList.contains('day') ? '#FFFFFF' : '#01050B'));
+        // The clip's ground over the clock too — one colour on the whole
+        // screen (owner, 03.12.2026); afterwards restoreStartupThemeColor
+        // gives the bars the running app's own ground (data-ground).
+        meta.setAttribute('content', document.documentElement.classList.contains('day') ? '#FFFFFF' : '#01050B');
       }
       var played = false;
       function fallback(reason) {
