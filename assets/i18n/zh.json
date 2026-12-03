@@ -2617,5 +2617,7 @@
   "adb_debt_err_form": "请填写谁欠/用途和金额。",
   "adb_debt_hint": "欠款计入总负数。删除需填写备注，并通知所有者。",
   "adb_debt_in_minus": "含欠款：{amount}",
-  "ntf_adb_debt_paid": "{name} 已将一笔欠款标记为已付并删除"
+  "ntf_adb_debt_paid": "{name} 已将一笔欠款标记为已付并删除",
+  "adb_day_minus": "当日差额（{date}）",
+  "adb_day_plus": "超出目标（{date}）"
 }

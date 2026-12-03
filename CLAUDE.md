@@ -1176,6 +1176,18 @@ files to the owner separately (they are run by hand in the SQL editor).
   (a tap calls) and the WhatsApp logo (AdbizWhatsAppLogo, drawn in code; a
   tap = openWhatsAppChat) in the worker's notebook and on the owner's panel;
   debts from before 0142 show no number.
+  The day's own result on closing (owner's picture, 03.12.2026: "gün
+  bağlandığında həmin gün üçün bildirilsin … 235 AZN tamamlanmadığında açıq
+  qalan mənfi bildirilsin"): the close-day dialog and the closed day's
+  banner add a row under the text (the owner's own text too) — "Günün
+  mənfisi (03.12.2026) −53 AZN" in red (target − money left) or "Hədəfdən
+  artıq (…) +15 AZN" in green (AdbizDayResultRow, adb-result-day). No SQL.
+  Later the same day (owner's picture: "bu ayın ümumi mənfisi gün
+  bağlandığında görünməsin … bu mənfi balaca göstərilsin. Toplanan pul
+  şkalası qalsın, amma məbləğ yazı ilə göstərilməsin"): the dialog no longer
+  repeats the month's Ümumi mənfi (the "Bu ay" card has it); on the "Bu ay"
+  card Ümumi mənfi is small (16, label 14.5); the worker's own card keeps the
+  bar but no "Toplanan … AZN" row (the owner's view keeps it).
   "+994" fixed (owner, 03.12.2026: "nömrəni kopyala yapışdır edə bilmirəm …
   +994 toxunulmaz olsun. Yapışdır edəndə avtomatik düzənlənsin"): "+994"
   stands in front of the field and is never typed over; the field keeps only

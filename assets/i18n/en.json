@@ -2617,5 +2617,7 @@
   "adb_debt_err_form": "Write from whom / what for and the amount.",
   "adb_debt_hint": "Debts are added to the total minus. Deleting needs a note; the owner is notified.",
   "adb_debt_in_minus": "incl. debts: {amount}",
-  "ntf_adb_debt_paid": "{name} deleted a debt as paid"
+  "ntf_adb_debt_paid": "{name} deleted a debt as paid",
+  "adb_day_minus": "Day's minus ({date})",
+  "adb_day_plus": "Over the target ({date})"
 }
