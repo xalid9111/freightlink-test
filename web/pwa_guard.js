@@ -22,6 +22,17 @@
   }
   var current = serialOf(history.state);
   var redirecting = false;
+  // 1c) On a MAIN page (Yüklər · Xəritə · TIR Bazarı · Mesajlar · Profil) the
+  //     browser's own back / forward swipe moves ONE ICON in the bar's order
+  //     (owner, 04.12.2026: "ikonlara görə … 1-2-3-4-5, 5-4-3-2-1"), never to
+  //     whatever page the history held before. The app says where it stands
+  //     (window.flTabInfo = {root, prev, next}, lib/core/router/tab_swipe.dart);
+  //     the step is stopped before Flutter sees it, the browser is put back on
+  //     the page the user was on, and only then the app opens the neighbour
+  //     tab (window.flTabStep). At an end nothing happens, except a back step
+  //     on the first page, which goes on as before (leaving the app).
+  var tabStep = 0;
+  var tabHold = false; // the browser is being put back on a main page
   try {
     ['pushState', 'replaceState'].forEach(function (name) {
       var orig = history[name];
@@ -38,7 +49,36 @@
     if (redirecting) {
       redirecting = false;
       if (next !== null) current = next;
+      if (tabHold) {
+        // Back on the page Flutter never left: Flutter must not see this.
+        ev.stopImmediatePropagation();
+        tabHold = false;
+        var dir = tabStep;
+        tabStep = 0;
+        try { if (dir && typeof window.flTabStep === 'function') window.flTabStep(dir); } catch (e) {}
+      }
       return;
+    }
+    var info = window.flTabInfo;
+    if (info && info.root && next !== null && current !== null && next !== current) {
+      var forward = next > current;
+      if (forward ? info.next : info.prev) {
+        ev.stopImmediatePropagation();
+        tabStep = forward ? 1 : -1;
+        tabHold = true;
+        redirecting = true;
+        history.go(current - next);
+        return;
+      }
+      if (forward) {
+        // The last icon: stay where the user is.
+        ev.stopImmediatePropagation();
+        tabStep = 0;
+        tabHold = true;
+        redirecting = true;
+        history.go(current - next);
+        return;
+      }
     }
     if (next !== null && current !== null && next > current) {
       ev.stopImmediatePropagation();
