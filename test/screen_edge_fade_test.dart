@@ -54,12 +54,16 @@ void main() {
     expect(find.byKey(const ValueKey('screen-fade-top')), findsNothing);
   });
 
-  test('wired at the app root, no blur; the clip keeps the Neumorf ground', () {
+  test('wired at the app root, no blur; one ground on the whole screen while the clip plays', () {
     expect(File('lib/main.dart').readAsStringSync(), contains('NeuTopBlend(child: ScreenEdgeFade(child: AuthLinkNotice('));
     final w = File('lib/core/widgets/screen_edge_fade.dart').readAsStringSync();
     expect(w.contains('BackdropFilter('), isFalse);
     expect(w.contains('ImageFilter'), isFalse);
     final html = File('web/index.html').readAsStringSync();
-    expect(html, contains("? (root.classList.contains('day') ? '#E8EBF0' : '#1C2029')"));
+    // Owner, 03.12.2026: the clip's ground runs up under the clock and down
+    // under the home bar — html, body and theme-color, one colour.
+    expect(html, contains('html:has(#app-loading.startup-playing) body { background: #01050B !important; }'));
+    expect(html, contains('html:has(#app-loading.startup-pending) body,'));
+    expect(html, contains("meta.setAttribute('content', document.documentElement.classList.contains('day') ? '#FFFFFF' : '#01050B');"));
   });
 }

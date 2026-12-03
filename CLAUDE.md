@@ -356,6 +356,13 @@ files to the owner separately (they are run by hand in the SQL editor).
   into theme-color, and without it the theme's primaryColor (#141218)
   overwrote the page ground; MaterialApp.router now gets color:
   AppColors.background (page_ground_test.dart).
+  One ground at start-up (owner's picture, 03.12.2026: "mərkəzdəki fonu
+  yuxarı və aşağı uzataraq böyüt … arxa fon tək rəng"): while the start-up
+  clip waits / plays, html + body (CSS :has on #app-loading.startup-pending /
+  -playing, !important over the app's inline ground) and theme-color take
+  the clip's ground #01050B (day #FFF) — no lighter strip over the clock or
+  under the home bar; when the layer leaves, the app's own ground returns
+  (data-ground).
 - Night (dark) theme is the default and its look never changes; Day
   mode (owner, 18.10.2026) is chosen in Settings and kept on the device.
   Night colours (owner, 29.10.2026, 0076): only the admin changes them,
