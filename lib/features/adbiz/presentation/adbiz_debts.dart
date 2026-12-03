@@ -389,7 +389,16 @@ class AdbizPhoneFormatter extends TextInputFormatter {
 
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
-    final text = adbizLocalPhoneText(adbizLocalPhone(newValue.text));
+    var raw = newValue.text;
+    // A paste of a whole number (9+ digits) replaces what was there, so
+    // "+994" or old digits are never doubled (owner, 03.12.2026: "+994+994").
+    final start = oldValue.selection.isValid ? oldValue.selection.start : -1;
+    final end = newValue.selection.isValid ? newValue.selection.end : -1;
+    if (start >= 0 && end > start && end <= raw.length) {
+      final pasted = raw.substring(start, end);
+      if (pasted.replaceAll(RegExp(r'[^0-9]'), '').length >= kAdbizLocalDigits) raw = pasted;
+    }
+    final text = adbizLocalPhoneText(adbizLocalPhone(raw));
     if (text == newValue.text) return newValue;
     return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
   }

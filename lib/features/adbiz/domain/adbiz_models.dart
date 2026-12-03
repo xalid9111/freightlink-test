@@ -544,6 +544,10 @@ const kAdbizLocalDigits = 9;
 
 /// The local digits (at most 9) in [raw].
 String adbizLocalPhone(String raw) {
+  // "77 1+994 77 107 89 27" (a paste after a few typed digits): the number
+  // after the last "+" is the whole one.
+  final plus = raw.lastIndexOf('+');
+  if (plus > 0) raw = raw.substring(plus);
   final intl = raw.trimLeft().startsWith('+') || raw.trimLeft().startsWith('00');
   var d = raw.replaceAll(RegExp(r'[^0-9]'), '');
   if (d.startsWith('00')) d = d.substring(2);

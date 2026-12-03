@@ -54,6 +54,20 @@ void main() {
       expect(adbizLocalPhone(raw), '771078927', reason: raw);
       expect(adbizDebtPhone(raw), '+994771078927', reason: raw);
     }
+    expect(adbizLocalPhone('77 1+994 77 107 89 27'), '771078927', reason: 'pasted after typed digits');
+    expect(adbizLocalPhone('+994+994 77 107 89 27'), '771078927', reason: 'never +994+994');
+    // The formatter: a whole number pasted into a field with digits replaces them.
+    const f = AdbizPhoneFormatter();
+    final r = f.formatEditUpdate(
+      const TextEditingValue(text: '77 1', selection: TextSelection.collapsed(offset: 4)),
+      const TextEditingValue(text: '77 1+994 77 107 89 27', selection: TextSelection.collapsed(offset: 21)),
+    );
+    expect(r.text, '77 107 89 27');
+    final full = f.formatEditUpdate(
+      const TextEditingValue(text: '55 255 50 17', selection: TextSelection(baseOffset: 0, extentOffset: 12)),
+      const TextEditingValue(text: '+994 77 107 89 27', selection: TextSelection.collapsed(offset: 17)),
+    );
+    expect(full.text, '77 107 89 27', reason: 'select all + paste');
     expect(adbizLocalPhoneText('771078927'), '77 107 89 27');
     expect(adbizLocalPhoneText('7710'), '77 10');
     expect(adbizLocalPhone('99 412 34 56'), '994123456', reason: 'a local 99 4… number typed is kept');
