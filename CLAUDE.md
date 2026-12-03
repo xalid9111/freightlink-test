@@ -1148,6 +1148,12 @@ files to the owner separately (they are run by hand in the SQL editor).
   (a tap calls) and the WhatsApp logo (AdbizWhatsAppLogo, drawn in code; a
   tap = openWhatsAppChat) in the worker's notebook and on the owner's panel;
   debts from before 0142 show no number.
+  "+994" fixed (owner, 03.12.2026: "nömrəni kopyala yapışdır edə bilmirəm …
+  +994 toxunulmaz olsun. Yapışdır edəndə avtomatik düzənlənsin"): "+994"
+  stands in front of the field and is never typed over; the field keeps only
+  the 9 local digits written like WhatsApp ("77 107 89 27", AdbizPhoneFormatter
+  / adbizLocalPhone): a pasted "+994 77 107 89 27", "994771078927", "00994…"
+  or "077…" loses its code / 0, more than 9 digits are cut. No SQL change.
   A job shown twice for a few seconds (owner, 03.12.2026): Supabase's live
   stream (supabase 2.16) appends an INSERT its first read already had (the
   notebook re-subscribes right after a write); adbizUniqueRows keeps one row

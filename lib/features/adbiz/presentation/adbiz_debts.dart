@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -50,7 +51,7 @@ class AdbizDebtsCard extends ConsumerStatefulWidget {
 class _AdbizDebtsCardState extends ConsumerState<AdbizDebtsCard> {
   final _title = TextEditingController();
   final _amount = TextEditingController();
-  final _phone = TextEditingController(text: kAdbizPhonePrefix);
+  final _phone = TextEditingController();
   String _key = adbizClientKey();
   String? _worker;
   bool _busy = false;
@@ -97,7 +98,7 @@ class _AdbizDebtsCardState extends ConsumerState<AdbizDebtsCard> {
       _key = adbizClientKey();
       _title.clear();
       _amount.clear();
-      _phone.text = kAdbizPhonePrefix;
+      _phone.clear();
       _refresh();
     } catch (e) {
       if (mounted) setState(() => _error = adbizError(s, e));
@@ -225,25 +226,26 @@ class _AdbizDebtsCardState extends ConsumerState<AdbizDebtsCard> {
             decoration: InputDecoration(hintText: s.t('adb_debt_who'), counterText: '', isDense: true),
           ),
           const SizedBox(height: 6),
-          Row(children: [
-            Expanded(
-              flex: 3,
-              child: TextField(
-                key: const ValueKey('adb-debt-phone'),
-                controller: _phone,
-                keyboardType: TextInputType.phone,
-                maxLength: 22,
-                decoration: InputDecoration(
-                  hintText: s.t('adb_debt_phone'),
-                  labelText: s.t('adb_debt_phone'),
-                  prefixIcon: Icon(Icons.phone_outlined, size: 18, color: AppColors.textSoft),
-                  prefixIconConstraints: const BoxConstraints(minWidth: 32),
-                  counterText: '',
-                  isDense: true,
-                ),
+          TextField(
+            key: const ValueKey('adb-debt-phone'),
+            controller: _phone,
+            keyboardType: TextInputType.phone,
+            inputFormatters: const [AdbizPhoneFormatter()],
+            decoration: InputDecoration(
+              hintText: '77 123 45 67',
+              // "+994" fixed in front: never typed over or deleted.
+              prefixIcon: Padding(
+                padding: const EdgeInsets.only(left: 10, right: 4),
+                child: Text(kAdbizPhoneCode,
+                    key: const ValueKey('adb-debt-phone-code'),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: AppColors.text)),
               ),
+              prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+              isDense: true,
             ),
-            const SizedBox(width: 6),
+          ),
+          const SizedBox(height: 6),
+          Row(children: [
             Expanded(
               flex: 2,
               child: TextField(
@@ -376,4 +378,19 @@ class _WaPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _WaPainter old) => old.green != green;
+}
+
+/// Keeps the phone field to the 9 local digits written "77 107 89 27": a
+/// pasted "+994 77 107 89 27" (WhatsApp's copy) or "994771078927" loses its
+/// code, a leading 0 goes, anything over 9 digits is cut; the caret ends up
+/// after the last digit typed.
+class AdbizPhoneFormatter extends TextInputFormatter {
+  const AdbizPhoneFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final text = adbizLocalPhoneText(adbizLocalPhone(newValue.text));
+    if (text == newValue.text) return newValue;
+    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+  }
 }
