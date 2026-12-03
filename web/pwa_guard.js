@@ -181,11 +181,7 @@
   var HOME_STRIP = 28;
   var TAP_SLOP = 8;
   function inHomeBar(y) {
-    // The Home Screen app's given-back bottom room (index.html
-    // flBottomRoom, 03.12.2026): the screen ends that much lower.
-    var room = 0;
-    try { room = window.flBottomRoom ? window.flBottomRoom() || 0 : 0; } catch (e) {}
-    return y >= window.innerHeight + room - HOME_STRIP;
+    return y >= window.innerHeight - HOME_STRIP;
   }
   var held = {}; // pointerId -> { down: PointerEvent, moved: bool }
   var replaying = false;

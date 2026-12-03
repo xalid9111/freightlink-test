@@ -206,23 +206,15 @@ files to the owner separately (they are run by hand in the SQL editor).
   writes it into theme-color); while the start-up clip waits / plays html +
   body and theme-color take the clip's ground #01050B (day #FFF), then the
   app's own ground returns; the edge strips (ScreenEdgeFade) are gone.
-  The classic ground to the edges (owner, 03.12.2026: "klassik dizaynda mövcud
-  fon tam olsun. Başqa rəng filtiri əlavə etmə. Sadəcə klassik fondakı arxa
-  fonu uzat"): at night on a phone index.html makes the status bar
-  black-translucent (keeps viewport-fit=cover on Flutter's viewport tag — the
-  24.10.2026 tap shift) and StatusRoom (core/widgets/status_room.dart, main.dart
-  builder) gives the app the bar's height as room on top painted with
-  AppColors.background — nothing drawn on top, no filter; in the iPhone's Home
-  Screen app iOS reported the page short by the bar's height, so index.html
-  gives that gap back to documentElement.clientHeight / visualViewport.height
-  only when standalone, portrait and the gap = the bar ± 2 px (flBottomRoom),
-  html.fl-full makes Flutter's fixed body that tall (--fl-full-h, !important
-  over its inline bottom:0 — the body had cut the app on a straight line), and
-  StatusRoom keeps the gap as the bottom safe area (fields / buttons stay); the
-  floating bar sits max(19, safe − 25) from the edge (19 pt with the 44 pt
-  room, like the owner's iOS 26 reference app) and pwa_guard.js's home-bar
-  strip follows the full height. By day, on the computer, or with Ayarlar →
-  Sürətölçən → "Saat zolağı şəffaf" off on a device: the solid bar as before
+  The status bar stays the SOLID black one (owner, 03.12.2026, after a
+  see-through try cut the app ~44 pt above the bottom in the Home Screen app:
+  "əvvəlki resimdə bütün idi … o xətti sil … yuxarı və aşağı heç bir şey
+  əlavə etmə"): index.html keeps apple-mobile-web-app-status-bar-style
+  "black" (day: "default"); no black-translucent, no room added on top
+  (StatusRoom gone), no height given back at the bottom (no clientHeight /
+  visualViewport override, no fl-full body), no "Saat zolağı şəffaf" switch;
+  the page starts under the bar and ends at the screen's bottom as before
+  Neumorf. The floating bar sits max(19, safe − 25) from the edge
   (full_height_ios_test.dart).
 - Night (dark) theme is the default and its look never changes; Day
   mode (owner, 18.10.2026) is chosen in Settings and kept on the device.
