@@ -504,8 +504,18 @@ class AdbizDebt {
   final String id, companyId, userId, title;
   final double amount;
   final DateTime? createdAt;
+
+  /// The debtor's number (0142: required for a new debt, +digits); debts
+  /// added before 0142 have none.
+  final String? phone;
   const AdbizDebt(
-      {required this.id, required this.companyId, required this.userId, required this.title, required this.amount, this.createdAt});
+      {required this.id,
+      required this.companyId,
+      required this.userId,
+      required this.title,
+      required this.amount,
+      this.createdAt,
+      this.phone});
 
   factory AdbizDebt.fromJson(Map<String, dynamic> j) => AdbizDebt(
         id: j['id'] as String,
@@ -514,6 +524,7 @@ class AdbizDebt {
         title: (j['title'] as String?) ?? '',
         amount: _d(j['amount']),
         createdAt: _t(j['created_at']),
+        phone: ((j['phone'] as String?) ?? '').trim().isEmpty ? null : (j['phone'] as String).trim(),
       );
 
   /// Only the open ones (a deleted debt stays in the table).
@@ -521,6 +532,45 @@ class AdbizDebt {
         for (final r in rows)
           if (r['deleted_at'] == null) AdbizDebt.fromJson(r)
       ]..sort((a, b) => (a.createdAt ?? DateTime(2000)).compareTo(b.createdAt ?? DateTime(2000)));
+}
+
+/// The debt form's phone (owner, 03.12.2026: "+994 toxunulmaz olsun.
+/// Yapışdır edəndə avtomatik düzənlənsin"): "+994" stands fixed in front of
+/// the field, the field holds only the 9 local digits written as WhatsApp
+/// writes them ("77 107 89 27"). Whatever is typed or pasted — "+994 77 107
+/// 89 27", "994771078927", "00994…", "077 107 89 27" — becomes those digits.
+const kAdbizPhoneCode = '+994';
+const kAdbizLocalDigits = 9;
+
+/// The local digits (at most 9) in [raw].
+String adbizLocalPhone(String raw) {
+  // "77 1+994 77 107 89 27" (a paste after a few typed digits): the number
+  // after the last "+" is the whole one.
+  final plus = raw.lastIndexOf('+');
+  if (plus > 0) raw = raw.substring(plus);
+  final intl = raw.trimLeft().startsWith('+') || raw.trimLeft().startsWith('00');
+  var d = raw.replaceAll(RegExp(r'[^0-9]'), '');
+  if (d.startsWith('00')) d = d.substring(2);
+  if ((intl || d.length > kAdbizLocalDigits) && d.startsWith('994')) d = d.substring(3);
+  d = d.replaceFirst(RegExp(r'^0+'), '');
+  return d.length > kAdbizLocalDigits ? d.substring(0, kAdbizLocalDigits) : d;
+}
+
+/// "771078927" → "77 107 89 27" (as WhatsApp shows it); shorter = as far as
+/// it goes.
+String adbizLocalPhoneText(String digits) {
+  final b = StringBuffer();
+  for (var i = 0; i < digits.length; i++) {
+    if (i == 2 || i == 5 || i == 7) b.write(' ');
+    b.write(digits[i]);
+  }
+  return b.toString();
+}
+
+/// The number sent to the server (+994 and the 9 digits); null = not full.
+String? adbizDebtPhone(String raw) {
+  final d = adbizLocalPhone(raw);
+  return d.length == kAdbizLocalDigits ? '$kAdbizPhoneCode$d' : null;
 }
 
 /// The open debts' total.

@@ -1,8 +1,7 @@
-// UTEP Reklam worker's own report in code (owner, 03.12.2026: "işçi hesabatı
-// tam görməməlidir, sadəcə mənfiləri göstərmək kifayətdir … 235 hədəfi
-// gizlətmə, mənfi aylıq gizlətmə, günlük mənfini gizlətmə"): the target, the
-// day's Mənfi and the month's Ümumi mənfi stay; "35/235" and the month's
-// Toplanan go; jobs / rasxod in code; the owner's view unchanged.
+// UTEP Reklam worker's own notebook (owner, 03.12.2026, later the same day:
+// "görünən işləri gizlətmə … həm yönətici, həm də işçi görə bilsin. İşçi
+// profilində sadəcə 6110 gizlənsin"): jobs, rasxod and totals are shown as
+// before; only the month's "Aylıq hədəf" is hidden from the worker.
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -21,36 +20,33 @@ void main() {
         home: Scaffold(
           body: SingleChildScrollView(
             child: Column(children: [
-              DayMoneyCard(s: _s, p: p, masked: masked),
+              DayMoneyCard(s: _s, p: p),
               AdbizMonthCard(s: _s, m: m, lang: 'az', masked: masked),
             ]),
           ),
         ),
       ));
 
-  testWidgets('worker: target + day Mənfi + month Ümumi mənfi kept; 35/235 and Toplanan hidden', (t) async {
+  testWidgets('worker: everything except the monthly target', (t) async {
     await pump(t, masked: true);
     expect(find.byKey(const ValueKey('adb-target')), findsOneWidget);
     expect(find.byKey(const ValueKey('adb-minus')), findsOneWidget);
-    expect(find.byKey(const ValueKey('adb-to-target')), findsOneWidget);
-    expect(find.byKey(const ValueKey('adb-month-target')), findsOneWidget);
-    expect(find.byKey(const ValueKey('adb-progress-label')), findsNothing);
-    expect(find.byKey(const ValueKey('adb-month-collected')), findsNothing);
-    expect(find.byKey(const ValueKey('adb-month-gap')), findsOneWidget, reason: 'Ümumi mənfi stays');
-  });
-
-  testWidgets('owner / classic: everything as before', (t) async {
-    await pump(t, masked: false);
     expect(find.byKey(const ValueKey('adb-progress-label')), findsOneWidget);
     expect(find.byKey(const ValueKey('adb-month-collected')), findsOneWidget);
+    expect(find.byKey(const ValueKey('adb-month-gap')), findsOneWidget);
+    expect(find.byKey(const ValueKey('adb-month-target')), findsNothing);
   });
 
-  test('the panel: only a worker\'s own notebook is coded; jobs / rasxod / totals masked', () {
+  testWidgets('owner: the monthly target shows', (t) async {
+    await pump(t, masked: false);
+    expect(find.byKey(const ValueKey('adb-month-target')), findsOneWidget);
+  });
+
+  test('jobs and rasxod are written plainly again (no codes, no •••)', () {
     final src = File('lib/features/adbiz/presentation/adbiz_notebook_screen.dart').readAsStringSync();
     expect(src, contains('masked: !manager && me?.isWorker == true'));
-    expect(src, contains("title: masked ? s.t('adb_code_job', {'n': '\${i + 1}'}) : entries[i].title"));
-    expect(src, contains("title: masked ? s.t('adb_code_expense', {'n': '\${i + 1}'}) : expenses[i].title"));
-    expect(src, contains('value: masked ? kAdbizMask : money(p.collected)'));
-    expect(src, contains('value: masked ? kAdbizMask : money(p.spent)'));
+    expect(src.contains('adb_code_job'), isFalse);
+    expect(src.contains('kAdbizMask'), isFalse);
+    expect(src, contains('            title: entries[i].title,'));
   });
 }
