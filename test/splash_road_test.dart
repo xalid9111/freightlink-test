@@ -36,17 +36,11 @@ void main() {
     expect(html, contains('#app-loading.startup-playing .spinner { visibility: hidden; }'));
   });
 
-  test('the logo stands still: one height from the start, only a turn measures again', () {
-    final pin = html.indexOf('<script id="splash-pin">');
-    expect(pin, greaterThan(html.indexOf('<div id="app-loading">')));
-    expect(pin, lessThan(html.indexOf('flutter_bootstrap.js')));
-    final js = html.substring(pin, html.indexOf('</script>', pin));
-    expect(js, contains("el.style.height = h + 'px';"));
-    expect(js, contains("el.style.bottom = 'auto';"));
-    expect(js, contains("bar.getAttribute('content') === 'black-translucent'"));
-    expect(js, contains('Math.max(screen.width, screen.height)'));
-    expect(js, contains('if (window.innerWidth !== width) pin();'));
-    // A block picture: no text line around the logo.
-    expect(rule('#app-loading picture'), contains('display: block;'));
+  test('the page box is never resized (owner, 04.12.2026: "saytın alt və üst hissəsinə toxunma")', () {
+    // The splash-pin script set #app-loading's height in the Home Screen
+    // app; it is gone — the box keeps inset: 0 as before.
+    expect(html, isNot(contains('splash-pin')));
+    expect(html, isNot(contains("el.style.height = h + 'px';")));
+    expect(rule('#app-loading'), contains('inset: 0;'));
   });
 }
