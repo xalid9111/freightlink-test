@@ -1,4 +1,3 @@
-import 'core/widgets/screen_edge_fade.dart';
 import 'core/widgets/neu_surface.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -178,11 +177,12 @@ class FreightLinkApp extends ConsumerWidget {
       scaffoldMessengerKey: appMessengerKey,
       // Scroll smoothness meter + poor-scroll reports (owner, 16.11.2026).
       builder: (context, child) => ScrollPerfScope(
-          // Soft top / bottom screen edges on a phone (owner, 03.12.2026).
-          child: NeuTopBlend(child: ScreenEdgeFade(child: AuthLinkNotice(
+          // No edge strips any more (owner, 03.12.2026: "o əlavələri götür …
+          // arxa fon tək rəng"): the app runs to the bottom edge instead.
+          child: NeuTopBlend(child: AuthLinkNotice(
           router: router,
           child: NightPreviewBadge(
-              child: SiteGate(child: applyDesktopPreview(context, desktopPreview, applyUiScale(context, uiScale, child)))))))),
+              child: SiteGate(child: applyDesktopPreview(context, desktopPreview, applyUiScale(context, uiScale, child))))))),
       locale: locale,
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,

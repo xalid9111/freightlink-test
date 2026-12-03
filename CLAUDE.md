@@ -313,7 +313,8 @@ files to the owner separately (they are run by hand in the SQL editor).
   paints html / body with the palette's ground (page_ground_web.dart — Safari 26
   tints its bars with it), and in Neumorf the start-up clip keeps the Neumorf
   ground in theme-color (it was #01050B, which the iPhone kept over the clock).
-  The computer is unchanged (screen_edge_fade_test.dart, page_ground_test.dart).
+  The computer is unchanged (page_ground_test.dart). The edge strips were
+  taken off again the same day (see "To the very bottom" below).
   Livelier night (owner's picture, 24.11.2026, task 3: "daha canlı və daha
   gözəldir"): neuDark = blue-tinted graphite #20262F, cards #242A33, a
   hotter orange (accent #FF5A12 / fill #FF3A00, gradients to it), bluish
@@ -363,6 +364,17 @@ files to the owner separately (they are run by hand in the SQL editor).
   the clip's ground #01050B (day #FFF) — no lighter strip over the clock or
   under the home bar; when the layer leaves, the app's own ground returns
   (data-ground).
+  To the very bottom (owner, 03.12.2026, option 2: "o əlavələri götür … arxa
+  fon tək rəng"): the soft edge strips (ScreenEdgeFade) are gone. In the
+  iPhone's Home Screen app with the see-through bar iOS reported the page
+  short by exactly the status bar's height (the app ended ~44 pt above the
+  home bar, cards cut on a line); index.html gives that gap back to
+  documentElement.clientHeight / visualViewport.height (what Flutter sizes
+  by) only when standalone, portrait and the gap = the bar ± 2 px
+  (flBottomRoom); NeuTopBlend keeps it as the bottom safe area (MediaQuery
+  viewPadding / padding), so fields and buttons stay where they were and the
+  ground and lists run to the edge; the floating bar sits by that safe area
+  (FloatingNav.bottomGap). Elsewhere nothing changes (full_height_ios_test).
 - Night (dark) theme is the default and its look never changes; Day
   mode (owner, 18.10.2026) is chosen in Settings and kept on the device.
   Night colours (owner, 29.10.2026, 0076): only the admin changes them,

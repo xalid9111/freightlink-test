@@ -223,6 +223,48 @@
               return probe.getBoundingClientRect().height || 0;
             } catch (e) { return 0; }
           };
+          // The full screen height (owner, 03.12.2026: the app ended ~44 pt
+          // above the home bar, the cards cut on a line). In the iPhone's
+          // Home Screen app with this see-through bar, the page's height
+          // (documentElement.clientHeight / visualViewport.height, which
+          // Flutter sizes itself by) comes short by exactly the status
+          // bar's height. Only then — standalone, portrait, the gap equal
+          // to the bar (± 2 px) — both report the gap back, so the app runs
+          // to the bottom edge; anything else is left exactly as it is.
+          var gapCache = 0;
+          var nativeClient = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight');
+          var heightGap = function (native) {
+            try {
+              if (!navigator.standalone || window.innerWidth > window.innerHeight) return 0;
+              var room = window.flStatusBarRoom();
+              var gap = Math.round(Math.max(screen.width, screen.height) - native);
+              if (room > 0 && gap > 0 && Math.abs(gap - room) <= 2) gapCache = gap;
+              else if (gap <= 0) gapCache = 0;
+              return gapCache;
+            } catch (e) { return 0; }
+          };
+          window.flBottomRoom = function () { return gapCache; };
+          if (nativeClient && nativeClient.get) {
+            Object.defineProperty(document.documentElement, 'clientHeight', {
+              configurable: true,
+              get: function () {
+                var native = nativeClient.get.call(this);
+                return native + heightGap(native);
+              }
+            });
+          }
+          try {
+            var vv = window.visualViewport;
+            var nativeVV = vv && Object.getOwnPropertyDescriptor(Object.getPrototypeOf(vv), 'height');
+            if (nativeVV && nativeVV.get) {
+              // The keyboard shrinks only the visual viewport: the same gap
+              // (found while it is closed) keeps its top edge right.
+              Object.defineProperty(vv, 'height', {
+                configurable: true,
+                get: function () { return nativeVV.get.call(this) + gapCache; }
+              });
+            }
+          } catch (e) {}
         }
       }
     } catch (e) {}
