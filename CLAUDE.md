@@ -291,6 +291,29 @@ files to the owner separately (they are run by hand in the SQL editor).
   graphite under the clock (and in the app switcher); the switch (now "Saat
   zolağı şəffaf") turned off keeps the solid bar on that device; classic and
   day keep the solid bar.
+  Safari 26 bars (owner, 01.12.2026: TırLink beside Google Sites in the app
+  switcher — "yuxarı və aşağı hissələrdə qara boşluqlar"): iOS 26 Safari
+  ignores theme-color and tints the area behind its address bar / status bar
+  and under its bottom toolbar with the html / body background (Flutter's
+  body is a fixed box at every edge); index.html only knew the last start's
+  colour (#02050C, measured in the owner's screenshot). AppColors.use now
+  paints html + body with the palette's own background (page_ground_web.dart:
+  inline background-color, html.neu / html.day kept in step, data-ground for
+  the start-up clip's theme-color restore, theme-color itself) — classic,
+  Neumorf, day and an admin's night colours alike; nothing drawn on top.
+  Soft screen edges + one ground (owner, 03.12.2026, the turbo.az pictures:
+  "B təsdiq … A-da kəsik əvəzinə yüngül buzlu keçid … kəskin xətt
+  olmasın"; "saytın donmadan işləməsi ən önəmli məsələmizdir"): on a phone
+  ScreenEdgeFade (core/widgets/screen_edge_fade.dart, main.dart builder inside
+  NeuTopBlend) lays a short light "frosted" gradient (the page ground with a
+  breath of white at the edge → clear; 26 pt top, 14 pt bottom) over the
+  screen's edges — the top one only once the page's list has left its start
+  (logo / title clear on open), the bottom one while more is below; plain
+  gradients in IgnorePointer, no blur, one 160 ms fade on change. AppColors.use
+  paints html / body with the palette's ground (page_ground_web.dart — Safari 26
+  tints its bars with it), and in Neumorf the start-up clip keeps the Neumorf
+  ground in theme-color (it was #01050B, which the iPhone kept over the clock).
+  The computer is unchanged (screen_edge_fade_test.dart, page_ground_test.dart).
   Livelier night (owner's picture, 24.11.2026, task 3: "daha canlı və daha
   gözəldir"): neuDark = blue-tinted graphite #20262F, cards #242A33, a
   hotter orange (accent #FF5A12 / fill #FF3A00, gradients to it), bluish
@@ -328,6 +351,11 @@ files to the owner separately (they are run by hand in the SQL editor).
   e-mail + phone, birth date, gender, phone hidden) pressed in
   (_personalRowBox, a name error keeps its red edge). Classic unchanged
   (neumorph_adbiz_test.dart).
+  The Home Screen app's strip (owner, 03.12.2026, app switcher: the strip
+  over the clock still near-black): Flutter web writes MaterialApp.color
+  into theme-color, and without it the theme's primaryColor (#141218)
+  overwrote the page ground; MaterialApp.router now gets color:
+  AppColors.background (page_ground_test.dart).
 - Night (dark) theme is the default and its look never changes; Day
   mode (owner, 18.10.2026) is chosen in Settings and kept on the device.
   Night colours (owner, 29.10.2026, 0076): only the admin changes them,
