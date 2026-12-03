@@ -223,6 +223,14 @@ files to the owner separately (they are run by hand in the SQL editor).
   room, like the owner's iOS 26 reference app) and pwa_guard.js's home-bar
   strip follows the full height. By day, on the computer, or with Ayarlar →
   Sürətölçən → "Saat zolağı şəffaf" off on a device: the solid bar as before
+  The top too (owner, 03.12.2026, after the solid bar: "aşağı düzəlib,
+  yuxarı hissəni düzəlt"): the see-through bar stays and the app's own
+  ground runs under the clock; the bottom cut came from Flutter reading the
+  page height once, while the bar's inset was still 0, so the gap was never
+  given back. Now any standalone-portrait gap of a status bar's size (18–64
+  px) is given back, checked again at load / 0.3 / 1 / 2.5 s, and Flutter is
+  sent a resize to measure again when it changes; flStatusBarRoom falls back
+  to that gap while the inset is 0.
   (full_height_ios_test.dart).
 - Night (dark) theme is the default and its look never changes; Day
   mode (owner, 18.10.2026) is chosen in Settings and kept on the device.

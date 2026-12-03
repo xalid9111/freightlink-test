@@ -26,9 +26,10 @@ void main() {
     expect(i, greaterThan(0));
     expect(j, greaterThan(i), reason: 'inside the see-through bar branch only');
     expect(html, contains('if (!navigator.standalone || window.innerWidth > window.innerHeight) return 0;'));
-    expect(html, contains('Math.abs(gap - room) <= 2'));
+    expect(html, contains('if (gap >= 18 && gap <= 64) gapCache = gap;'));
+    expect(html.contains('Math.abs(gap - room) <= 2'), isFalse, reason: 'the inset can still be 0 at the first read');
     expect(html, contains("Object.defineProperty(document.documentElement, 'clientHeight'"));
-    expect(html, contains('get: function () { return nativeVV.get.call(this) + gapCache; }'));
+    expect(html, contains('get: function () { checkGap(); return nativeVV.get.call(this) + gapCache; }'));
   });
 
   test('the room given back is the bottom safe area (fields stay where they were)', () {
@@ -43,6 +44,13 @@ void main() {
     expect(html, contains('html:has(#app-loading.startup-playing) body { background: #01050B !important; }'));
     expect(html, contains('html:has(#app-loading.startup-pending) body,'));
     expect(html, contains("meta.setAttribute('content', document.documentElement.classList.contains('day') ? '#FFFFFF' : '#01050B');"));
+  });
+
+  test('a first read that came too early is put right: Flutter measures again', () {
+    expect(html, contains('if (gapCache !== before) remeasure();'));
+    expect(html, contains("window.dispatchEvent(new Event('resize'))"));
+    expect(html, contains('[300, 1000, 2500].forEach(function (ms) { setTimeout(checkGap, ms); });'));
+    expect(html, contains('return probe.getBoundingClientRect().height || gapCache || 0;'));
   });
 
   test('the body takes the full height while the gap is given back', () {
