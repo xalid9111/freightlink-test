@@ -2596,5 +2596,22 @@
   "pw_link_new": "Yeni link göndər",
   "error_site_closed": "Sayt hazırda bağlıdır. Yalnız icazəsi olan hesablar girə bilər.",
   "adb_code_job": "İ-{n}",
-  "adb_code_expense": "R-{n}"
+  "adb_code_expense": "R-{n}",
+  "adb_debts": "Borclar",
+  "adb_debts_until": "ödənilənə qədər",
+  "adb_debt_total": "Cəmi borc",
+  "adb_debt_who": "Kimdən / nə üçün",
+  "adb_debt_add": "Borc əlavə et",
+  "adb_debt_delete": "Borcu sil",
+  "adb_debt_delete_ok": "Ödənildi, sil",
+  "adb_debt_delete_body": "Borc ödənildi? Silinən borc tarixçədə qalır, sahibkara bildiriş gedir.",
+  "adb_debt_note": "Qeyd (məcburi), məs. «nağd verdi»",
+  "adb_debt_note_optional": "Qeyd (istəyə görə)",
+  "adb_debt_none": "Açıq borc yoxdur",
+  "adb_debt_worker": "İşçini seçin",
+  "adb_debt_pick_worker": "Borcun aid olduğu işçini seçin.",
+  "adb_debt_err_form": "Kimdən / nə üçün və məbləği yazın.",
+  "adb_debt_hint": "Borc Ümumi mənfiyə əlavə olunur. Silmək üçün qeyd yazılır, sahibkara bildiriş gedir.",
+  "adb_debt_in_minus": "borc daxil: {amount}",
+  "ntf_adb_debt_paid": "{name} borcu ödənildi kimi sildi"
 }

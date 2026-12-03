@@ -155,3 +155,28 @@ final adbizMonthTargetProvider = FutureProvider.autoDispose.family<double?, Stri
     return null;
   }
 });
+
+/// Live open debts of one notebook (0141); before the SQL is run: none.
+final adbizUserDebtsProvider = StreamProvider.autoDispose.family<List<AdbizDebt>, String>((ref, userId) {
+  final repo = ref.watch(adbizRepositoryProvider);
+  return adbizLive(ref, () => repo.watchDebts(userId: userId), () async {
+    try {
+      return await repo.debts(userId: userId);
+    } catch (_) {
+      return const <AdbizDebt>[];
+    }
+  });
+});
+
+/// Live open debts of the whole company (the owner's panel).
+final adbizCompanyDebtsProvider = StreamProvider.autoDispose.family<List<AdbizDebt>, String>((ref, companyId) {
+  final repo = ref.watch(adbizRepositoryProvider);
+  return adbizLive(ref, () => repo.watchDebts(companyId: companyId), () async {
+    try {
+      return await repo.debts(companyId: companyId);
+    } catch (_) {
+      return const <AdbizDebt>[];
+    }
+  });
+});
+

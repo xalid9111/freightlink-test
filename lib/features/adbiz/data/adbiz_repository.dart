@@ -165,6 +165,31 @@ class AdbizRepository {
   Future<void> updateEntry(String id, String title, double amount) =>
       _run(() => _c.rpc('adbiz_update_entry', params: {'p_entry': id, 'p_title': title, 'p_amount': amount}));
 
+  // ---- Borclar (0141) ---------------------------------------------------------
+  /// Live open debts of one notebook ([userId]) or of the whole company.
+  Stream<List<AdbizDebt>> watchDebts({String? userId, String? companyId}) {
+    final q = _c.from('adbiz_debts').stream(primaryKey: ['id']);
+    final f = userId != null ? q.eq('user_id', userId) : q.eq('company_id', companyId!);
+    return f.map((rows) => AdbizDebt.openOf(adbizUniqueRows(rows)));
+  }
+
+  Future<List<AdbizDebt>> debts({String? userId, String? companyId}) => _run(() async {
+        var q = _c.from('adbiz_debts').select().isFilter('deleted_at', null);
+        q = userId != null ? q.eq('user_id', userId) : q.eq('company_id', companyId!);
+        final r = await q.order('created_at');
+        return AdbizDebt.openOf([for (final x in r) Map<String, dynamic>.from(x)]);
+      });
+
+  /// Into [userId]'s notebook (the worker himself, the owner, the Baş admin);
+  /// a double tap with the same key = one debt.
+  Future<String> addDebt(String userId, String title, double amount, String clientKey) => _run(() async =>
+      (await _c.rpc('adbiz_debt_add', params: {'p_user': userId, 'p_title': title, 'p_amount': amount, 'p_client_key': clientKey}))
+          as String);
+
+  /// Deleted = paid; the worker must write a note; the owner is told.
+  Future<void> deleteDebt(String id, String? note) =>
+      _run(() => _c.rpc('adbiz_debt_delete', params: {'p_debt': id, 'p_note': note}));
+
   /// The worker's own month (0133): target, collected, Ümumi mənfi.
   Future<AdbizMonth> myMonth(String userId, DateTime date) => _run(() async {
         final r = await _c.rpc('adbiz_my_month', params: {'p_user': userId, 'p_date': _ymd(date)});

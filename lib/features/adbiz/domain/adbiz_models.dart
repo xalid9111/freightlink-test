@@ -497,3 +497,33 @@ double? parseAmount(String s) {
   final v = double.tryParse(t);
   return v == null || v <= 0 ? null : (v * 100).roundToDouble() / 100;
 }
+
+/// Borclar (0141, owner 03.12.2026): one open debt in a worker's notebook,
+/// shown until it is deleted (= paid); the open total is added to Ümumi mənfi.
+class AdbizDebt {
+  final String id, companyId, userId, title;
+  final double amount;
+  final DateTime? createdAt;
+  const AdbizDebt(
+      {required this.id, required this.companyId, required this.userId, required this.title, required this.amount, this.createdAt});
+
+  factory AdbizDebt.fromJson(Map<String, dynamic> j) => AdbizDebt(
+        id: j['id'] as String,
+        companyId: j['company_id'] as String,
+        userId: j['user_id'] as String,
+        title: (j['title'] as String?) ?? '',
+        amount: _d(j['amount']),
+        createdAt: _t(j['created_at']),
+      );
+
+  /// Only the open ones (a deleted debt stays in the table).
+  static List<AdbizDebt> openOf(List<Map<String, dynamic>> rows) => [
+        for (final r in rows)
+          if (r['deleted_at'] == null) AdbizDebt.fromJson(r)
+      ]..sort((a, b) => (a.createdAt ?? DateTime(2000)).compareTo(b.createdAt ?? DateTime(2000)));
+}
+
+/// The open debts' total.
+double adbizDebtTotal(Iterable<AdbizDebt> debts) =>
+    (debts.fold<double>(0, (s, d) => s + d.amount) * 100).roundToDouble() / 100;
+

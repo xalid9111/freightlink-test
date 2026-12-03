@@ -79,6 +79,7 @@ class AppNotice {
         'fleet_expense' => s.t('ntf_fleet_expense', {'name': '${data['name'] ?? ''}'}),
         'fleet_driver_invite' => s.t('ntf_fleet_invite', {'name': '${data['owner'] ?? ''}'.trim()}),
         'fleet_driver_answer' => s.t(data['accepted'] == true ? 'ntf_fleet_accepted' : 'ntf_fleet_declined', {'name': '${data['driver'] ?? ''}'.trim()}),
+        'adbiz_debt_paid' => s.t('ntf_adb_debt_paid', {'name': '${data['name'] ?? ''}'.trim()}),
         _ when isJob => s.t(_job.textKey),
         _ => title,
       };
@@ -89,6 +90,9 @@ class AppNotice {
         'tirpark_booking' => [data['plate'] ?? data['booking_no'], body].where((v) => '${v ?? ''}'.trim().isNotEmpty).join(' · '),
         'fleet_expense' => [data['truck'], amount].where((v) => '${v ?? ''}'.trim().isNotEmpty).join(' · '),
         'fleet_driver_invite' || 'fleet_driver_answer' => body,
+        'adbiz_debt_paid' => [data['title'], amount.isEmpty ? null : '$amount AZN', data['note']]
+            .where((v) => '${v ?? ''}'.trim().isNotEmpty)
+            .join(' · '),
         'tirpark_payment_review' || 'tirpark_worker_request' => [title.split(': ').skip(1).join(': '), body]
             .where((v) => v.trim().isNotEmpty)
             .join(' · '),
@@ -101,6 +105,7 @@ class AppNotice {
         'cargo_offer_rejected' => Icons.highlight_off,
         'tirpark_booking' || 'tirpark_payment_review' || 'tirpark_worker_request' => Icons.local_parking,
         'fleet_expense' => Icons.receipt_long_outlined,
+        'adbiz_debt_paid' => Icons.payments_outlined,
         'fleet_driver_invite' => Icons.local_shipping_outlined,
         'fleet_driver_answer' => data['accepted'] == true ? Icons.how_to_reg_outlined : Icons.person_off_outlined,
         'job_match_vacancy' => Icons.work_outline,
@@ -116,6 +121,7 @@ class AppNotice {
     if (type.startsWith('tirpark_')) return '/tirpark/manage';
     if ((type == 'fleet_expense' || type == 'fleet_driver_answer') && data['truck_id'] != null) return '/fleet/t/${data['truck_id']}';
     if (type == 'fleet_driver_invite') return null; // answered with its own buttons
+    if (type == 'adbiz_debt_paid' && data['company_id'] != null) return '/profile/adbiz/company/${data['company_id']}';
     if (isJob) return _job.route;
     return null;
   }

@@ -14,6 +14,7 @@ import '../../finance/domain/finance_models.dart';
 import '../data/adbiz_repository.dart';
 import '../domain/adbiz_models.dart';
 import 'adbiz_notebook_screen.dart' show adbizAmount, adbizConfirmDeleteDay, adbizMonthTitle, adbizNum;
+import 'adbiz_debts.dart';
 import 'adbiz_providers.dart';
 import 'adbiz_widgets.dart';
 
@@ -413,7 +414,16 @@ class _AdbizCompanyScreenState extends ConsumerState<AdbizCompanyScreen> {
       AdbizPeriod.month => perSums?.months.where((m) => m.key == _date.month).firstOrNull?.gap,
       AdbizPeriod.year => perSums?.years.where((y) => y.key == _date.year).firstOrNull?.gap,
     };
-    final minusText = adbizMinusText(gap);
+    // Borclar (0141, owner 03.12.2026): the company's open debts count in the
+    // Mənfi of a period that includes today (they are owed now).
+    final debts = ref.watch(adbizCompanyDebtsProvider(widget.companyId)).valueOrNull ?? const <AdbizDebt>[];
+    final debtSum = adbizDebtTotal(debts);
+    final coversToday = switch (_period) {
+      AdbizPeriod.day => _date == today,
+      AdbizPeriod.month => _date.year == today.year && _date.month == today.month,
+      AdbizPeriod.year => _date.year == today.year,
+    };
+    final minusText = adbizMinusText(gap == null ? null : (coversToday ? gap - debtSum : gap));
     final totals = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
           padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
@@ -846,6 +856,13 @@ class _AdbizCompanyScreenState extends ConsumerState<AdbizCompanyScreen> {
           ...workerRows,
         ];
         final right = <Widget>[
+          AdbizDebtsCard(
+            s: s,
+            debts: debts,
+            workers: [for (final w in r?.workers ?? const <AdbizWorkerSum>[]) (id: w.userId, name: w.name)],
+            onChanged: _refresh,
+          ),
+          gap,
           if (targetCard != null) ...[targetCard, gap],
           if (wordsCard != null) ...[wordsCard, gap],
           expenses,

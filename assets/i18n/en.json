@@ -2596,5 +2596,22 @@
   "pw_link_new": "Send a new link",
   "error_site_closed": "The site is closed right now. Only accounts with permission can sign in.",
   "adb_code_job": "J-{n}",
-  "adb_code_expense": "E-{n}"
+  "adb_code_expense": "E-{n}",
+  "adb_debts": "Debts",
+  "adb_debts_until": "until paid",
+  "adb_debt_total": "Total debt",
+  "adb_debt_who": "From whom / what for",
+  "adb_debt_add": "Add a debt",
+  "adb_debt_delete": "Delete the debt",
+  "adb_debt_delete_ok": "Paid, delete",
+  "adb_debt_delete_body": "Was the debt paid? A deleted debt stays in the history and the owner is notified.",
+  "adb_debt_note": "Note (required), e.g. \"paid in cash\"",
+  "adb_debt_note_optional": "Note (optional)",
+  "adb_debt_none": "No open debts",
+  "adb_debt_worker": "Choose the worker",
+  "adb_debt_pick_worker": "Choose the worker the debt belongs to.",
+  "adb_debt_err_form": "Write from whom / what for and the amount.",
+  "adb_debt_hint": "Debts are added to the total minus. Deleting needs a note; the owner is notified.",
+  "adb_debt_in_minus": "incl. debts: {amount}",
+  "ntf_adb_debt_paid": "{name} deleted a debt as paid"
 }

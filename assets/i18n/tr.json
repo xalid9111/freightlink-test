@@ -2596,5 +2596,22 @@
   "pw_link_new": "Yeni bağlantı gönder",
   "error_site_closed": "Site şu anda kapalı. Yalnızca izni olan hesaplar girebilir.",
   "adb_code_job": "İ-{n}",
-  "adb_code_expense": "G-{n}"
+  "adb_code_expense": "G-{n}",
+  "adb_debts": "Borçlar",
+  "adb_debts_until": "ödenene kadar",
+  "adb_debt_total": "Toplam borç",
+  "adb_debt_who": "Kimden / ne için",
+  "adb_debt_add": "Borç ekle",
+  "adb_debt_delete": "Borcu sil",
+  "adb_debt_delete_ok": "Ödendi, sil",
+  "adb_debt_delete_body": "Borç ödendi mi? Silinen borç geçmişte kalır, işletme sahibine bildirim gider.",
+  "adb_debt_note": "Not (zorunlu), ör. «nakit verdi»",
+  "adb_debt_note_optional": "Not (isteğe bağlı)",
+  "adb_debt_none": "Açık borç yok",
+  "adb_debt_worker": "Çalışanı seçin",
+  "adb_debt_pick_worker": "Borcun ait olduğu çalışanı seçin.",
+  "adb_debt_err_form": "Kimden / ne için ve tutarı yazın.",
+  "adb_debt_hint": "Borç Toplam eksiğe eklenir. Silmek için not yazılır, işletme sahibine bildirim gider.",
+  "adb_debt_in_minus": "borç dahil: {amount}",
+  "ntf_adb_debt_paid": "{name} borcu ödendi olarak sildi"
 }
