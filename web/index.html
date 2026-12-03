@@ -127,32 +127,51 @@
     #app-loading.startup-pending .spinner,
     #app-loading.startup-playing picture,
     #app-loading.startup-playing .spinner { visibility: hidden; }
+    /* A block, not an inline picture: no text line around the logo whose
+       height could change while the page settles. */
+    #app-loading picture { display: block; line-height: 0; }
     #app-loading img {
-      width: 72px;
-      height: 72px;
+      /* A little smaller (owner, 04.12.2026: "loqonu bir az balaca et";
+         was 72 px). */
+      width: 56px;
+      height: 56px;
       object-fit: contain;
       /* Rounded corners like the app icon (owner, 25.11.2026: "loqo
          kənarları dairə şəklində olsun, kvadrat deyil") — the built-in
-         logo and an admin's start-up logo alike. */
-      border-radius: 16px;
+         logo and an admin's start-up logo alike (16 of 72 = 12.5 of 56). */
+      border-radius: 12.5px;
       overflow: hidden;
     }
+    /* "Yol xətti" in place of the turning circle (owner, 04.12.2026, chose
+       C of the samples): orange road markings running under the logo,
+       faded at both ends. Still for phones asking for less motion. */
     #app-loading .spinner {
-      width: 28px;
-      height: 28px;
-      border: 3px solid rgba(255,255,255,0.25);
-      border-top-color: #FF5A1F;
-      border-radius: 50%;
-      animation: fl-spin 0.9s linear infinite;
+      position: relative;
+      width: 72px;
+      height: 3px;
+      overflow: hidden;
+      border-radius: 2px;
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+      mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+    }
+    #app-loading .spinner::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 200%;
+      background: repeating-linear-gradient(90deg, #FF5A1F 0 10px, transparent 10px 18px);
+      animation: fl-road 0.6s linear infinite;
+      will-change: transform;
     }
     @media (prefers-reduced-motion: reduce) {
       #app-loading { transition: none; }
-      #app-loading .spinner { animation: none; }
+      #app-loading .spinner::before { animation: none; }
     }
-    @keyframes fl-spin { to { transform: rotate(360deg); } }
+    @keyframes fl-road { to { transform: translateX(-18px); } }
     /* Day mode (Settings → Görünüş): light splash, no dark flash. */
     html.day, html.day body, html.day #app-loading { background: #FFFFFF; color: #0F1B2D; }
-    html.day #app-loading .spinner { border-color: rgba(15,27,45,0.15); border-top-color: #FF5A1F; }
     /* The clip's own ground from the very first paint (no white / black /
        graphite flash between the page, the animation and its end). */
     html #app-loading.startup-pending,
@@ -326,10 +345,43 @@
     <p><a href="/haqqimizda/">TırLink haqqında</a> · <a href="/privacy.html">Məxfilik siyasəti</a></p>
   </noscript>
   <div id="app-loading">
-    <picture><source srcset="icons/tirlink-splash-v5-144.webp" type="image/webp"><img src="icons/tirlink-splash-v5-144.png" alt="TırLink" width="72" height="72"></picture>
+    <picture><source srcset="icons/tirlink-splash-v5-144.webp" type="image/webp"><img src="icons/tirlink-splash-v5-144.png" alt="TırLink" width="56" height="56"></picture>
     <div class="spinner"></div>
     <video id="startup-video" muted autoplay playsinline preload="none" aria-hidden="true"></video>
   </div>
+  <!-- The start-up logo stands still (owner, 04.12.2026: "ana ekrana əlavə
+       edilən ikon yüklənərkən loqo iki dəfə yer dəyişir"). The logo was
+       centred in the page's height, and in the Home Screen app that height
+       changes twice while the app starts: Flutter swaps the viewport tag
+       (viewport-fit=cover goes and is put back) and iOS reports the page
+       short by the status bar until it settles. The box now keeps ONE
+       height from the start: the whole screen in the Home Screen app with
+       the see-through bar (the page starts at the screen's top edge there),
+       else the page's first height; only a turn of the phone measures again. -->
+  <script id="splash-pin">
+  (function () {
+    try {
+      var el = document.getElementById('app-loading');
+      if (!el) return;
+      var standalone = navigator.standalone === true ||
+        (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+      var bar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+      var fromTop = standalone && bar && bar.getAttribute('content') === 'black-translucent';
+      var width = 0;
+      var pin = function () {
+        var portrait = window.innerWidth <= window.innerHeight;
+        var h = fromTop && portrait ? Math.max(screen.width, screen.height) : window.innerHeight;
+        if (!(h > 0)) return;
+        width = window.innerWidth;
+        el.style.bottom = 'auto';
+        el.style.height = h + 'px';
+      };
+      pin();
+      // A turn of the phone (the width changes) is the only new measure.
+      window.addEventListener('resize', function () { if (window.innerWidth !== width) pin(); });
+    } catch (e) {}
+  })();
+  </script>
   <!-- The Baş admin's logos (Admin → Loqolar, SQL 0124), the device's last copy. -->
   <script id="site-logos">
 // The site's logos chosen by the Baş admin (owner, 15.11.2026, SQL 0124).

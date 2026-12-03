@@ -1,22 +1,58 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+
+import '../utils/light_image.dart';
 
 import '../theme/app_theme.dart';
 import 'framed_image.dart';
 
 /// Round profile photo with initials fallback and an optional online dot.
-class UserAvatar extends StatelessWidget {
+class UserAvatar extends StatefulWidget {
   final String? imageUrl;
   final String initials;
   final double radius;
-  /// null = no presence dot; true/false = green/grey dot.
   final bool? online;
 
   const UserAvatar({super.key, this.imageUrl, required this.initials, this.radius = 19, this.online});
 
   @override
+  State<UserAvatar> createState() => _UserAvatarState();
+}
+
+class _UserAvatarState extends State<UserAvatar> {
+  /// The image service did not answer: the stored file, shrunk here (as
+  /// before 04.12.2026).
+  bool _original = false;
+
+  @override
+  void didUpdateWidget(UserAvatar old) {
+    super.didUpdateWidget(old);
+    if (old.imageUrl != widget.imageUrl) _original = false;
+  }
+
+  void _fallBack() {
+    if (_original) return;
+    scheduleMicrotask(() {
+      if (mounted && !_original) setState(() => _original = true);
+    });
+  }
+
+  /// The picture at about [px] wide: from the image service (light, no
+  /// shrinking on the phone), else the stored file shrunk to [px].
+  ImageProvider _image(String url, int px) {
+    final light = _original ? url : lightAvatarUrl(url, px);
+    if (light == url) return ResizeImage(NetworkImage(url), width: px);
+    return NetworkImage(light, headers: kLightImageHeaders);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final hasImage = imageUrl != null && imageUrl!.isNotEmpty;
-    // The place / zoom the owner chose in "Yerini düzəlt" (owner, 29.10.2026).
+    final imageUrl = widget.imageUrl;
+    final radius = widget.radius;
+    final online = widget.online;
+    final initials = widget.initials;
+    final hasImage = imageUrl != null && imageUrl.isNotEmpty;
     final framing = ImageFraming.of(imageUrl);
     final framed = hasImage && !framing.isDefault;
     return Stack(
@@ -25,13 +61,8 @@ class UserAvatar extends StatelessWidget {
         CircleAvatar(
           radius: radius,
           backgroundColor: AppColors.cardAlt,
-          // Decoded at the size it is shown (×3 for sharp retina), not at
-          // the full upload size — saves a lot of memory on iPhones.
-          foregroundImage: hasImage && !framed ? ResizeImage(NetworkImage(imageUrl!), width: (radius * 6).round()) : null,
-          // A picture that cannot be shown (e.g. an animated GIF the
-          // browser fails to decode, AutoFix 08.11.2026): the initials
-          // stay, as for a user without a photo — not an app error.
-          onForegroundImageError: hasImage && !framed ? (_, __) {} : null,
+          foregroundImage: hasImage && !framed ? _image(imageUrl, (radius * 6).round()) : null,
+          onForegroundImageError: hasImage && !framed ? (_, __) => _fallBack() : null,
           child: Text(initials, style: AppFonts.display(size: radius * 0.85, color: AppColors.text)),
         ),
         if (framed)
@@ -40,9 +71,12 @@ class UserAvatar extends StatelessWidget {
             height: radius * 2,
             child: ClipOval(
               child: FramedImage(
-                image: ResizeImage(NetworkImage(imageUrl!), width: (radius * 6 * framing.z).round().clamp(1, 1600)),
+                image: _image(imageUrl, (radius * 6 * framing.z).round().clamp(1, 1600)),
                 framing: framing,
-                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                errorBuilder: (_, __, ___) {
+                  _fallBack();
+                  return const SizedBox.shrink();
+                },
               ),
             ),
           ),
@@ -54,7 +88,7 @@ class UserAvatar extends StatelessWidget {
               width: radius * 0.62,
               height: radius * 0.62,
               decoration: BoxDecoration(
-                color: online! ? AppColors.online : AppColors.textSoft,
+                color: online ? AppColors.online : AppColors.textSoft,
                 shape: BoxShape.circle,
                 border: Border.all(color: AppColors.hero, width: 2),
               ),

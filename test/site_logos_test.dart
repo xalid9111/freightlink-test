@@ -79,7 +79,7 @@ void main() {
     expect(script, greaterThan(html.indexOf('<div id="app-loading">')), reason: 'after the start-up logo');
     // Rounded like the app icon, never a hard square (owner, 25.11.2026).
     final imgRule = html.substring(html.indexOf('#app-loading img {'), html.indexOf('#app-loading .spinner {'));
-    expect(imgRule, contains('border-radius: 16px;'));
+    expect(imgRule, contains('border-radius: 12.5px;')); // 16 of 72 = 12.5 of 56 (04.12.2026)
     expect(script, lessThan(html.indexOf('flutter_bootstrap.js')), reason: 'before the app');
     expect(html, contains("var KEY = 'fl_site_logos';"));
     expect(html, contains('window.flLogos = {'));
