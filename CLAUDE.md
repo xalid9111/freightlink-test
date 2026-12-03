@@ -1122,6 +1122,10 @@ files to the owner separately (they are run by hand in the SQL editor).
   the month's Aylıq hədəf + Ümumi mənfi stay; adding / fixing / closing work
   as before; the owner's / Baş admin's view unchanged. Screen only — the
   server still lets the worker read his rows (adbiz_worker_masked_test.dart).
+  A job shown twice for a few seconds (owner, 03.12.2026): Supabase's live
+  stream (supabase 2.16) appends an INSERT its first read already had (the
+  notebook re-subscribes right after a write); adbizUniqueRows keeps one row
+  per id in the jobs, days and rasxod streams (adbiz_unique_rows_test.dart).
   Never wait for realtime (owner, 13.11.2026: "the last 50 AZN job did not
   show"): the notebook's days, jobs and rasxod are the realtime stream PLUS
   a plain server read at once and every 20 s (adbizLive), and every write
