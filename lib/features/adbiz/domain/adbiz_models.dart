@@ -534,20 +534,43 @@ class AdbizDebt {
       ]..sort((a, b) => (a.createdAt ?? DateTime(2000)).compareTo(b.createdAt ?? DateTime(2000)));
 }
 
-/// The debt form's phone (owner, 03.12.2026: "+994 avtomatik yazılsın,
-/// gerisi əlavə olunsun"): the field starts with [kAdbizPhonePrefix]; a number
-/// typed without "+" gets +994 in front (a leading 0 dropped). Null = not a
-/// full international number (only "+994" is not one).
-const kAdbizPhonePrefix = '+994 ';
+/// The debt form's phone (owner, 03.12.2026: "+994 toxunulmaz olsun.
+/// Yapışdır edəndə avtomatik düzənlənsin"): "+994" stands fixed in front of
+/// the field, the field holds only the 9 local digits written as WhatsApp
+/// writes them ("77 107 89 27"). Whatever is typed or pasted — "+994 77 107
+/// 89 27", "994771078927", "00994…", "077 107 89 27" — becomes those digits.
+const kAdbizPhoneCode = '+994';
+const kAdbizLocalDigits = 9;
 
+/// The local digits (at most 9) in [raw].
+String adbizLocalPhone(String raw) {
+  // "77 1+994 77 107 89 27" (a paste after a few typed digits): the number
+  // after the last "+" is the whole one.
+  final plus = raw.lastIndexOf('+');
+  if (plus > 0) raw = raw.substring(plus);
+  final intl = raw.trimLeft().startsWith('+') || raw.trimLeft().startsWith('00');
+  var d = raw.replaceAll(RegExp(r'[^0-9]'), '');
+  if (d.startsWith('00')) d = d.substring(2);
+  if ((intl || d.length > kAdbizLocalDigits) && d.startsWith('994')) d = d.substring(3);
+  d = d.replaceFirst(RegExp(r'^0+'), '');
+  return d.length > kAdbizLocalDigits ? d.substring(0, kAdbizLocalDigits) : d;
+}
+
+/// "771078927" → "77 107 89 27" (as WhatsApp shows it); shorter = as far as
+/// it goes.
+String adbizLocalPhoneText(String digits) {
+  final b = StringBuffer();
+  for (var i = 0; i < digits.length; i++) {
+    if (i == 2 || i == 5 || i == 7) b.write(' ');
+    b.write(digits[i]);
+  }
+  return b.toString();
+}
+
+/// The number sent to the server (+994 and the 9 digits); null = not full.
 String? adbizDebtPhone(String raw) {
-  var t = raw.replaceAll(RegExp(r'[^0-9+]'), '');
-  if (t.isEmpty) return null;
-  if (t.startsWith('00')) t = '+${t.substring(2)}';
-  if (!t.startsWith('+')) t = '+994${t.replaceFirst(RegExp(r'^0+'), '')}';
-  if (!RegExp(r'^[+][1-9][0-9]{6,14}$').hasMatch(t)) return null;
-  if (t.startsWith('+994') && t.length != 13) return null;
-  return t;
+  final d = adbizLocalPhone(raw);
+  return d.length == kAdbizLocalDigits ? '$kAdbizPhoneCode$d' : null;
 }
 
 /// The open debts' total.

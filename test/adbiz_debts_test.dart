@@ -47,12 +47,32 @@ void main() {
   });
 
   test('0142 phone: +994 written in, required, tidy', () {
-    expect(kAdbizPhonePrefix, '+994 ');
-    expect(adbizDebtPhone('+994 50 123-45-67'), '+994501234567');
-    expect(adbizDebtPhone('050 123 45 67'), '+994501234567', reason: 'no + = +994, the 0 dropped');
-    expect(adbizDebtPhone('0090 532 123 45 67'), '+905321234567');
-    expect(adbizDebtPhone('+994 '), isNull, reason: 'only the prefix is not a number');
-    expect(adbizDebtPhone('+994 50 123'), isNull, reason: 'a short AZ number');
+    expect(kAdbizPhoneCode, '+994');
+    // Pasted the way WhatsApp copies it, and other ways (owner, 03.12.2026).
+    for (final raw in ['+994 77 107 89 27', '994771078927', '00994 77 107 89 27', '077 107 89 27', '77 107 89 27',
+        '+994771078927', '\u202a+994 77 107 89 27\u202c', '771078927']) {
+      expect(adbizLocalPhone(raw), '771078927', reason: raw);
+      expect(adbizDebtPhone(raw), '+994771078927', reason: raw);
+    }
+    expect(adbizLocalPhone('77 1+994 77 107 89 27'), '771078927', reason: 'pasted after typed digits');
+    expect(adbizLocalPhone('+994+994 77 107 89 27'), '771078927', reason: 'never +994+994');
+    // The formatter: a whole number pasted into a field with digits replaces them.
+    const f = AdbizPhoneFormatter();
+    final r = f.formatEditUpdate(
+      const TextEditingValue(text: '77 1', selection: TextSelection.collapsed(offset: 4)),
+      const TextEditingValue(text: '77 1+994 77 107 89 27', selection: TextSelection.collapsed(offset: 21)),
+    );
+    expect(r.text, '77 107 89 27');
+    final full = f.formatEditUpdate(
+      const TextEditingValue(text: '55 255 50 17', selection: TextSelection(baseOffset: 0, extentOffset: 12)),
+      const TextEditingValue(text: '+994 77 107 89 27', selection: TextSelection.collapsed(offset: 17)),
+    );
+    expect(full.text, '77 107 89 27', reason: 'select all + paste');
+    expect(adbizLocalPhoneText('771078927'), '77 107 89 27');
+    expect(adbizLocalPhoneText('7710'), '77 10');
+    expect(adbizLocalPhone('99 412 34 56'), '994123456', reason: 'a local 99 4… number typed is kept');
+    expect(adbizLocalPhone('77107892799'), '771078927', reason: 'never more than 9 digits');
+    expect(adbizDebtPhone('77 107'), isNull, reason: 'a short number');
     expect(adbizDebtPhone(''), isNull);
     expect(adbizPhoneText('+994501234567'), '+994 50 123 45 67');
     expect(AdbizDebt.fromJson({'id': 'x', 'company_id': 'c', 'user_id': 'w', 'title': 'T', 'amount': 1, 'phone': '+994501234567'}).phone,
@@ -65,7 +85,8 @@ void main() {
     await t.pumpWidget(ProviderScope(
       child: MaterialApp(home: Scaffold(body: SingleChildScrollView(child: AdbizDebtsCard(s: _s, debts: _debts, userId: 'w')))),
     ));
-    expect(t.widget<TextField>(find.byKey(const ValueKey('adb-debt-phone'))).controller!.text, '+994 ');
+    expect(t.widget<TextField>(find.byKey(const ValueKey('adb-debt-phone'))).controller!.text, '');
+    expect(find.byKey(const ValueKey('adb-debt-phone-code')), findsOneWidget, reason: '+994 stands fixed');
     expect(find.byKey(const ValueKey('adb-debt-call-d1')), findsOneWidget);
     expect(find.text('+994 50 123 45 67'), findsOneWidget);
     expect(find.byKey(const ValueKey('adb-debt-wa-d1')), findsOneWidget);
@@ -75,6 +96,10 @@ void main() {
     await t.tap(find.byKey(const ValueKey('adb-debt-add')));
     await t.pump();
     expect(find.text('adb_err_phone_required'), findsOneWidget);
+    // A paste of WhatsApp's "+994 77 107 89 27" is tidied into the field.
+    await t.enterText(find.byKey(const ValueKey('adb-debt-phone')), '+994 77 107 89 27');
+    await t.pump();
+    expect(t.widget<TextField>(find.byKey(const ValueKey('adb-debt-phone'))).controller!.text, '77 107 89 27');
     await t.binding.setSurfaceSize(null);
   });
 
