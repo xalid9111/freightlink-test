@@ -167,6 +167,11 @@ class FreightLinkApp extends ConsumerWidget {
       theme: themeForUiScale(AppTheme.current, uiScale),
       darkTheme: themeForUiScale(AppTheme.current, uiScale),
       themeMode: AppColors.isDay ? ThemeMode.light : ThemeMode.dark,
+      // Flutter web writes this colour into <meta name="theme-color"> (the
+      // iPhone's status bar / app switcher strip). Without it the theme's
+      // primaryColor (#141218) overwrote the page ground — the dark strip
+      // over the clock (owner, 03.12.2026, Home Screen app).
+      color: AppColors.background,
       routerConfig: router,
       // Site closed (0068): only admins see the app, others the notice.
       // An admin's try-out of night colours shows a "Bitir" pill (0076).

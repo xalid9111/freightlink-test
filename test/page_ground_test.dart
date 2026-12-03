@@ -25,4 +25,9 @@ void main() {
     expect(html, contains("var ground = document.documentElement.getAttribute('data-ground');"));
     expect(html, contains("meta.setAttribute('content', ground || startupState.themeColor);"));
   });
+
+  test('MaterialApp gives Flutter the page ground for theme-color (not primaryColor #141218)', () {
+    final main = File('lib/main.dart').readAsStringSync();
+    expect(main, contains('color: AppColors.background,'));
+  });
 }

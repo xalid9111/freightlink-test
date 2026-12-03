@@ -351,6 +351,11 @@ files to the owner separately (they are run by hand in the SQL editor).
   e-mail + phone, birth date, gender, phone hidden) pressed in
   (_personalRowBox, a name error keeps its red edge). Classic unchanged
   (neumorph_adbiz_test.dart).
+  The Home Screen app's strip (owner, 03.12.2026, app switcher: the strip
+  over the clock still near-black): Flutter web writes MaterialApp.color
+  into theme-color, and without it the theme's primaryColor (#141218)
+  overwrote the page ground; MaterialApp.router now gets color:
+  AppColors.background (page_ground_test.dart).
 - Night (dark) theme is the default and its look never changes; Day
   mode (owner, 18.10.2026) is chosen in Settings and kept on the device.
   Night colours (owner, 29.10.2026, 0076): only the admin changes them,
