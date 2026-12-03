@@ -16,7 +16,7 @@ void main() {
     final web = File('lib/core/theme/page_ground_web.dart').readAsStringSync();
     expect(web, contains("root.style.setProperty('background-color', hex);"));
     expect(web, contains("doc.body?.style.setProperty('background-color', hex);"));
-    expect(web, contains("root.classList.toggle('neu', neumorph);"));
+    expect(web.contains("'neu'"), isFalse);
     expect(web, contains("root.setAttribute('data-ground', hex);"));
   });
 

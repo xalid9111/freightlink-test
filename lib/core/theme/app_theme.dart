@@ -19,10 +19,6 @@ class AppPalette {
   final double gradient, glow;
   final bool custom;
 
-  /// The "Neumorf" look (owner, 24.11.2026, SQL 0137): soft grey raised
-  /// cards, pressed-in fields and an orange accent, at night and by day.
-  /// Switched on / off by the admin (Dizayn və Rənglər); off = as before.
-  final bool neumorph;
   const AppPalette({
     required this.brightness,
     required this.background,
@@ -48,7 +44,6 @@ class AppPalette {
     this.gradient = 0,
     this.glow = 0,
     this.custom = false,
-    this.neumorph = false,
   });
 
   /// Night (the existing look, unchanged).
@@ -102,67 +97,6 @@ class AppPalette {
     newFg: Color(0xFF0F766E),
   );
 
-  /// Neumorf at night (owner's approved picture, 24.11.2026): graphite
-  /// ground, raised graphite cards, orange accent.
-  static const neuDark = AppPalette(
-    brightness: Brightness.dark,
-    // Livelier night (owner's picture, 24.11.2026: "daha canlı və daha
-    // gözəldir"): a blue-tinted graphite, a hotter orange, bluish soft text.
-    // The owner's ground (30.11.2026: his picture, #1C2029 — "yarımçıq
-    // olan arxa fonu sil və əvəzinə bunu qoy").
-    background: Color(0xFF1C2029),
-    hero: Color(0xFF1C222A),
-    card: Color(0xFF242A33),
-    // Pressed-in parts a little darker (owner, 30.11.2026: "batıq olan və
-    // dərinlik görünən hissələri bir az tündləşdir").
-    cardAlt: Color(0xFF15191F),
-    line: Color(0xFF323A46),
-    lineSoft: Color(0xFF2A313B),
-    text: Color(0xFFF2F5FA),
-    textSoft: Color(0xFF96A6BE),
-    accent: Color(0xFFFF5A12),
-    accentFill: Color(0xFFFF3A00),
-    myBubble: Color(0xFFD93A06),
-    route: Color(0xFF2BB3A9),
-    routeSoft: Color(0xFF1E3438),
-    blue: Color(0xFF4C9BFF),
-    online: Color(0xFF14E86E),
-    danger: Color(0xFFFF6B6B),
-    urgentBg: Color(0xFF3A241C),
-    urgentFg: Color(0xFFFF8A5C),
-    newBg: Color(0xFF1E3438),
-    newFg: Color(0xFF5FD4C9),
-    custom: true,
-    neumorph: true,
-  );
-
-  /// Neumorf by day (owner's approved picture, 24.11.2026): light grey
-  /// ground, raised light cards with white light and grey shade.
-  static const neuLight = AppPalette(
-    brightness: Brightness.light,
-    background: Color(0xFFE8EBF0),
-    hero: Color(0xFFE8EBF0),
-    card: Color(0xFFEDF0F4),
-    cardAlt: Color(0xFFDFE3E9),
-    line: Color(0xFFD3D8DF),
-    lineSoft: Color(0xFFDDE2E8),
-    text: Color(0xFF262A31),
-    textSoft: Color(0xFF656C77),
-    accent: Color(0xFFE8521A),
-    accentFill: Color(0xFFE8521A),
-    myBubble: Color(0xFFE8521A),
-    route: Color(0xFF12998F),
-    routeSoft: Color(0xFFD9EEEB),
-    blue: Color(0xFF1F7FE0),
-    online: Color(0xFF16A34A),
-    danger: Color(0xFFDC2626),
-    urgentBg: Color(0xFFFFE2D3),
-    urgentFg: Color(0xFFC2410C),
-    newBg: Color(0xFFD9EEEB),
-    newFg: Color(0xFF0F766E),
-    neumorph: true,
-  );
-
   bool get isDay => brightness == Brightness.light;
 }
 
@@ -179,49 +113,8 @@ class AppColors {
     _p = p;
     // The browser's own ground follows (Safari 26 tints its bars with it).
     final c = p.background.toARGB32() & 0xFFFFFF;
-    page_ground.applyPageGround('#${c.toRadixString(16).padLeft(6, '0').toUpperCase()}',
-        neumorph: p.neumorph, day: p.isDay);
+    page_ground.applyPageGround('#${c.toRadixString(16).padLeft(6, '0').toUpperCase()}', day: p.isDay);
   }
-
-  /// The "Neumorf" look is on (0137).
-  static bool get neumorph => _p.neumorph;
-  /// Neumorf: the shade (lower right) and the light (upper left) of a
-  /// raised card.
-  // Night: the same distance from the owner's ground (#1C2029, 30.11.2026)
-  // as from the old one, so raised edges stay as soft as approved.
-  static Color get neuShade => isDay ? const Color(0xFFC3C9D3) : const Color(0xFF0E1217);
-  static Color get neuLight => isDay ? const Color(0xFFFFFFFF) : const Color(0xFF2A2F39);
-  /// The deepest corner of a pressed-in part (upper left); by day the shade.
-  static Color get neuInsetShade => isDay ? neuShade : const Color(0xFF0B0E13);
-  /// A raised neumorf surface's two shadows (Neumorf only; empty otherwise).
-  ///
-  /// At night the owner's chosen "Qabarıq yastıq" (30.11.2026, variant 1):
-  /// one light from the upper left — a deep soft shadow cast lower right
-  /// (CSS 7 px / 16 px, black 55 %) and a faint light upper left (CSS −5 px /
-  /// 13 px, white 3.5 %); Flutter's blurRadius = (CSS blur / 2 − 0.5) / 0.577.
-  /// By day as approved.
-  static List<BoxShadow> neuRaised({double depth = 1}) => !neumorph
-      ? const []
-      : isDay
-          ? [
-              BoxShadow(color: neuShade, offset: Offset(5 * depth, 5 * depth), blurRadius: 12 * depth),
-              BoxShadow(color: neuLight, offset: Offset(-4 * depth, -4 * depth), blurRadius: 10 * depth),
-            ]
-          : [
-              BoxShadow(color: const Color(0x8C000000), offset: Offset(7 * depth, 7 * depth), blurRadius: 13 * depth),
-              BoxShadow(color: const Color(0x09FFFFFF), offset: Offset(-5 * depth, -5 * depth), blurRadius: 10.4 * depth),
-            ];
-
-  /// The raised surface itself at night ("Qabarıq yastıq"): lit upper left,
-  /// darker lower right; null by day / in the classic look (plain card).
-  static Gradient? get neuSurfaceGradient => !neumorph || isDay
-      ? null
-      : const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF2A303A), Color(0xFF242A33), Color(0xFF1F242C)],
-          stops: [0, 0.45, 1],
-        );
 
   /// Load-type tiles on the Loads page and the load form (owner,
   /// 21.10.2026). Day: a white tile, dark navy picture and text, a thin
@@ -266,18 +159,15 @@ class AppColors {
   static Color get promoVip => isDay ? const Color(0xFFE2620A) : const Color(0xFFFF9124);
   static Color get promoPremium => isDay ? const Color(0xFFB98600) : const Color(0xFFFFC83D);
   /// UTEP Reklam owner panel (owner's picture, 10.11.2026): dark teal glass
-  /// at night, a light version by day — only inside the UTEP module. In
-  /// Neumorf (owner, 30.11.2026: "Neuro reklam bölməsinə tətbiq olunmayıb")
-  /// the ground, panels, lines, texts and the chosen colour follow the
-  /// Neumorf palette (orange accent); the money colours stay.
-  static Color get adbBg => neumorph ? background : isDay ? const Color(0xFFF2F7F7) : const Color(0xFF061416);
-  static Color get adbBgGlow => neumorph ? background : isDay ? const Color(0xFFDDEFEE) : const Color(0xFF0C2E30);
-  static Color get adbPanel => neumorph ? card : isDay ? const Color(0xFFFFFFFF) : const Color(0xFF0C2225);
-  static Color get adbPanelHi => neumorph ? card : isDay ? const Color(0xFFE6F4F2) : const Color(0xFF0F3634);
-  static Color get adbLine => neumorph ? lineSoft : isDay ? const Color(0xFFCFE3E1) : const Color(0xFF1C4447);
-  static Color get adbTeal => neumorph ? accent : isDay ? const Color(0xFF0E8C80) : const Color(0xFF1FC7B4);
-  static Color get adbText => neumorph ? text : isDay ? const Color(0xFF10262A) : const Color(0xFFFFFFFF);
-  static Color get adbTextSoft => neumorph ? textSoft : isDay ? const Color(0xFF5B7276) : const Color(0xFFB4C6C8);
+  /// at night, a light version by day — only inside the UTEP module.
+  static Color get adbBg => isDay ? const Color(0xFFF2F7F7) : const Color(0xFF061416);
+  static Color get adbBgGlow => isDay ? const Color(0xFFDDEFEE) : const Color(0xFF0C2E30);
+  static Color get adbPanel => isDay ? const Color(0xFFFFFFFF) : const Color(0xFF0C2225);
+  static Color get adbPanelHi => isDay ? const Color(0xFFE6F4F2) : const Color(0xFF0F3634);
+  static Color get adbLine => isDay ? const Color(0xFFCFE3E1) : const Color(0xFF1C4447);
+  static Color get adbTeal => isDay ? const Color(0xFF0E8C80) : const Color(0xFF1FC7B4);
+  static Color get adbText => isDay ? const Color(0xFF10262A) : const Color(0xFFFFFFFF);
+  static Color get adbTextSoft => isDay ? const Color(0xFF5B7276) : const Color(0xFFB4C6C8);
   static Color get adbIncome => isDay ? const Color(0xFF16A34A) : const Color(0xFF4ADE80);
   static Color get adbSpend => isDay ? const Color(0xFFDC2626) : const Color(0xFFFF6B6B);
   static Color get adbNet => isDay ? const Color(0xFF2563EB) : const Color(0xFF3BA2FF);
@@ -446,8 +336,7 @@ class AppTheme {
     final bars = AppColors.gradient > 0 ? Color.lerp(AppColors.hero, AppColors.accentFill, AppColors.gradient * 0.22)! : AppColors.hero;
     final glow = AppColors.glow;
 
-    final neu = AppColors.neumorph;
-    final themed = base.copyWith(
+    return base.copyWith(
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.background,
       textTheme: textTheme,
@@ -540,75 +429,6 @@ class AppTheme {
       bottomSheetTheme: BottomSheetThemeData(backgroundColor: AppColors.card, surfaceTintColor: Colors.transparent),
       dialogTheme: DialogThemeData(backgroundColor: AppColors.card, surfaceTintColor: Colors.transparent),
       snackBarTheme: SnackBarThemeData(backgroundColor: AppColors.cardAlt, contentTextStyle: TextStyle(color: AppColors.text)),
-    );
-    return neu ? _neumorph(themed) : themed;
-  }
-
-  /// The "Neumorf" look (0137) over the same theme: raised cards without
-  /// a hard border, pressed-in fields, round soft buttons with the orange
-  /// accent. Only the look changes — every widget, route and action stays.
-  static ThemeData _neumorph(ThemeData t) {
-    final radius = BorderRadius.circular(20);
-    final noLine = OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none);
-    return t.copyWith(
-      cardTheme: CardThemeData(
-        elevation: 5,
-        shadowColor: AppColors.neuShade,
-        surfaceTintColor: Colors.transparent,
-        color: AppColors.card,
-        margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(borderRadius: radius, side: BorderSide(color: AppColors.neuLight.withValues(alpha: 0.35), width: 0.6)),
-      ),
-      appBarTheme: t.appBarTheme.copyWith(backgroundColor: AppColors.background, shape: const Border()),
-      inputDecorationTheme: t.inputDecorationTheme.copyWith(
-        fillColor: AppColors.cardAlt,
-        border: noLine,
-        enabledBorder: noLine,
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: AppColors.accent, width: 1.2)),
-      ),
-      // The same buttons (text, size), only rounder with a soft shadow.
-      filledButtonTheme: FilledButtonThemeData(
-        style: t.filledButtonTheme.style?.copyWith(
-          elevation: const WidgetStatePropertyAll(6),
-          shadowColor: WidgetStatePropertyAll(AppColors.accent.withValues(alpha: 0.55)),
-          shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-        ),
-      ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: t.outlinedButtonTheme.style?.copyWith(
-          backgroundColor: WidgetStatePropertyAll(AppColors.card),
-          elevation: const WidgetStatePropertyAll(4),
-          shadowColor: WidgetStatePropertyAll(AppColors.neuShade),
-          side: WidgetStatePropertyAll(BorderSide(color: AppColors.neuLight.withValues(alpha: 0.4), width: 0.6)),
-          shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-        ),
-      ),
-      floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: AppColors.accentFill,
-        foregroundColor: Colors.white,
-        elevation: 8,
-        // A stadium, not a circle (owner, 27.11.2026: "Yeni şirkət" was cut):
-        // a plain FAB is still round, an extended one keeps its label inside.
-        shape: const StadiumBorder(),
-      ),
-      chipTheme: t.chipTheme.copyWith(
-        backgroundColor: AppColors.card,
-        side: BorderSide.none,
-        elevation: 3,
-        shadowColor: AppColors.neuShade,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      ),
-      dividerTheme: DividerThemeData(color: AppColors.lineSoft),
-      bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: AppColors.card,
-        surfaceTintColor: Colors.transparent,
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
-      ),
-      dialogTheme: DialogThemeData(
-        backgroundColor: AppColors.card,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      ),
     );
   }
 
