@@ -8,7 +8,6 @@ import '../../../../core/widgets/retry_asset_image.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/widgets/neu_surface.dart' show neuRaisedDecoration;
 import '../../../../core/widgets/user_avatar.dart';
 import '../../../../repositories/profile_repository.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
@@ -221,26 +220,6 @@ class HeaderCircle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final glass = AppColors.isDay ? AppColors.tileBg.withValues(alpha: 0.92) : AppColors.card.withValues(alpha: 0.82);
-    // Neumorf (0137): the same button, raised (owner's approved picture).
-    if (AppColors.neumorph) {
-      return Tooltip(
-        message: tooltip,
-        child: Container(
-          key: const ValueKey('header-circle-neu'),
-          width: size,
-          height: size,
-          decoration: neuRaisedDecoration(circle: true, depth: 0.8),
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: onTap,
-              child: Padding(padding: EdgeInsets.all(padding), child: Center(child: child)),
-            ),
-          ),
-        ),
-      );
-    }
     return Tooltip(
       message: tooltip,
       child: Material(

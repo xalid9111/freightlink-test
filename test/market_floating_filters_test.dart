@@ -41,7 +41,6 @@ void main() {
     final src = File('lib/features/market/presentation/market_home_screen.dart').readAsStringSync();
     expect(src.contains('_checkFloatFilters(n.metrics)'), isTrue);
     expect(src.contains('key: _searchKey'), isTrue);
-    expect(src.contains('Row(key: _searchKey'), isTrue);
     expect(src.contains('bottom: MediaQuery.paddingOf(context).bottom + 12'), isTrue);
   });
 }

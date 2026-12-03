@@ -153,11 +153,6 @@
     /* Day mode (Settings → Görünüş): light splash, no dark flash. */
     html.day, html.day body, html.day #app-loading { background: #FFFFFF; color: #0F1B2D; }
     html.day #app-loading .spinner { border-color: rgba(15,27,45,0.15); border-top-color: #FF5A1F; }
-    /* Neumorf (0137, owner 24.11.2026): the page ground under / around the
-       app is the Neumorf colour too, so nothing black shows at the top or
-       when the page is pulled (graphite at night, light grey by day). */
-    html.neu, html.neu body, html.neu #app-loading { background: #1C2029; }
-    html.neu.day, html.neu.day body, html.neu.day #app-loading { background: #E8EBF0; }
     /* The clip's own ground from the very first paint (no white / black /
        graphite flash between the page, the animation and its end). */
     html #app-loading.startup-pending,
@@ -185,16 +180,15 @@
         document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').setAttribute('content', 'default');
       }
     } catch (e) {}
-    // Neumorf (0137): this device's try-out first, else the kept answer.
+    // The classic night ground under the clock and down to the home bar
+    // (owner, 03.12.2026: "klassik dizaynda mövcud fon tam olsun … sadəcə
+    // klassik fondakı arxa fonu uzat"; the Neumorf look is gone). Nothing is
+    // added on top: the status bar turns see-through and the app paints its
+    // own ground there. By day the bar stays the light default one.
     try {
-      var neuPrev = localStorage.getItem('flutter.ui_neumorph_preview');
-      var neu = (neuPrev !== null ? neuPrev : localStorage.getItem('flutter.ui_neumorph')) === 'true';
-      if (neu) {
-        var dayNeu = document.documentElement.classList.contains('day');
-        document.documentElement.classList.add('neu');
-        document.querySelector('meta[name="theme-color"]').setAttribute('content', dayNeu ? '#E8EBF0' : '#1C2029');
-        // Test (admin's switch, this device only, owner 24.11.2026): the
-        // status bar see-through at night so the graphite runs under the
+      {
+        var isDay = document.documentElement.classList.contains('day');
+        // The status bar see-through at night so the ground runs under the
         // clock like other apps. The page then starts under the bar, so the
         // viewport keeps viewport-fit=cover (Flutter's own tag drops it —
         // the 24.10.2026 tap shift) and the app gets the bar's height as
@@ -202,7 +196,7 @@
         // For everybody since 30.11.2026 (owner: "arxa səhifəni tam yuxarı
         // qaldıra və ya uzada bilmirsən?"); the admin's switch turned off
         // ('false') still gives the solid bar on that device.
-        if (!dayNeu && localStorage.getItem('flutter.perf_translucent_bar') !== 'false') {
+        if (!isDay && localStorage.getItem('flutter.perf_translucent_bar') !== 'false') {
           document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').setAttribute('content', 'black-translucent');
           var keepCover = function () {
             var m = document.querySelector('meta[name="viewport"]');
@@ -232,6 +226,29 @@
           // to the bar (± 2 px) — both report the gap back, so the app runs
           // to the bottom edge; anything else is left exactly as it is.
           var gapCache = 0;
+          // Flutter pins its host (body) with position:fixed; inset 0 and
+          // overflow:hidden, so the body stayed as short as the page and
+          // cut the taller app on a straight line (owner's screenshot,
+          // 03.12.2026: the floating bar cut through). While the gap is
+          // given back the body takes the full height (a stylesheet rule
+          // with !important beats Flutter's inline bottom:0).
+          var fullBody = function (native) {
+            try {
+              var de = document.documentElement;
+              if (gapCache > 0) {
+                de.style.setProperty('--fl-full-h', (native + gapCache) + 'px');
+                if (!de.classList.contains('fl-full')) de.classList.add('fl-full');
+              } else if (de.classList.contains('fl-full')) {
+                de.classList.remove('fl-full');
+              }
+            } catch (e) {}
+          };
+          try {
+            var fullCss = document.createElement('style');
+            fullCss.id = 'fl-full-height';
+            fullCss.textContent = 'html.fl-full body{bottom:auto!important;height:var(--fl-full-h)!important;}';
+            document.head.appendChild(fullCss);
+          } catch (e) {}
           var nativeClient = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight');
           var heightGap = function (native) {
             try {
@@ -240,6 +257,7 @@
               var gap = Math.round(Math.max(screen.width, screen.height) - native);
               if (room > 0 && gap > 0 && Math.abs(gap - room) <= 2) gapCache = gap;
               else if (gap <= 0) gapCache = 0;
+              fullBody(native);
               return gapCache;
             } catch (e) { return 0; }
           };

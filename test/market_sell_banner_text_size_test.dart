@@ -51,6 +51,6 @@ void main() {
     final src = File('lib/features/market/presentation/market_home_screen.dart').readAsStringSync();
     expect(src.contains('class MarketSellBanner'), isFalse);
     expect(src.contains('MarketNewAdButton(s: s, onTap: () => openNewMarketAd(context, ref, s))'), isTrue);
-    expect(src.contains('if (AppColors.neumorph) ...[\n                    SizedBox('), isTrue);
+    expect(src.contains('class _CategoryChip'), isFalse);
   });
 }

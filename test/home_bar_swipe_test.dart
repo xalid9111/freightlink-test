@@ -15,7 +15,7 @@ void main() {
 
   test('a fixed bottom strip (not the safe-area inset, which Flutter turns to 0)', () {
     expect(strip, contains('var HOME_STRIP = 28;'));
-    expect(strip, contains('return y >= window.innerHeight - HOME_STRIP;'));
+    expect(strip, contains('return y >= window.innerHeight + room - HOME_STRIP;'));
     expect(strip.contains('padding-bottom:env('), isFalse,
         reason: 'Flutter replaces the viewport tag without viewport-fit=cover → env() is 0');
   });

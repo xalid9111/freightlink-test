@@ -73,9 +73,10 @@ class PerfFlags {
   static bool resampleByDefault([TargetPlatform? platform]) => false;
   static final mapStill = ValueNotifier<bool>(false);
   static final noImages = ValueNotifier<bool>(false);
-  /// The iPhone's status bar see-through in Neumorf at night, the graphite
+  /// The iPhone's status bar see-through at night, the page's own ground
   /// under the clock (owner, 24.11.2026: "proqramlar arasında o kəsik"; on
-  /// for everybody since 30.11.2026; index.html applies it at the next start).
+  /// for everybody since 30.11.2026, the classic look since 03.12.2026;
+  /// index.html applies it at the next start).
   /// Turned off on a device = the solid bar there.
   static final translucentBar = ValueNotifier<bool>(true);
 

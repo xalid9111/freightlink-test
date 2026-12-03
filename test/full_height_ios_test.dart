@@ -8,6 +8,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:freightlink/core/router/floating_nav.dart';
 
 void main() {
   final html = File('web/index.html').readAsStringSync();
@@ -15,7 +16,7 @@ void main() {
   test('no edge strips: ScreenEdgeFade is gone from the app root', () {
     final main = File('lib/main.dart').readAsStringSync();
     expect(main.contains('ScreenEdgeFade'), isFalse);
-    expect(main, contains('child: NeuTopBlend(child: AuthLinkNotice('));
+    expect(main, contains('child: StatusRoom(child: AuthLinkNotice('));
     expect(File('lib/core/widgets/screen_edge_fade.dart').existsSync(), isFalse);
   });
 
@@ -31,7 +32,7 @@ void main() {
   });
 
   test('the room given back is the bottom safe area (fields stay where they were)', () {
-    final w = File('lib/core/widgets/neu_surface.dart').readAsStringSync();
+    final w = File('lib/core/widgets/status_room.dart').readAsStringSync();
     expect(w, contains('final bottom = status_bar.bottomRoom();'));
     expect(w, contains('viewPadding: mq.viewPadding.copyWith(bottom: bottom)'));
     expect(File('lib/core/perf/status_bar_stub.dart').readAsStringSync(), contains('double bottomRoom() => 0;'));
@@ -42,5 +43,34 @@ void main() {
     expect(html, contains('html:has(#app-loading.startup-playing) body { background: #01050B !important; }'));
     expect(html, contains('html:has(#app-loading.startup-pending) body,'));
     expect(html, contains("meta.setAttribute('content', document.documentElement.classList.contains('day') ? '#FFFFFF' : '#01050B');"));
+  });
+
+  test('the body takes the full height while the gap is given back', () {
+    final html = File('web/index.html').readAsStringSync();
+    expect(html, contains('html.fl-full body{bottom:auto!important;height:var(--fl-full-h)!important;}'));
+    expect(html, contains("de.style.setProperty('--fl-full-h', (native + gapCache) + 'px')"));
+    expect(html, contains('fullBody(native);'));
+  });
+
+  test('the floating bar sits ~19 pt from the edge with the 44 pt room', () {
+    expect(FloatingNav.bottomGap(0), 19);
+    expect(FloatingNav.bottomGap(44), 19);
+    expect(FloatingNav.bottomGap(47), 22);
+  });
+
+  test('the classic night: the see-through bar with its own ground, no Neumorf left', () {
+    // Not tied to a look any more: only day keeps the light default bar and
+    // the admin's switch turned off keeps the solid bar on a device.
+    expect(html, contains("if (!isDay && localStorage.getItem('flutter.perf_translucent_bar') !== 'false') {"));
+    expect(html.contains('ui_neumorph'), isFalse);
+    expect(html.contains('html.neu'), isFalse);
+    expect(File('lib/core/widgets/neu_surface.dart').existsSync(), isFalse);
+    final room = File('lib/core/widgets/status_room.dart').readAsStringSync();
+    expect(room, contains('if (AppColors.isDay || MediaQuery.sizeOf(context).width >= 900) return child;'));
+    expect(room, contains('color: AppColors.background,'));
+    for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
+      final src = f.readAsStringSync();
+      expect(RegExp(r'AppColors\.neumorph|NeuSurface|neuRaised|neuInset|NeuInsetFrame').hasMatch(src), isFalse, reason: f.path);
+    }
   });
 }

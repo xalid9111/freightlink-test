@@ -8,7 +8,6 @@ import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/router/safe_navigation.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/neu_surface.dart' show neuInsetDecoration, neuRaisedDecoration;
 import '../../../core/widgets/birth_date_field.dart' show monthName;
 import '../../finance/domain/finance_models.dart';
 import '../data/adbiz_repository.dart';
@@ -458,13 +457,11 @@ class _AdbizCompanyScreenState extends ConsumerState<AdbizCompanyScreen> {
             Widget chip(String label, String value, Color mark, Color color, String k) => Expanded(
                   child: Container(
                     padding: const EdgeInsets.fromLTRB(9, 8, 9, 9),
-                    decoration: AppColors.neumorph
-                        ? neuInsetDecoration(radius: 14)
-                        : BoxDecoration(
-                            color: AppColors.adbBg.withValues(alpha: 0.55),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: AppColors.adbLine),
-                          ),
+                    decoration: BoxDecoration(
+                      color: AppColors.adbBg.withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.adbLine),
+                    ),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Padding(
@@ -978,13 +975,7 @@ class AdbizGlass extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: padding,
-        // Neumorf: raised like every other card ([highlight] = a thin accent
-        // edge over it).
-        decoration: AppColors.neumorph
-            ? (highlight
-                ? neuRaisedDecoration(radius: 20).copyWith(border: Border.all(color: AppColors.adbTeal.withValues(alpha: 0.45), width: 1.2))
-                : neuRaisedDecoration(radius: 20))
-            : BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -1015,9 +1006,7 @@ class AdbizPeriodPills extends StatelessWidget {
     return Container(
       key: const ValueKey('adb-period'),
       padding: const EdgeInsets.all(3),
-      decoration: AppColors.neumorph
-          ? neuInsetDecoration(radius: 30)
-          : BoxDecoration(borderRadius: BorderRadius.circular(30), border: Border.all(color: AppColors.adbLine)),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(30), border: Border.all(color: AppColors.adbLine)),
       child: Row(children: [
         for (final (p, label) in items)
           Expanded(
@@ -1483,27 +1472,18 @@ class AdbizPeriodTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final f = share(sum.net, maxNet);
-    final neu = AppColors.neumorph;
     return Material(
-      color: neu ? Colors.transparent : (selected ? AppColors.adbPanelHi : AppColors.adbPanel),
+      color: selected ? AppColors.adbPanelHi : AppColors.adbPanel,
       borderRadius: BorderRadius.circular(14),
-      child: Ink(
-        decoration: neu
-            ? (selected
-                ? neuRaisedDecoration(radius: 14, depth: 0.7).copyWith(border: Border.all(color: AppColors.adbTeal, width: 1.6))
-                : neuRaisedDecoration(radius: 14, depth: 0.7))
-            : null,
-        child: InkWell(
+      child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
         child: Container(
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-          decoration: neu
-              ? null
-              : BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: selected ? AppColors.adbTeal : AppColors.adbLine, width: selected ? 1.6 : 1),
-                ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: selected ? AppColors.adbTeal : AppColors.adbLine, width: selected ? 1.6 : 1),
+          ),
           child: Row(children: [
             SizedBox(
               width: 74,
@@ -1538,7 +1518,6 @@ class AdbizPeriodTile extends StatelessWidget {
             ),
           ]),
         ),
-      ),
       ),
     );
   }

@@ -284,7 +284,7 @@ void main() {
     // Muted inline autoplay on iPhone / Android.
     expect(html, contains("video.setAttribute('playsinline', '');"));
     expect(html, contains('video.defaultMuted = true;'));
-    // The clip's ground from the first paint, also over Neumorf / day.
+    // The clip's ground from the first paint, also by day.
     expect(html, contains('html #app-loading.startup-pending,'));
     expect(html, contains('html.day #app-loading.startup-pending,'));
   });

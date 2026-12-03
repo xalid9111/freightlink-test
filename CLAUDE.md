@@ -188,193 +188,42 @@ files to the owner separately (they are run by hand in the SQL editor).
   by day on a light ground "Tır" is dark; under it small www.tirlink.app
   in the colour of "Tır" (not in the admin header). Internal names
   (package, FreightLinkSans fonts, classes) stay.
-- "Neumorf" look (owner's pictures, 24.11.2026, SQL 0137: "bu rəng tonları
-  və kartla dizayn et … Dizayn və Rənglər bölməsindən aktiv edilə və
-  söndürülə bilsin … gecə və gündüz"): AppPalette.neuDark (graphite
-  #20262F) / neuLight (#E8EBF0), orange accent, AppColors.neumorph; the
-  theme's cards, fields, buttons, chips, sheets and dialogs become soft
-  raised / pressed-in (AppTheme._neumorph), the floating capsule is raised
-  and the chosen tab's icon stands white in an orange circle, load rows /
-  tiles carry NeuSurface (two shadows). Only the look — every widget,
-  route, action and datum stays. Admin → Dizayn və Rənglər → "Neumorf
-  görünüş": Bu cihazda önizlə (ui_neumorph_preview) · Hamı üçün aktiv et /
-  söndür (admin_ui_style_set, admins only, Audit Log; ui_style_current read
-  by everybody). While on it goes before an admin's night colours (0076).
-  Off (default) = exactly the classic night / day (neumorph_theme_test).
-  The device keeps the answer (ui_neumorph) for the next start; only a NEW
-  device waits for it (≤ 1.5 s, together with the night colours).
-  Stage 2 (owner's picture B, approved 24.11.2026: "B … xəritə və banner
-  qalsın"): Yüklər top = _NeuHero (TırLink + slogan, raised round header
-  buttons, the counters + CANLI as raised capsules, the live map KEPT in a
-  pressed-in frame with İş Mərkəzi and "Yük əlavə et +" on it), load types
-  as raised squares (pressed in when chosen), the route search one pressed-
-  in pill (Haradan ⇄ Haraya, the same pickers / swap / clear / saved
-  routes), "Yüklər | Daşıyıcılar" a pressed-in track with the chosen half
-  raised; the floating bar's chosen tab a big orange circle standing above
-  the capsule. TIR Bazarı: round header buttons, the banner KEPT in a
-  pressed-in frame (NeuInsetFrame), the sell card raised, category pills
-  raised (chosen = orange), the search pressed in, ad cards raised with an
-  orange price. Xəritə | Maşınlarım a pressed-in track. Every key, tap and
-  number as in the classic look, which stays exactly as it was.
-  Matched to the picture (owner, 24.11.2026: "eynidirsə təsdiqləyirəm"):
-  counters with their unit (neu_unit_*: yük · üzv · daşıyıcı); the route
-  pill's round ⚙ = the route menu (saved routes, save, clear — the classic
-  chips' actions); "Açıq yüklər" 18; a load row = route + heart + Paylaş as
-  round raised buttons on its line, a thin line, picture · "22 T | Ref |
-  30 noy" · orange price, VIP / Premium = orange frame + gold mark on the top
-  edge (row-heart-neu / row-marks-neu; the classic row keeps its keys); TIR
-  Bazarı = title + "Al və sat", search + "+ Elan yerləşdir" (mk_new_ad_short)
-  on one line, the type pills, the popular brands as round raised logos
-  (_NeuBrand, the filter's own list and choice), ad cards name · details ·
-  orange price with the Premium / VIP marks on the picture.
-  Yüklər top re-placed (owner's picture, approved 25.11.2026): İş Mərkəzi
-  is a raised card on the counters' line on the right (the counters only
-  shrink beside it), the map carries only "Yük əlavə et +" on its lower right
-  edge (the + a little past the frame); the map's size is unchanged.
-  No page jump on a choice (owner, 25.11.2026: "ref tent … basıldıqda
-  səhifə aşağı avtomatik sürüşür … istifadəçi istədiyində sürüşdürsün"): a
-  tap on a load type or on "Yüklər | Daşıyıcılar" (phone and computer) only
-  filters — the page stays where it is; only the counters' own tap (aktiv
-  yük / daşıyıcı = "go to the list") still brings the list into view.
-  İş Mərkəzi + Maşınlarım in Neumorf (owner, approved 25.11.2026): İş Mərkəzi
-  without AppBar (round back · title · bell · filter), the Sürücü axtarılır |
-  İş axtarıram track pressed in with the chosen side raised, cards raised;
-  Maşınlarım counters raised, Ümumi raised with pressed-in tiles (the
-  classic keeps its approved glow), Maşınlar | İş cədvəli a pressed-in track,
-  truck / job cards raised. The NeuTopBlend shade at the top is gone (owner,
-  25.11.2026: "kölgə effektini sil"); the see-through status bar is still
-  the admin's test only.
-  The computer in Neumorf (owner's picture, approved 27.11.2026: "komputerə
-  əlavə et … bütün bölmələr eyni dizayn xəttinə uyğun olsun"): the sidebar
-  on the page ground, every item's icon in a round raised button, the chosen
-  item a raised card in the accent colour, the theme / language boxes raised;
-  Yüklər = _DeskNeuHero (title, pressed-in search, round bell · heart ·
-  profile; the counters + CANLI capsules with İş Mərkəzi on the right; the
-  moving live map in a pressed-in frame with "Yük əlavə et +" on its edge),
-  the load types as the phone's raised squares with their own pictures, the
-  route search one pressed-in pill + orange "Yükləri axtar", the loads as
-  the phone's rows in raised cards (2–4 a row, VIP order kept); TIR Bazarı =
-  the banner in a pressed-in frame, the header search pressed in, raised
-  bell / heart / account, raised brand pills (chosen orange). Same keys,
-  taps and data; classic computer unchanged.
-  The top (owner, 24.11.2026: "fonun üstü yarımçıqdır"): the page ground
-  under the app is the Neumorf colour too (index.html html.neu, theme-color
-  #20262F / #E8EBF0, read from ui_neumorph_preview / ui_neumorph before the
-  first paint), and at night NeuTopBlend (main.dart builder) lays a 28 pt
-  soft shade at the top so the iPhone's solid black status bar runs into the
-  graphite; the bar stays "black" (a see-through bar moved every tap,
-  24.10.2026).
-  Profil and Mesajlar (owner's approved pictures, 24.11.2026): Profil —
-  round raised header buttons (bell · heart · gear), the card raised with
-  three pressed-in tiles Yüklərim (my loads) · Maşınlarım (my own trucks) ·
-  Online (real numbers, "—" until known; a tap opens /my-cargo · /fleet),
-  every menu entry its own raised card with a round icon and a round ›,
-  "Hesabdan çıxış" the big orange button (still asked first). Mesajlar — no
-  AppBar: "Mesajlar" + "n oxunmamış söhbət" (chats with something unread),
-  bell · heart · the round orange + (new group, as before), a pressed-in
-  search, the tabs Şəxsi · Qruplar (a dot when a group is unread) ·
-  Bəyəndiklərim (liked chats), rows = raised round picture, name (bolder
-  when unread), the old line under it, the time (HH:mm / Dünən / 3 noy) and
-  the unread count or a round ›; an unread row pressed in. Swipe-to-delete,
-  long press, people search and every tap as before.
-  The black strip in the app switcher (owner, 24.11.2026: "proqramlar
-  arasında o kəsik sadəcə bizim tətbiqdə var"): a TEST on the admin's own
-  device first — Ayarlar → Sürətölçən → "saat zolağı şəffaf" (PerfFlags
-  translucentBar, perf_translucent_bar): in Neumorf at night index.html
-  makes the status bar black-translucent, keeps viewport-fit=cover on the
-  viewport (Flutter's tag drops it — the cause of the 24.10.2026 tap shift)
-  and gives the app the bar's height (window.flStatusBarRoom), drawn as
-  graphite room on top (NeuTopBlend). Everybody else keeps the solid bar
-  until the owner confirms taps land right.
-  On for everybody (owner, 30.11.2026: "arxa səhifəni tam yuxarı qaldıra və
-  ya uzada bilmirsən?"): Neumorf at night = the see-through bar with the
-  graphite under the clock (and in the app switcher); the switch (now "Saat
-  zolağı şəffaf") turned off keeps the solid bar on that device; classic and
-  day keep the solid bar.
-  Safari 26 bars (owner, 01.12.2026: TırLink beside Google Sites in the app
-  switcher — "yuxarı və aşağı hissələrdə qara boşluqlar"): iOS 26 Safari
-  ignores theme-color and tints the area behind its address bar / status bar
-  and under its bottom toolbar with the html / body background (Flutter's
-  body is a fixed box at every edge); index.html only knew the last start's
-  colour (#02050C, measured in the owner's screenshot). AppColors.use now
-  paints html + body with the palette's own background (page_ground_web.dart:
-  inline background-color, html.neu / html.day kept in step, data-ground for
-  the start-up clip's theme-color restore, theme-color itself) — classic,
-  Neumorf, day and an admin's night colours alike; nothing drawn on top.
-  Soft screen edges + one ground (owner, 03.12.2026, the turbo.az pictures:
-  "B təsdiq … A-da kəsik əvəzinə yüngül buzlu keçid … kəskin xətt
-  olmasın"; "saytın donmadan işləməsi ən önəmli məsələmizdir"): on a phone
-  ScreenEdgeFade (core/widgets/screen_edge_fade.dart, main.dart builder inside
-  NeuTopBlend) lays a short light "frosted" gradient (the page ground with a
-  breath of white at the edge → clear; 26 pt top, 14 pt bottom) over the
-  screen's edges — the top one only once the page's list has left its start
-  (logo / title clear on open), the bottom one while more is below; plain
-  gradients in IgnorePointer, no blur, one 160 ms fade on change. AppColors.use
-  paints html / body with the palette's ground (page_ground_web.dart — Safari 26
-  tints its bars with it), and in Neumorf the start-up clip keeps the Neumorf
-  ground in theme-color (it was #01050B, which the iPhone kept over the clock).
-  The computer is unchanged (page_ground_test.dart). The edge strips were
-  taken off again the same day (see "To the very bottom" below).
-  Livelier night (owner's picture, 24.11.2026, task 3: "daha canlı və daha
-  gözəldir"): neuDark = blue-tinted graphite #20262F, cards #242A33, a
-  hotter orange (accent #FF5A12 / fill #FF3A00, gradients to it), bluish
-  soft text #96A6BE, online #14E86E; neuShade / neuLight follow. Day and
-  the classic look unchanged.
-  The owner's ground (30.11.2026: his picture #1C2029, "yarımçıq olan arxa
-  fonu sil və əvəzinə bunu qoy"; "batıq … hissələri bir az tündləşdir …
-  kölgə effekti səliqəli olsun"): neuDark background #1C2029 (index.html
-  html.neu + theme-color too), pressed-in parts darker (cardAlt #15191F;
-  neuInsetDecoration at night: a deeper upper-left corner neuInsetShade
-  #0B0E13 fading evenly to a soft light lower-right edge), the raised
-  shade / light moved with the ground (#0E1217 / #2A2F39) so raised edges
-  stay as soft as approved. Nothing added on top; day and classic unchanged.
-  Raised parts "Qabarıq yastıq" (owner's choice 1 of three shadow
-  pictures, 30.11.2026): one light from the upper left — the surface itself
-  lit upper left and darker lower right (AppColors.neuSurfaceGradient
-  #2A303A → #242A33 → #1F242C), a 1 px rim light upper left / dark lower
-  right (NeuRimBorder), a deep soft cast shadow lower right (black 55 %,
-  7 × depth, blur 13) and a faint light upper left (white 3.5 %);
-  neuRaisedDecoration / NeuRoundButton / NeuSurface and the round raised
-  buttons use it. A card with its own colour or a VIP / Premium frame keeps
-  that. Night only; day and classic unchanged.
-  NeuRimBorder is a Border with no sides (owner, 30.11.2026: grey boxes on
-  Mesajlar when switching Şəxsi · Qruplar · Bəyəndiklərim): an animated
-  decoration (AnimatedContainer) interpolates borders with BoxBorder.lerp,
-  which threw for any other BoxBorder; guarded by neumorph_theme_test.
-  UTEP Reklam and Şəxsi məlumatlarım in Neumorf (owner, 30.11.2026: "Neuro
-  reklam bölməsinə tətbiq olunmayıb. Tətbiq et. Və digər göstərdiyim
-  səhifələr"): with Neumorf on, the module's adb* ground / panel / line /
-  text and its teal follow the Neumorf palette (orange accent; the money
-  colours — income, minus, gold, the bar — stay); AdbizGlass, AdbizCard, the
-  month / year rows and the list cards (AdbizListCard: Reklam idarəetməsi's
-  companies, the day history) are raised, the Gün · Ay · İl track and the
-  three chips pressed in; Şəxsi məlumatlarım's card raised, its rows (name,
-  e-mail + phone, birth date, gender, phone hidden) pressed in
-  (_personalRowBox, a name error keeps its red edge). Classic unchanged
-  (neumorph_adbiz_test.dart).
-  The Home Screen app's strip (owner, 03.12.2026, app switcher: the strip
-  over the clock still near-black): Flutter web writes MaterialApp.color
-  into theme-color, and without it the theme's primaryColor (#141218)
-  overwrote the page ground; MaterialApp.router now gets color:
-  AppColors.background (page_ground_test.dart).
-  One ground at start-up (owner's picture, 03.12.2026: "mərkəzdəki fonu
-  yuxarı və aşağı uzataraq böyüt … arxa fon tək rəng"): while the start-up
-  clip waits / plays, html + body (CSS :has on #app-loading.startup-pending /
-  -playing, !important over the app's inline ground) and theme-color take
-  the clip's ground #01050B (day #FFF) — no lighter strip over the clock or
-  under the home bar; when the layer leaves, the app's own ground returns
-  (data-ground).
-  To the very bottom (owner, 03.12.2026, option 2: "o əlavələri götür … arxa
-  fon tək rəng"): the soft edge strips (ScreenEdgeFade) are gone. In the
-  iPhone's Home Screen app with the see-through bar iOS reported the page
-  short by exactly the status bar's height (the app ended ~44 pt above the
-  home bar, cards cut on a line); index.html gives that gap back to
-  documentElement.clientHeight / visualViewport.height (what Flutter sizes
-  by) only when standalone, portrait and the gap = the bar ± 2 px
-  (flBottomRoom); NeuTopBlend keeps it as the bottom safe area (MediaQuery
-  viewPadding / padding), so fields and buttons stay where they were and the
-  ground and lists run to the edge; the floating bar sits by that safe area
-  (FloatingNav.bottomGap). Elsewhere nothing changes (full_height_ios_test).
+- The "Neumorf" look (0137, 24.11–03.12.2026) was REMOVED from the app
+  (owner, 03.12.2026, option A: "Neumorf dizaynını layihədən çıxart … mövcud
+  heç bir işlək funksiya silinməməli və dəyişdirilməməlidir"): every screen
+  keeps only its classic branch (the files that changed only for Neumorf are
+  back to their pre-Neumorf version; later work — TIR Bazarı step form, Marka →
+  Model, Elan yerləşdir button, barter / credit marks, no page jump, UTEP
+  Borclar / monthly target — kept), neu_surface.dart, the neu palettes,
+  AppTheme._neumorph, the admin's "Neumorf görünüş" card, the ui_neumorph keys
+  and their texts are gone. SQL 0137 (ui_style, admin_ui_style_set,
+  ui_style_current) stays in the database unused (forward-only); a device's
+  old ui_neumorph* keys are simply ignored.
+  Still valid from that time, now for the classic look: Safari 26 tints its
+  bars with html / body, so AppColors.use paints them with the palette's
+  ground (page_ground_web.dart, data-ground, theme-color; html.day kept in
+  step); MaterialApp.router gets color: AppColors.background (Flutter web
+  writes it into theme-color); while the start-up clip waits / plays html +
+  body and theme-color take the clip's ground #01050B (day #FFF), then the
+  app's own ground returns; the edge strips (ScreenEdgeFade) are gone.
+  The classic ground to the edges (owner, 03.12.2026: "klassik dizaynda mövcud
+  fon tam olsun. Başqa rəng filtiri əlavə etmə. Sadəcə klassik fondakı arxa
+  fonu uzat"): at night on a phone index.html makes the status bar
+  black-translucent (keeps viewport-fit=cover on Flutter's viewport tag — the
+  24.10.2026 tap shift) and StatusRoom (core/widgets/status_room.dart, main.dart
+  builder) gives the app the bar's height as room on top painted with
+  AppColors.background — nothing drawn on top, no filter; in the iPhone's Home
+  Screen app iOS reported the page short by the bar's height, so index.html
+  gives that gap back to documentElement.clientHeight / visualViewport.height
+  only when standalone, portrait and the gap = the bar ± 2 px (flBottomRoom),
+  html.fl-full makes Flutter's fixed body that tall (--fl-full-h, !important
+  over its inline bottom:0 — the body had cut the app on a straight line), and
+  StatusRoom keeps the gap as the bottom safe area (fields / buttons stay); the
+  floating bar sits max(19, safe − 25) from the edge (19 pt with the 44 pt
+  room, like the owner's iOS 26 reference app) and pwa_guard.js's home-bar
+  strip follows the full height. By day, on the computer, or with Ayarlar →
+  Sürətölçən → "Saat zolağı şəffaf" off on a device: the solid bar as before
+  (full_height_ios_test.dart).
 - Night (dark) theme is the default and its look never changes; Day
   mode (owner, 18.10.2026) is chosen in Settings and kept on the device.
   Night colours (owner, 29.10.2026, 0076): only the admin changes them,
@@ -1131,9 +980,9 @@ files to the owner separately (they are run by hand in the SQL editor).
   The owner's own example checked (27.11.2026: "ayın əvvəli -6110 … gün
   sonunda gəlir 235 → -5875"): SQL test 174 — a fresh company, monthly
   target 6110: the month starts at −6110 on the panel and in the notebook,
-  day 1 with 235 → −5875, day 2 with 260 − 25 rasxod → −5640. In Neumorf
+  day 1 with 235 → −5875, day 2 with 260 − 25 rasxod → −5640. (In Neumorf, removed 03.12.2026,
   the "Yeni şirkət" button (an extended FAB) is a capsule, not a circle
-  (FloatingActionButtonThemeData StadiumBorder; a plain FAB stays round).
+  (FloatingActionButtonThemeData StadiumBorder; a plain FAB stays round).)
   A company with NO monthly target (owner, 27.11.2026: Neuro Reklam had
   none — its month did not start at −6110): the panel's "Aylıq hədəf" card
   shows to the Baş admin also then ("Təyin edilməyib", adb_month_target_none)
@@ -1335,13 +1184,13 @@ files to the owner separately (they are run by hand in the SQL editor).
   big orange "Elan yerləşdir" button across the page (MarketNewAdButton,
   mk_place_ad; replaces the "Al və sat | Satış elanı yerləşdir | truck"
   card), then the search; the classic page has no type pills any more
-  (Neumorf keeps its approved line); the computer page is unchanged.
+  (Neumorf, removed 03.12.2026, had its own line); the computer page is unchanged.
   Filters like Turbo.az (owner's pictures, 30.11.2026): they stay up top in
   the search line; once that line has scrolled away above
   (marketFiltersAway), an orange "Filtrlər" pill (MarketFloatingFilters,
   ⚙ + the word, a dot when a filter is on) slides in on the right just above
   the floating bar and opens the same filter sheet; back up, it goes away
-  (classic and Neumorf; the computer page is unchanged).
+  (the computer page is unchanged).
   Marka → Model like Turbo.az (owner's pictures, 30.11.2026: "keçid ardıcıl
   olsun … hazırdır basdıqdan sonra mövcud səhifəyə geri dönsün … model qeyd
   etmədən hazırdır seçilə bilsin"): the Marka page (✕, title, search,
