@@ -2617,5 +2617,7 @@
   "adb_debt_err_form": "Kimdən / nə üçün və məbləği yazın.",
   "adb_debt_hint": "Borc Ümumi mənfiyə əlavə olunur. Silmək üçün qeyd yazılır, sahibkara bildiriş gedir.",
   "adb_debt_in_minus": "borc daxil: {amount}",
-  "ntf_adb_debt_paid": "{name} borcu ödənildi kimi sildi"
+  "ntf_adb_debt_paid": "{name} borcu ödənildi kimi sildi",
+  "adb_day_minus": "Günün mənfisi ({date})",
+  "adb_day_plus": "Hədəfdən artıq ({date})"
 }

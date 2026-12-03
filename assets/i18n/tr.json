@@ -2617,5 +2617,7 @@
   "adb_debt_err_form": "Kimden / ne için ve tutarı yazın.",
   "adb_debt_hint": "Borç Toplam eksiğe eklenir. Silmek için not yazılır, işletme sahibine bildirim gider.",
   "adb_debt_in_minus": "borç dahil: {amount}",
-  "ntf_adb_debt_paid": "{name} borcu ödendi olarak sildi"
+  "ntf_adb_debt_paid": "{name} borcu ödendi olarak sildi",
+  "adb_day_minus": "Günün eksisi ({date})",
+  "adb_day_plus": "Hedefin üstünde ({date})"
 }

@@ -460,6 +460,7 @@ class _AdbizDayPanelState extends ConsumerState<AdbizDayPanel> {
             showTarget: showTarget,
             company: ref.read(adbizCompanyProvider(day.companyId)),
             month: month,
+            date: day.workDate,
             lang: ref.read(currentLocaleProvider).languageCode);
       }
     } catch (e) {
@@ -791,7 +792,7 @@ class _AdbizDayPanelState extends ConsumerState<AdbizDayPanel> {
     final actions = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       // A closed day (also closed automatically at 23:59) shows its result.
       if (!_open && showTarget && p.target > 0) ...[
-        AdbizDayResultBanner(s: s, p: p, company: company),
+        AdbizDayResultBanner(s: s, p: p, company: company, date: day.workDate),
         const SizedBox(height: 10),
       ],
       if (day.isOpen && _canAdd) ...[
@@ -1387,7 +1388,7 @@ String adbizFillResult(String text, DayProgress p) => text
 
 /// Shown at once when the worker closes the day.
 Future<void> showAdbizDayResult(BuildContext context, AppStrings s, DayProgress p,
-    {required bool showTarget, AdbizCompany? company, AdbizMonth? month, String lang = 'az'}) {
+    {required bool showTarget, AdbizCompany? company, AdbizMonth? month, DateTime? date, String lang = 'az'}) {
   if (!showTarget || p.target <= 0) {
     adbizSnack(context, s.t('adb_closed_done'));
     return Future.value();
@@ -1402,9 +1403,14 @@ Future<void> showAdbizDayResult(BuildContext context, AppStrings s, DayProgress 
       title: Text(title, textAlign: TextAlign.center, style: TextStyle(color: c, fontWeight: FontWeight.w600)),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
         Text(body, textAlign: TextAlign.center, style: TextStyle(fontSize: 16, color: AppColors.text)),
+        // That day's own result (owner, 03.12.2026: "gün bağlandığında həmin
+        // gün üçün bildirilsin … açıq qalan mənfi"), also under the owner's
+        // own text: "Bu gün (03.12.2026) mənfi −35 AZN".
+        const SizedBox(height: 14),
+        AdbizDayResultRow(s: s, p: p, date: date),
         // The month so far (0133): "Bu ay (Noyabr) ümumi mənfi −3 600 AZN".
         if (month != null) ...[
-          const SizedBox(height: 14),
+          const SizedBox(height: 8),
           Row(children: [
             Expanded(
               child: Text(s.t(month.reached ? 'adb_month_plus' : 'adb_month_minus', {'month': adbizMonthTitle(month.month, lang)}),
@@ -1423,12 +1429,39 @@ Future<void> showAdbizDayResult(BuildContext context, AppStrings s, DayProgress 
   );
 }
 
+/// The day's own figure: the open minus still missing to the target
+/// (−remaining) or, at / over it, how much over (net − target).
+double adbizOwnDayGap(DayProgress p) => p.reached ? p.net - p.target : -p.remaining;
+
+/// "Bu gün (03.12.2026) mənfi  −35 AZN" / "… hədəfdən artıq  +20 AZN".
+class AdbizDayResultRow extends StatelessWidget {
+  final AppStrings s;
+  final DayProgress p;
+  final DateTime? date;
+  final double size;
+  const AdbizDayResultRow({super.key, required this.s, required this.p, this.date, this.size = 18});
+
+  @override
+  Widget build(BuildContext context) {
+    final gap = adbizOwnDayGap(p);
+    final label = s.t(p.reached ? 'adb_day_plus' : 'adb_day_minus', {'date': dmy(date ?? bakuToday())});
+    return Row(children: [
+      Expanded(child: Text(label, style: TextStyle(fontSize: 15, color: AppColors.text))),
+      const SizedBox(width: 8),
+      Text('${adbizSigned(gap)} AZN',
+          key: const ValueKey('adb-result-day'),
+          style: TextStyle(fontSize: size, fontWeight: FontWeight.w600, color: p.reached ? AppColors.online : AppColors.danger)),
+    ]);
+  }
+}
+
 /// The same result on a closed day (also one closed automatically at 23:59).
 class AdbizDayResultBanner extends StatelessWidget {
   final AppStrings s;
   final DayProgress p;
   final AdbizCompany? company;
-  const AdbizDayResultBanner({super.key, required this.s, required this.p, this.company});
+  final DateTime? date;
+  const AdbizDayResultBanner({super.key, required this.s, required this.p, this.company, this.date});
 
   @override
   Widget build(BuildContext context) {
@@ -1450,6 +1483,8 @@ class AdbizDayResultBanner extends StatelessWidget {
             Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c)),
             const SizedBox(height: 2),
             Text(body, style: TextStyle(color: AppColors.text)),
+            const SizedBox(height: 8),
+            AdbizDayResultRow(s: s, p: p, date: date, size: 16),
           ]),
         ),
       ]),
