@@ -271,6 +271,12 @@ files to the owner separately (they are run by hand in the SQL editor).
   sent a resize to measure again when it changes; flStatusBarRoom falls back
   to that gap while the inset is 0.
   (full_height_ios_test.dart).
+  Solid black bar for everybody (owner, 04.12.2026, option A, approved
+  picture): on a real iPhone the see-through bar still cut the app ~44 pt
+  above the bottom, so the status bar is the solid black one again and the
+  app runs whole to the bottom; the see-through bar only with the admin's
+  switch "Saat zolağı şəffaf" turned on on his device (new key
+  perf_translucent_bar_v2, an old saved "on" not carried over).
 - Night (dark) theme is the default and its look never changes; Day
   mode (owner, 18.10.2026) is chosen in Settings and kept on the device.
   Night colours (owner, 29.10.2026, 0076): only the admin changes them,
