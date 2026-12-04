@@ -95,29 +95,3 @@ class _LightImageState extends State<LightImage> {
     });
   }
 }
-
-/// Widths a profile picture is asked for (owner, 04.12.2026: "elanları
-/// sürüşdürərkən takılma olur … ilişməsin"). Every load row and chat shows
-/// its poster's picture at ~31 pt; the stored file is up to 1024 px, and the
-/// iPhone shrank it on the main thread (300+ ms) the moment a new poster's
-/// row scrolled in. The image service sends it at about the shown size.
-const kAvatarWidths = [96, 160, 240, 480];
-
-const _avatars = '${_object}avatars/';
-
-/// [url] of a profile picture (bucket "avatars", any file name, with its
-/// `?v=` cache-buster and framing) asked for at about [px] wide; any other
-/// address — or a size above the largest step (a big, zoomed picture on a
-/// profile page keeps the stored file) — is returned as it is.
-String lightAvatarUrl(String url, int px) {
-  final i = url.indexOf(_avatars);
-  if (i < 0 || px > kAvatarWidths.last) return url;
-  final uri = Uri.tryParse(url);
-  if (uri == null) return url;
-  final host = url.substring(0, url.indexOf(_object)).replaceAll(RegExp(r'/+$'), '');
-  final path = uri.path.substring(uri.path.indexOf(_object) + _object.length);
-  if (path.toLowerCase().endsWith('.gif')) return url;
-  final w = kAvatarWidths.firstWhere((w) => w >= px, orElse: () => kAvatarWidths.last);
-  final v = uri.queryParameters['v'];
-  return '$host/storage/v1/render/image/public/$path?width=$w&resize=contain&quality=80${v == null ? '' : '&v=$v'}';
-}

@@ -101,10 +101,7 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
   /// its filter button has scrolled away above, a "Filtrlər" pill stands on
   /// the right just above the floating bar; back up, it goes away.
   final _searchKey = GlobalKey();
-  /// Its own notifier, not the page's setState (owner, 04.12.2026: "elanları
-  /// sürüşdürərkən takılma olur"): crossing the line mid-scroll rebuilt the
-  /// whole page — banner, search and every visible card — in that frame.
-  final _floatFilters = ValueNotifier<bool>(false);
+  bool _floatFilters = false;
 
   void _checkFloatFilters(ScrollMetrics m) {
     final box = _searchKey.currentContext?.findRenderObject() as RenderBox?;
@@ -113,7 +110,7 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
       top: MediaQuery.paddingOf(context).top,
       pixels: m.pixels,
     );
-    _floatFilters.value = away;
+    if (away != _floatFilters) setState(() => _floatFilters = away);
   }
 
   @override
@@ -125,7 +122,6 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
   @override
   void dispose() {
     _search.dispose();
-    _floatFilters.dispose();
     super.dispose();
   }
 
@@ -320,25 +316,21 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
       Positioned(
         right: 16,
         bottom: MediaQuery.paddingOf(context).bottom + 12,
-        child: ValueListenableBuilder<bool>(
-          valueListenable: _floatFilters,
-          builder: (context, shown, child) => IgnorePointer(
-            ignoring: !shown,
-            child: AnimatedSlide(
-              offset: shown ? Offset.zero : const Offset(0, 0.4),
+        child: IgnorePointer(
+          ignoring: !_floatFilters,
+          child: AnimatedSlide(
+            offset: _floatFilters ? Offset.zero : const Offset(0, 0.4),
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+            child: AnimatedOpacity(
+              opacity: _floatFilters ? 1 : 0,
               duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOut,
-              child: AnimatedOpacity(
-                opacity: shown ? 1 : 0,
-                duration: const Duration(milliseconds: 200),
-                child: child,
+              child: MarketFloatingFilters(
+                s: s,
+                active: filter.hasDetails,
+                onTap: () => _openFilters(context, s, ref.read(marketFilterProvider)),
               ),
             ),
-          ),
-          child: MarketFloatingFilters(
-            s: s,
-            active: filter.hasDetails,
-            onTap: () => _openFilters(context, s, ref.read(marketFilterProvider)),
           ),
         ),
       ),
