@@ -193,10 +193,11 @@
         // viewport keeps viewport-fit=cover (Flutter's own tag drops it —
         // the 24.10.2026 tap shift) and the app gets the bar's height as
         // room on top (window.flStatusBar).
-        // For everybody since 30.11.2026 (owner: "arxa səhifəni tam yuxarı
-        // qaldıra və ya uzada bilmirsən?"); the admin's switch turned off
-        // ('false') still gives the solid bar on that device.
-        if (!isDay && localStorage.getItem('flutter.perf_translucent_bar') !== 'false') {
+        // Off for everybody since 04.12.2026 (owner, option A: on a real
+        // iPhone the see-through bar cut the app ~44 pt above the bottom; the
+        // solid black bar keeps it whole). Only the admin's switch turned on
+        // ('true', new key _v2) gives the see-through bar on that device.
+        if (!isDay && localStorage.getItem('flutter.perf_translucent_bar_v2') === 'true') {
           document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').setAttribute('content', 'black-translucent');
           var keepCover = function () {
             var m = document.querySelector('meta[name="viewport"]');

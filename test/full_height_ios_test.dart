@@ -69,7 +69,13 @@ void main() {
   test('the classic night: the see-through bar with its own ground, no Neumorf left', () {
     // Not tied to a look any more: only day keeps the light default bar and
     // the admin's switch turned off keeps the solid bar on a device.
-    expect(html, contains("if (!isDay && localStorage.getItem('flutter.perf_translucent_bar') !== 'false') {"));
+    // Owner, 04.12.2026 (option A): the solid black bar for everybody; the
+    // see-through one only by the admin's switch on his device.
+    expect(html, contains("if (!isDay && localStorage.getItem('flutter.perf_translucent_bar_v2') === 'true') {"));
+    expect(html.contains("perf_translucent_bar') !== 'false'"), isFalse);
+    final perf = File('lib/core/perf/scroll_perf.dart').readAsStringSync();
+    expect(perf, contains('static final translucentBar = ValueNotifier<bool>(false);'));
+    expect(perf, contains("'bar': 'perf_translucent_bar_v2'"));
     expect(html.contains('ui_neumorph'), isFalse);
     expect(html.contains('html.neu'), isFalse);
     expect(File('lib/core/widgets/neu_surface.dart').existsSync(), isFalse);

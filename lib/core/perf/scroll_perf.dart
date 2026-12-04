@@ -77,13 +77,16 @@ class PerfFlags {
   /// under the clock (owner, 24.11.2026: "proqramlar arasında o kəsik"; on
   /// for everybody since 30.11.2026, the classic look since 03.12.2026;
   /// index.html applies it at the next start).
-  /// Turned off on a device = the solid bar there.
-  static final translucentBar = ValueNotifier<bool>(true);
+  /// OFF for everybody since 04.12.2026 (owner, option A: on a real iPhone
+  /// the see-through bar cut the app ~44 pt above the bottom; the solid
+  /// black bar keeps it whole). Only the admin's switch turns it on on his
+  /// device; perf_translucent_bar_v2 so an old saved "on" is not carried.
+  static final translucentBar = ValueNotifier<bool>(false);
 
 
   // perf_resample_v2: a choice saved under the old key (when it was on by
   // default) is not carried over — every device starts with it off.
-  static const _keys = {'meter': 'perf_meter', 'resample': 'perf_resample_v2', 'map': 'perf_map_still', 'img': 'perf_no_img', 'bar': 'perf_translucent_bar'};
+  static const _keys = {'meter': 'perf_meter', 'resample': 'perf_resample_v2', 'map': 'perf_map_still', 'img': 'perf_no_img', 'bar': 'perf_translucent_bar_v2'};
 
   static Map<String, ValueNotifier<bool>> get all =>
       {'meter': meter, 'resample': resample, 'map': mapStill, 'img': noImages, 'bar': translucentBar};
@@ -92,7 +95,7 @@ class PerfFlags {
     try {
       final p = await SharedPreferences.getInstance();
       for (final e in all.entries) {
-        e.value.value = p.getBool(_keys[e.key]!) ?? (e.key == 'bar' || (e.key == 'resample' && resampleByDefault()));
+        e.value.value = p.getBool(_keys[e.key]!) ?? (e.key == 'resample' && resampleByDefault());
       }
     } catch (_) {}
     _applyResample();
