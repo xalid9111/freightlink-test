@@ -113,6 +113,14 @@ void main() {
     // The start-up picture: no rounding, no spinner beside it.
     expect(html, contains('#app-loading[data-custom-splash] img { border-radius: 0; overflow: visible; }'));
     expect(html, contains('#app-loading[data-custom-splash] .spinner,'));
+    // Night: the page's dark ground to the edges, only the logo (57 pt wide)
+    // in the middle — a tile / white corners of the picture never show
+    // (owner's picture, 04.12.2026: "Yüklənmə səhifəsi belə görünməlidir").
+    expect(js, contains('var SPLASH_LOGO_PT = 57;'));
+    expect(js, contains('try { cut = splashCut(image); } catch (e) {}'));
+    expect(js, contains("box.classList.add('splash-pending');"));
+    expect(js, contains('setTimeout(function () { show(url); }, 1500);'));
+    expect(html, contains('#app-loading.splash-pending picture,'));
   });
 
   // Owner, 04.12.2026 ("kənarında ağlar olmasın"): a rounded logo saved on a

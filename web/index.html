@@ -143,6 +143,8 @@
     #app-loading[data-custom-splash] img { border-radius: 0; overflow: visible; }
     #app-loading[data-custom-splash] .spinner,
     #app-loading.logos-pending picture,
+    #app-loading.splash-pending picture,
+    #app-loading.splash-pending .spinner,
     #app-loading.logos-pending .spinner { visibility: hidden; }
     #app-loading .spinner {
       width: 28px;
@@ -485,7 +487,7 @@
       var dx = pts[j] - cx, dy = pts[j + 1] - cy;
       reach = Math.max(reach, Math.sqrt(dx * dx + dy * dy) + 0.5 / n);
     }
-    return { cx: cx, cy: cy, reach: reach };
+    return { cx: cx, cy: cy, reach: reach, w: x1 - x0 + 1 / n };
   }
 
   function iconPng(image, size, maskable, fit, ground) {
@@ -573,6 +575,52 @@
   // The app's own start-up screen (#app-loading, before the app's first
   // frame): the Baş admin's "Yüklənmə səhifəsi" picture as it is — its own
   // proportions and transparency, no rounding, no second picture, no spinner.
+  // The start-up picture on the night ground (owner's picture, 04.12.2026:
+  // "Yüklənmə səhifəsi belə görünməlidir. Tam ekran"): the whole screen the
+  // page's own dark ground, only the logo in the middle (57 pt wide, like
+  // the built-in one). A picture with its own ground (a rounded tile) loses
+  // that ground — white corners, the tile, a soft edge — so no square shows;
+  // the logo's shapes and colours are kept. A transparent picture, day mode
+  // or a failure: the picture as it is.
+  var SPLASH_LOGO_PT = 57;
+  function splashCut(image) {
+    var src = cleanCorners(image);
+    var ground = iconGround(src);
+    if (!ground) return null;
+    var fit = iconFit(src, ground);
+    if (!fit || !fit.w) return null;
+    var iw = src.naturalWidth || src.width, ih = src.naturalHeight || src.height;
+    var half = Math.min(0.5, fit.reach + 0.06);
+    var S = 512, c = document.createElement('canvas');
+    c.width = c.height = S;
+    var ctx = c.getContext('2d');
+    var k = S / (2 * half);
+    ctx.drawImage(src, S / 2 - fit.cx * k, S / 2 - fit.cy * k * ih / iw, k, k * ih / iw);
+    var d = ctx.getImageData(0, 0, S, S), px = d.data;
+    var gmax = Math.max(ground.r, ground.g, ground.b);
+    for (var i = 0; i < S * S; i++) {
+      var q = i * 4;
+      var mx = Math.max(px[q], px[q + 1], px[q + 2]);
+      // The tile's own soft shading (a little lighter than its ground) is
+      // ground too; the logo's shapes are far lighter.
+      var a = Math.min(1, Math.max(0, ((mx - gmax) / (255 - gmax) - 0.15) / 0.45));
+      // Soft edge round the logo (no hard square from the old tile).
+      var dx = (i % S + 0.5) / S - 0.5, dy = (((i / S) | 0) + 0.5) / S - 0.5;
+      var r = Math.sqrt(dx * dx + dy * dy) * 2 * half;
+      var edge = Math.min(1, Math.max(0, (half - r) / 0.05));
+      a *= edge;
+      if (a > 0) {
+        for (var ch = 0; ch < 3; ch++) {
+          var g = ch === 0 ? ground.r : ch === 1 ? ground.g : ground.b;
+          px[q + ch] = Math.max(0, Math.min(255, Math.round((px[q + ch] - (1 - a) * g) / a)));
+        }
+      }
+      px[q + 3] = Math.round(px[q + 3] * a);
+    }
+    ctx.putImageData(d, 0, 0);
+    return { url: c.toDataURL('image/png'), side: SPLASH_LOGO_PT * (2 * half) / fit.w };
+  }
+
   function applySplash(url) {
     if (!url) return;
     var box = document.getElementById('app-loading');
@@ -580,7 +628,30 @@
     box.dataset.customSplash = 'true';
     links('#app-loading picture source').forEach(function (s) { s.remove(); });
     var img = box.querySelector('img');
-    if (img) img.setAttribute('src', url);
+    if (!img) return;
+    if (document.documentElement.classList.contains('day')) {
+      img.setAttribute('src', url);
+      return;
+    }
+    // Hidden until it is ready (never the old tile first), at most 1.5 s.
+    box.classList.add('splash-pending');
+    var shown = false;
+    function show(src, side) {
+      if (shown) return;
+      shown = true;
+      if (side) {
+        side = Math.min(side, window.innerWidth * 0.6);
+        img.style.width = img.style.height = side + 'px';
+      }
+      img.setAttribute('src', src);
+      box.classList.remove('splash-pending');
+    }
+    setTimeout(function () { show(url); }, 1500);
+    iconImage(url).then(function (image) {
+      var cut = null;
+      try { cut = splashCut(image); } catch (e) {}
+      if (cut) show(cut.url, cut.side); else show(url);
+    }).catch(function () { show(url); });
   }
 
   // A device that has never run the app has no copy yet: read the public
