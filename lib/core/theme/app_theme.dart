@@ -452,97 +452,15 @@ class _SoftPageTransitionsBuilder extends PageTransitionsBuilder {
     // button): Safari has already animated it — animating again here was
     // the "double transition". The leaving page disappears at once and the
     // arriving one is shown as is. Taps inside the app keep the animation.
-    // Decided when the pop STARTS (owner, 04.12.2026: "geri sürüşdürəndə
-    // eyni səhifəyə sanki iki dəfə qayıdır"): Flutter does not always build
-    // the leaving page's transition again when it is popped, so a check done
-    // only here (at push time) let the fade play after Safari's swipe.
-    return _BrowserAwareTransition(animation: animation, child: child);
-  }
-}
-
-/// Watches the route's animation: when it starts going back within a
-/// browser-driven navigation (pwa_guard.js flNav), the page leaves at once
-/// instead of fading; an animation that starts in the app keeps the fade.
-class _BrowserAwareTransition extends StatefulWidget {
-  final Animation<double> animation;
-  final Widget child;
-  const _BrowserAwareTransition({required this.animation, required this.child});
-
-  @override
-  State<_BrowserAwareTransition> createState() => _BrowserAwareTransitionState();
-}
-
-class _BrowserAwareTransitionState extends State<_BrowserAwareTransition> {
-  /// The page is leaving through the browser (Safari swipe / back button).
-  bool _browserPop = false;
-
-  /// The page came in through the browser: shown as is, no fade.
-  bool _instant = false;
-
-  CurvedAnimation? _curved;
-  Animation<double>? _curvedParent;
-
-  /// The fade / rise curve, made again only when its driver changes.
-  Animation<double> _curve(Animation<double> driver) {
-    if (_curved == null || !identical(_curvedParent, driver)) {
-      _curved?.dispose();
-      _curvedParent = driver;
-      _curved = CurvedAnimation(parent: driver, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+    if (recentBrowserNavigation()) {
+      return animation.status == AnimationStatus.reverse ? const SizedBox.shrink() : child;
     }
-    return _curved!;
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    widget.animation.addStatusListener(_onStatus);
-    final browser = recentBrowserNavigation();
-    _browserPop = browser && widget.animation.status == AnimationStatus.reverse;
-    _instant = browser && widget.animation.status == AnimationStatus.forward;
-  }
-
-  @override
-  void didUpdateWidget(_BrowserAwareTransition old) {
-    super.didUpdateWidget(old);
-    if (!identical(old.animation, widget.animation)) {
-      old.animation.removeStatusListener(_onStatus);
-      widget.animation.addStatusListener(_onStatus);
-    }
-  }
-
-  void _onStatus(AnimationStatus status) {
-    if (!mounted) return;
-    if (status == AnimationStatus.reverse) {
-      // The pop starts now: decided now, not when the page was opened.
-      final browser = recentBrowserNavigation();
-      if (browser != _browserPop) setState(() => _browserPop = browser);
-    } else if (status == AnimationStatus.completed && _instant) {
-      setState(() => _instant = false);
-    }
-  }
-
-  @override
-  void dispose() {
-    widget.animation.removeStatusListener(_onStatus);
-    _curved?.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final curved = _curve(_instant ? kAlwaysCompleteAnimation : widget.animation);
-    // One fixed widget tree (the page keeps its state); a browser pop only
-    // hides the leaving page at once.
-    return Visibility(
-      visible: !_browserPop,
-      maintainState: true,
-      maintainAnimation: true,
-      child: FadeTransition(
-        opacity: curved,
-        child: SlideTransition(
-          position: Tween<Offset>(begin: const Offset(0, 0.02), end: Offset.zero).animate(curved),
-          child: widget.child,
-        ),
+    final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(
+        position: Tween<Offset>(begin: const Offset(0, 0.02), end: Offset.zero).animate(curved),
+        child: child,
       ),
     );
   }

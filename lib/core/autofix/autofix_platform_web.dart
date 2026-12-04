@@ -43,16 +43,3 @@ bool freshReload() {
     return false;
   }
 }
-
-@JS('flTakeViewportDrift')
-external JSString _takeViewportDrift();
-
-/// The last tap-shift that web/pwa_guard.js found and put back (iPhone Home
-/// Screen app, owner 04.12.2026), as JSON, or '' — read once.
-String takeViewportDrift() {
-  try {
-    return _takeViewportDrift().toDart;
-  } catch (_) {
-    return '';
-  }
-}

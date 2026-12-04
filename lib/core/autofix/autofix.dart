@@ -51,7 +51,6 @@ class AutoFix {
   final RetryLimiter _reconnect = RetryLimiter(max: 3, window: const Duration(minutes: 5));
   final RetryLimiter _session = RetryLimiter(max: 1, window: const Duration(minutes: 2));
   final RetryLimiter _freezeRelief = RetryLimiter(max: 1, window: const Duration(minutes: 5));
-  final RetryLimiter _driftReports = RetryLimiter(max: 1, window: const Duration(minutes: 10));
   final List<DateTime> _recentFreezes = [];
   Timer? _flushTimer;
   Timer? _watchdog;
@@ -270,7 +269,6 @@ class AutoFix {
     final gap = now.difference(_lastBeat);
     _lastBeat = now;
     if (!_visible || platform.pageHidden()) return;
-    _reportViewportDrift();
     // Right after coming back, or after a sleep (huge gap): not a freeze.
     if (now.difference(_shownAt) < const Duration(seconds: 4) || gap > const Duration(seconds: 60)) return;
     if (!isFreeze(const Duration(seconds: 2), gap)) return;
@@ -287,16 +285,6 @@ class AutoFix {
     }
     capture('UI blocked for ~${gap.inMilliseconds} ms${relieved ? ' (image cache freed)' : ''}', null,
         source: 'watchdog', forceKind: AutoFixKind.freeze);
-  }
-
-  /// Taps landing on the row above (owner, 04.12.2026, iPhone Home Screen
-  /// app): web/pwa_guard.js puts a shifted page / visual viewport / Flutter
-  /// host back to 0 and keeps what it found; one report per 10 minutes goes
-  /// to Admin → AutoFix with the numbers, so the exact cause is known.
-  void _reportViewportDrift() {
-    final d = platform.takeViewportDrift();
-    if (d.isEmpty || !_driftReports.tryAcquire('drift')) return;
-    capture('Viewport shift put back: $d', null, source: 'viewport', forceKind: AutoFixKind.runtime);
   }
 
   // ---- lifecycle ----------------------------------------------------------
