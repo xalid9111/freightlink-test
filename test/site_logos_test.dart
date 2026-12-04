@@ -147,4 +147,17 @@ void main() {
       expect(lum(64, 64), greaterThan(480), reason: 'the logo stays white');
     });
   });
+
+  // Owner, 04.12.2026: iPhone's own launch screen (before the page loads)
+  // shows the Baş admin's phone icon, the same in day and night, where the
+  // start-up logo stands; black ground at night, white by day.
+  test('iPhone launch screen: admin icon, black / white ground, start-up logo place', () {
+    final html = src('web/index.html');
+    final js = html.substring(html.indexOf('<script id="site-logos">'), html.indexOf('window.flLogos = {'));
+    expect(js, contains("link.rel = 'apple-touch-startup-image';"));
+    expect(js, contains("ctx.fillStyle = day ? '#FFFFFF' : '#000000';"));
+    expect(js, contains('var cy = bar + (h - bar) / 2 - (customSplash ? 0 : 24);'));
+    expect(js, contains('applyStartupImage(saved.app_icon, !!saved.splash);'));
+    expect(html, contains('applyStartupImage(o.app_icon, !!o.splash);'));
+  });
 }
