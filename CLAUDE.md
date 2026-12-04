@@ -1327,21 +1327,6 @@ files to the owner separately (they are run by hand in the SQL editor).
   sees a browser move to a higher Flutter history number (forward), stops
   it before Flutter and goes one step back instead (at the first page it
   stays). Pages opened by a tap are unchanged (never_forward_nav_test.dart).
-  One transition only (owner, 04.12.2026: "geri sürüşdürəndə eyni səhifəyə
-  sanki iki dəfə qayıdır"): the leaving page's fade is decided when its pop
-  STARTS (_BrowserAwareTransition listens to the route animation) — a browser
-  pop (flNav within 700 ms) hides it at once, an in-app pop keeps the fade;
-  one fixed widget tree (Visibility maintainState).
-- Tap shift in the Home Screen app (owner, 04.12.2026, day and night:
-  "aşağıdakı ikona basıram, yuxarıdakını seçir"; reopening fixed it for a
-  while): pwa_guard.js 5b also checks visualViewport.offsetTop / pageTop and
-  the scroll of html / body / flutter-view / flt-glass-pane (window.scrollY
-  stayed 0) and puts them back to 0 on focusout, resume, pageshow, rotate,
-  visual-viewport resize / scroll and a finger going down (never while a field
-  is focused; nothing drawn, no size / ground changed — the top and bottom of
-  the page are the owner's and stay exactly as they are). What it found goes
-  to Admin → AutoFix (source viewport, once per 10 min, flTakeViewportDrift)
-  so the exact cause is visible (tap_shift_back_swipe_test.dart).
 - The iPhone home bar (owner, 23.11.2026: "uygulama dəyişdirmək
   istədiyimdə səhifə öz özünə hərəkət edir"): the app-switch swipe from the
   very bottom edge no longer scrolls the page — web/pwa_guard.js keeps a

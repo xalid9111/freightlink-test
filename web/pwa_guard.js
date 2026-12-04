@@ -151,98 +151,18 @@
     var a = document.activeElement;
     return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable);
   }
-  // 5b) iOS 26 (owner, 04.12.2026, Home Screen app only, day and night:
-  //     "aşağıdakı ikona basıram, yuxarıdakını seçir"; reopening the app
-  //     fixed it until it came back): besides the page itself, iOS can
-  //     leave the VISUAL viewport shifted (visualViewport.offsetTop /
-  //     pageTop stay > 0 after the keyboard or an app switch — WebKit's
-  //     known iOS 26 bug) or scroll Flutter's own fixed host (body /
-  //     flutter-view) to bring its hidden text field into view. window.scrollY
-  //     is 0 then, so the old check saw nothing. Every one of these offsets
-  //     is put back to 0 (nothing is drawn, no size or ground changes), and
-  //     what was found is kept for AutoFix (flTakeViewportDrift) so the exact
-  //     cause shows in Admin → AutoFix.
-  var drift = null;
-  function hosts() {
-    var list = [document.documentElement, document.body];
-    try {
-      var v = document.querySelectorAll('flutter-view, flt-glass-pane');
-      for (var i = 0; i < v.length; i++) list.push(v[i]);
-    } catch (e) {}
-    return list;
-  }
-  function measure() {
-    var vv = window.visualViewport;
-    var m = {
-      sx: Math.round(window.scrollX || 0),
-      sy: Math.round(window.scrollY || 0),
-      vvTop: vv ? Math.round(vv.offsetTop || 0) : 0,
-      vvPage: vv ? Math.round(vv.pageTop || 0) : 0,
-      host: 0
-    };
-    var h = hosts();
-    for (var i = 0; i < h.length; i++) {
-      var el = h[i];
-      if (el && (el.scrollTop || el.scrollLeft)) m.host = Math.max(m.host, Math.round(Math.abs(el.scrollTop) + Math.abs(el.scrollLeft)));
-    }
-    return m;
-  }
-  function shifted(m) {
-    return !!(m.sx || m.sy || m.vvTop || m.vvPage || m.host);
-  }
-  function unshift(why) {
+  function unshift() {
     try {
       if (typing()) return;
-      var before = measure();
-      if (!shifted(before)) return;
-      window.scrollTo(0, 0);
-      var h = hosts();
-      for (var i = 0; i < h.length; i++) {
-        var el = h[i];
-        if (el && (el.scrollTop || el.scrollLeft)) { el.scrollTop = 0; el.scrollLeft = 0; }
-      }
-      var after = measure();
-      // The visual viewport alone still off: a 1 px move and back makes
-      // WebKit lay it out again (the fixed body cannot scroll, so nothing
-      // moves on screen).
-      if (after.vvTop || after.vvPage) {
-        window.scrollTo(0, 1);
-        window.scrollTo(0, 0);
-        after = measure();
-      }
-      drift = {
-        why: String(why || ''),
-        before: before,
-        after: after,
-        standalone: !!navigator.standalone,
-        ih: window.innerHeight,
-        vh: window.visualViewport ? Math.round(window.visualViewport.height) : 0,
-        at: Date.now()
-      };
+      if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
     } catch (e) {}
   }
-  window.flTakeViewportDrift = function () {
-    var d = drift;
-    drift = null;
-    try { return d ? JSON.stringify(d) : ''; } catch (e) { return ''; }
-  };
-  document.addEventListener('focusout', function () { setTimeout(function () { unshift('keyboard'); }, 120); setTimeout(function () { unshift('keyboard'); }, 500); }, true);
-  window.addEventListener('orientationchange', function () { setTimeout(function () { unshift('rotate'); }, 400); });
-  window.addEventListener('pageshow', function () { unshift('pageshow'); });
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden) return;
-    setTimeout(function () { unshift('resume'); }, 150);
-    setTimeout(function () { unshift('resume'); }, 600);
-  });
+  document.addEventListener('focusout', function () { setTimeout(unshift, 120); setTimeout(unshift, 500); }, true);
+  window.addEventListener('orientationchange', function () { setTimeout(unshift, 400); });
+  window.addEventListener('pageshow', unshift);
   try {
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', function () { setTimeout(function () { unshift('viewport'); }, 150); });
-      window.visualViewport.addEventListener('scroll', function () { setTimeout(function () { unshift('viewport'); }, 150); });
-    }
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { setTimeout(unshift, 150); });
   } catch (e) {}
-  // A shift that slipped past every event: checked once when a finger goes
-  // down (cheap reads only; this tap is not changed, the next one lands).
-  window.addEventListener('touchstart', function () { unshift('touch'); }, { capture: true, passive: true });
 
   // 6) The iPhone home bar (owner, 23.11.2026: "uygulama dəyişdirmək
   //    istədiyimdə səhifə öz özünə hərəkət edir"; later: "aşağıdan yuxarı
