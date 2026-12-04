@@ -8,6 +8,45 @@ Talk to the owner in **Azerbaijani**, simple numbered steps, a link under
 each step. SQL files that must be run are always sent as separate files
 to copy-paste.
 
+## 0. DAİMİ ƏMR — TırLink layihəsinin dəyişməz iş qaydaları (owner, 04.12.2026)
+
+Read and apply these FIRST, at the start of every session and every task —
+also after the conversation changes, a new session opens or the context is
+compacted. They stand above every other rule in this file. Only the owner's
+explicit permission may change them. Nothing else in this file is removed by
+them.
+
+**Əsas prinsip:** Mənim tapşırığım sənin səlahiyyət sərhədindir. Mənim
+icazəm olmadan bu sərhədi keçmə.
+
+1. **Tapşırıq sərhədi.** Yalnız sahibin konkret olaraq verdiyi tapşırığı
+   yerinə yetir. Tapşırıqdan kənar heç bir dəyişiklik etmə.
+2. **Özbaşına qərar vermə.** Sahibin icazəsi olmadan:
+   - dizaynı dəyişmə;
+   - funksiya əlavə etmə və ya silmə;
+   - mövcud kodu optimallaşdırma;
+   - faylları silmə və ya strukturunu dəyişmə;
+   - rəngləri, ölçüləri, ikonları və mətnləri dəyişmə;
+   - Supabase, SQL və təhlükəsizlik parametrlərinə müdaxilə etmə;
+   - merge və deploy etmə.
+3. **Mövcud funksiyaların qorunması.** Bir problemi düzəldərkən digər
+   işlək funksiyaları, səhifələri və əvvəl təsdiqlənmiş dizaynları pozma.
+4. **Əlavə problem aşkarlanarsa** onu özbaşına düzəltmə — sahibə bildir
+   və ayrıca icazə al. Tapşırığın icrası üçün əlavə dəyişiklik zəruridirsə,
+   əvvəlcə səbəbini izah et (icazədən sonra et).
+5. **Limitlərə qənaət.** Lazımsız analizlər, təkrarlanan testlər,
+   əlaqəsiz araşdırmalar və əlavə dəyişikliklərlə sahibin istifadə limitini
+   sərf etmə. Yalnız tapşırıq üçün zəruri yoxlamaları apar.
+6. **Dürüst hesabat.** Yerinə yetirilməmiş işi tamamlanmış kimi göstərmə.
+   Yoxlanılmamış funksiyanı uğurlu kimi qeyd etmə.
+7. **Daimi yaddaş.** Bu qaydalar bu faylda (CLAUDE.md) saxlanılır və
+   söhbət dəyişsə, yeni sessiya açılsa və ya kontekst sıxlaşdırılsa belə
+   qüvvədədir.
+
+Where §2.3 / §6.2 / §6.3 below allow related changes or finishing without
+asking, §0 wins: anything outside the owner's exact task needs his
+permission first.
+
 ---
 
 ## 1. How this project is built and deployed (check before changing code)
@@ -1293,36 +1332,6 @@ files to the owner separately (they are run by hand in the SQL editor).
   STARTS (_BrowserAwareTransition listens to the route animation) — a browser
   pop (flNav within 700 ms) hides it at once, an in-app pop keeps the fade;
   one fixed widget tree (Visibility maintainState).
-- Main pages swipe in the icons' order (owner, 04.12.2026: "səhifələr keçidi
-  sürüşdürülərək ikonlara görə hərəkət etsin … 1-2-3-4-5, 5-4-3-2-1. Yalnız ana
-  səhifələr"; a swipe used to jump to whatever page the history held):
-  on Yüklər · Xəritə (/tirpark, /services, /fleet) · TIR Bazarı · Mesajlar ·
-  Profil a horizontal swipe moves ONE icon (finger left = the next icon), the
-  page follows the finger, no wrap-around (core/router/tab_swipe.dart,
-  TabSwipe in main_shell.dart, phone only). Sideways lists keep their own
-  swipe; a swipe from the screen's edge (24 pt) always changes the page; on
-  the maps only the edge does (the map keeps its pan); on Mesajlar no right
-  edge (a chat row swiped left still deletes). A tab switch (tap or swipe)
-  REPLACES the browser's history entry (Router.neglect), and the browser's
-  own back / forward swipe on a main page also moves one icon
-  (web/pwa_guard.js 1c, window.flTabInfo / flTabStep); pages opened inside a
-  tab keep their own back step; a sheet / dialog / keyboard turns it off
-  (tab_swipe_test.dart).
-- Start-up screen (owner, 04.12.2026): the logo 56 px (was 72, radius
-  12.5), under it "C — Yol xətti" (the owner's pick of the samples: orange
-  road markings running, faded at the ends; still for less motion) instead
-  of the turning circle (splash_road_test.dart). The splash-pin script
-  (it set #app-loading's height in the Home Screen app) was taken out again
-  (owner, 04.12.2026: "saytın alt və üst hissəsinə toxunma … verdiyim
-  tapşırıqdan kənara çıxma"): #app-loading keeps inset: 0 as before; the
-  page's top and bottom are never changed by a start-up screen task.
-- Smooth ad lists (owner, 04.12.2026: "elanları sürüşdürərkən takılma olur …
-  ilişməsin"): profile pictures (bucket avatars) come from the image service
-  at about their shown size (lightAvatarUrl: 96 · 160 · 240 · 480 px WebP;
-  bigger = the stored file; the stored file is also the fallback), never
-  shrunk on the phone's main thread — every load row, carrier card and chat
-  shows one; TIR Bazarı's "Filtrlər" pill has its own notifier (the page is
-  not rebuilt mid-scroll) (avatar_light_test.dart).
 - Tap shift in the Home Screen app (owner, 04.12.2026, day and night:
   "aşağıdakı ikona basıram, yuxarıdakını seçir"; reopening fixed it for a
   while): pwa_guard.js 5b also checks visualViewport.offsetTop / pageTop and

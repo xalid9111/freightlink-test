@@ -152,10 +152,10 @@ void main() {
     expect((w, h), (512, 512), reason: 'square, at least 112 px');
   });
 
-  test('start-up screen: the new logo (small WebP + PNG, 56 px since 04.12.2026), dark ground and its loader', () {
+  test('start-up screen: the new logo (small WebP + PNG), dark ground and spinner unchanged', () {
     final html = src('web/index.html');
     expect(html, contains('<source srcset="icons/tirlink-splash-v5-144.webp" type="image/webp">'));
-    expect(html, contains('<img src="icons/tirlink-splash-v5-144.png" alt="TırLink" width="56" height="56">'));
+    expect(html, contains('<img src="icons/tirlink-splash-v5-144.png" alt="TırLink" width="72" height="72">'));
     expect(html, isNot(contains('<img src="icons/Icon-192.png"')));
     expect(html, contains('<div class="spinner"></div>'));
     expect(File('web/icons/tirlink-splash-v5-144.webp').lengthSync(), lessThan(20 * 1024),

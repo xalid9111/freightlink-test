@@ -20,7 +20,6 @@ import '../notify/message_alert.dart';
 import '../notify/notify_settings.dart';
 import '../../models/group_models.dart';
 import 'floating_nav.dart';
-import 'tab_swipe.dart';
 import 'safe_navigation.dart';
 import '../widgets/tirlink_wordmark.dart';
 import '../notify/web_push.dart';
@@ -103,19 +102,11 @@ class MainShell extends ConsumerWidget {
     void goTo(int branch) {
       // One tap = one tab switch (iPhone sometimes delivers a tap twice).
       if (!_tabGuard.allow('tab:$branch', DateTime.now())) return;
-      // A tab switch replaces the browser's history entry instead of adding
-      // one (owner, 04.12.2026: the back swipe on a main page jumped to
-      // whichever tab had been open before). The main pages follow the
-      // icons' order by swiping (TabSwipe); pages opened inside a tab keep
-      // their own back step.
-      Router.neglect(
-        context,
-        () => navigationShell.goBranch(
-          branch,
-          // Tapping the already-selected tab resets that tab's stack to
-          // its root instead of doing nothing — standard bottom-nav UX.
-          initialLocation: branch == navigationShell.currentIndex,
-        ),
+      navigationShell.goBranch(
+        branch,
+        // Tapping the already-selected tab resets that tab's stack to
+        // its root instead of doing nothing — standard bottom-nav UX.
+        initialLocation: branch == navigationShell.currentIndex,
       );
     }
 
@@ -160,21 +151,7 @@ class MainShell extends ConsumerWidget {
             Expanded(
               child: MediaQuery(
                 data: outer.removeViewInsets(removeBottom: true),
-                child: FloatingNavScope(
-                  space: space,
-                  // The main pages swipe in the icons' order (owner, 04.12.2026).
-                  child: ValueListenableBuilder<int>(
-                    valueListenable: ShellOverlayObserver.open,
-                    builder: (context, open, child) => TabSwipe(
-                      branch: navigationShell.currentIndex,
-                      path: location,
-                      enabled: open == 0 && !keyboard,
-                      onGo: goTo,
-                      child: child!,
-                    ),
-                    child: navigationShell,
-                  ),
-                ),
+                child: FloatingNavScope(space: space, child: navigationShell),
               ),
             ),
           ],

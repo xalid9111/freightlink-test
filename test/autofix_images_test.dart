@@ -37,10 +37,8 @@ void main() {
 
   test('avatars: a picture that cannot be shown keeps the initials (handled, not reported)', () {
     final a = File('lib/core/widgets/user_avatar.dart').readAsStringSync();
-    // Since 04.12.2026 a failed light picture falls back to the stored file
-    // (avatar_light_test.dart); the error itself is still handled.
-    expect(a, contains('onForegroundImageError: hasImage && !framed ? (_, __) => _fallBack() : null,'));
-    expect(a, contains('_fallBack();\n                  return const SizedBox.shrink();'), reason: 'framed avatars were already handled');
+    expect(a, contains('onForegroundImageError: hasImage && !framed ? (_, __) {} : null,'));
+    expect(a, contains('errorBuilder: (_, __, ___) => const SizedBox.shrink(),'), reason: 'framed avatars were already handled');
     expect(File('lib/features/admin/presentation/admin_pages.dart').readAsStringSync(), contains('onBackgroundImageError:'));
     expect(File('lib/core/autofix/autofix.dart').readAsStringSync(),
         contains("capture(details.exception, details.stack, source: 'flutter', detail: imageErrorDetail(details));"));
