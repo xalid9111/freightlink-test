@@ -1,6 +1,7 @@
 // UTEP Reklam Borclar (owner's approved picture, 03.12.2026; SQL 0141): the
 // open debts with their total, a line to add one; the worker writes a note
 // to delete; the open total goes into Ümumi mənfi; the owner gets a notice.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ import 'package:freightlink/core/localization/app_strings.dart';
 import 'package:freightlink/features/adbiz/domain/adbiz_models.dart';
 import 'package:freightlink/features/adbiz/presentation/adbiz_debts.dart';
 import 'package:freightlink/features/adbiz/presentation/adbiz_notebook_screen.dart';
+import 'package:freightlink/features/notices/notices.dart';
 
 const _s = AppStrings({});
 
@@ -118,5 +120,28 @@ void main() {
     expect(panel, contains('coversToday ? gap - debtSum : gap'));
     expect(src('lib/features/notices/notices.dart'), contains("'adbiz_debt_paid' => s.t('ntf_adb_debt_paid'"));
     expect(src('supabase/migrations/0141_ad_business_debts.sql'), contains("'note_required'"));
+  });
+
+  // Owner, 04.12.2026 (SQL 0143): a new job → "Neuro Reklam +20 AZN" to the
+  // company's owner and the Baş admin; a paid debt also to the Baş admin; a
+  // tap opens the company panel.
+  test('notices: new job "<company> +amount AZN", paid debt, both open the panel', () {
+    String src(String p) => File(p).readAsStringSync();
+    final s = AppStrings(Map<String, String>.from(jsonDecode(src('assets/i18n/az.json')) as Map));
+    const job = AppNotice(id: 'j', type: 'adbiz_entry_new', title: 'Neuro Reklam +20 AZN', body: 'Banner', data: {
+      'company_id': 'c1', 'company': 'Neuro Reklam', 'name': 'Əli', 'title': 'Banner', 'amount': 20,
+    });
+    expect(job.text(s), 'Neuro Reklam +20 AZN');
+    expect(job.detail(), 'Əli · Banner');
+    expect(job.route, '/profile/adbiz/company/c1');
+    const paid = AppNotice(id: 'd', type: 'adbiz_debt_paid', data: {'company_id': 'c1', 'title': 'volvo', 'amount': 100});
+    expect(paid.route, '/profile/adbiz/company/c1');
+    final sql = src('supabase/migrations/0143_ad_business_notices.sql');
+    expect(sql, contains('create trigger trg_adbiz_entry_notice after insert on public.adbiz_entries'));
+    expect(sql, contains('create trigger trg_adbiz_debt_paid_chief_notice after update of deleted_at on public.adbiz_debts'));
+    expect(sql, contains("m.role = 'owner' and m.is_active"));
+    expect(sql, contains('public._chief_admin_ids()'));
+    expect(sql, contains('where r.uid <> v_actor'));
+    expect(sql, isNot(contains('drop table')));
   });
 }
