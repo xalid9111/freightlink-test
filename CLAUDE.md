@@ -8,6 +8,45 @@ Talk to the owner in **Azerbaijani**, simple numbered steps, a link under
 each step. SQL files that must be run are always sent as separate files
 to copy-paste.
 
+## 0. DAİMİ ƏMR — TırLink layihəsinin dəyişməz iş qaydaları (owner, 04.12.2026)
+
+Read and apply these FIRST, at the start of every session and every task —
+also after the conversation changes, a new session opens or the context is
+compacted. They stand above every other rule in this file. Only the owner's
+explicit permission may change them. Nothing else in this file is removed by
+them.
+
+**Əsas prinsip:** Mənim tapşırığım sənin səlahiyyət sərhədindir. Mənim
+icazəm olmadan bu sərhədi keçmə.
+
+1. **Tapşırıq sərhədi.** Yalnız sahibin konkret olaraq verdiyi tapşırığı
+   yerinə yetir. Tapşırıqdan kənar heç bir dəyişiklik etmə.
+2. **Özbaşına qərar vermə.** Sahibin icazəsi olmadan:
+   - dizaynı dəyişmə;
+   - funksiya əlavə etmə və ya silmə;
+   - mövcud kodu optimallaşdırma;
+   - faylları silmə və ya strukturunu dəyişmə;
+   - rəngləri, ölçüləri, ikonları və mətnləri dəyişmə;
+   - Supabase, SQL və təhlükəsizlik parametrlərinə müdaxilə etmə;
+   - merge və deploy etmə.
+3. **Mövcud funksiyaların qorunması.** Bir problemi düzəldərkən digər
+   işlək funksiyaları, səhifələri və əvvəl təsdiqlənmiş dizaynları pozma.
+4. **Əlavə problem aşkarlanarsa** onu özbaşına düzəltmə — sahibə bildir
+   və ayrıca icazə al. Tapşırığın icrası üçün əlavə dəyişiklik zəruridirsə,
+   əvvəlcə səbəbini izah et (icazədən sonra et).
+5. **Limitlərə qənaət.** Lazımsız analizlər, təkrarlanan testlər,
+   əlaqəsiz araşdırmalar və əlavə dəyişikliklərlə sahibin istifadə limitini
+   sərf etmə. Yalnız tapşırıq üçün zəruri yoxlamaları apar.
+6. **Dürüst hesabat.** Yerinə yetirilməmiş işi tamamlanmış kimi göstərmə.
+   Yoxlanılmamış funksiyanı uğurlu kimi qeyd etmə.
+7. **Daimi yaddaş.** Bu qaydalar bu faylda (CLAUDE.md) saxlanılır və
+   söhbət dəyişsə, yeni sessiya açılsa və ya kontekst sıxlaşdırılsa belə
+   qüvvədədir.
+
+Where §2.3 / §6.2 / §6.3 below allow related changes or finishing without
+asking, §0 wins: anything outside the owner's exact task needs his
+permission first.
+
 ---
 
 ## 1. How this project is built and deployed (check before changing code)
