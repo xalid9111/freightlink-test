@@ -105,8 +105,94 @@ Future<Uint8List> renderFramedSquare(Uint8List source, ImageFraming f, int size,
   canvas.drawImageRect(img, Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()), r,
       Paint()..filterQuality = FilterQuality.high);
   final out = await rec.endRecording().toImage(size, size);
+  if (background != null) {
+    // The phone icon (owner, 04.12.2026: "kənarında ağlar olmasın"): a
+    // rounded picture saved on a white square keeps no white corners.
+    final raw = (await out.toByteData(format: ui.ImageByteFormat.rawRgba))!.buffer.asUint8List();
+    if (cleanLightCorners(raw, size, size)) {
+      final buf = await ui.ImmutableBuffer.fromUint8List(raw);
+      final desc = ui.ImageDescriptor.raw(buf, width: size, height: size, pixelFormat: ui.PixelFormat.rgba8888);
+      final cleaned = (await (await desc.instantiateCodec()).getNextFrame()).image;
+      final bytes = await cleaned.toByteData(format: ui.ImageByteFormat.png);
+      return bytes!.buffer.asUint8List();
+    }
+  }
   final bytes = await out.toByteData(format: ui.ImageByteFormat.png);
   return bytes!.buffer.asUint8List();
+}
+
+/// The light, neutral corners outside a rounded picture (filled from the
+/// four corners, plus the soft rim next to them) take the colour of the
+/// picture right next to them. The same rule as cleanCorners in
+/// web/index.html. [rgba] is changed in place; false = nothing to clean.
+@visibleForTesting
+bool cleanLightCorners(Uint8List rgba, int w, int h) {
+  final n = w * h;
+  bool light(int i) {
+    final r = rgba[i * 4], g = rgba[i * 4 + 1], b = rgba[i * 4 + 2];
+    final lo = r < g ? (r < b ? r : b) : (g < b ? g : b);
+    final hi = r > g ? (r > b ? r : b) : (g > b ? g : b);
+    return rgba[i * 4 + 3] < 128 || (lo >= 110 && hi - lo <= 40);
+  }
+
+  var mask = Uint8List(n);
+  final stack = <int>[];
+  for (final i in [0, w - 1, (h - 1) * w, n - 1]) {
+    if (light(i) && mask[i] == 0) {
+      mask[i] = 1;
+      stack.add(i);
+    }
+  }
+  if (stack.isEmpty) return false;
+  while (stack.isNotEmpty) {
+    final i = stack.removeLast();
+    final x = i % w, y = i ~/ w;
+    for (final (qx, qy) in [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)]) {
+      if (qx < 0 || qy < 0 || qx >= w || qy >= h) continue;
+      final j = qy * w + qx;
+      if (mask[j] == 0 && light(j)) {
+        mask[j] = 1;
+        stack.add(j);
+      }
+    }
+  }
+  Uint8List grow(Uint8List m, int steps) {
+    for (var s = 0; s < steps; s++) {
+      final next = Uint8List.fromList(m);
+      for (var i = 0; i < n; i++) {
+        if (m[i] == 1) continue;
+        final x = i % w, y = i ~/ w;
+        if ((x > 0 && m[i - 1] == 1) || (x < w - 1 && m[i + 1] == 1) || (y > 0 && m[i - w] == 1) || (y < h - 1 && m[i + w] == 1)) {
+          next[i] = 1;
+        }
+      }
+      m = next;
+    }
+    return m;
+  }
+
+  final rim = (w / 128).round() < 2 ? 2 : (w / 128).round();
+  mask = grow(mask, rim);
+  final near = grow(mask, rim + 2);
+  final r = <int>[], g = <int>[], b = <int>[];
+  for (var i = 0; i < n; i++) {
+    if (near[i] == 1 && mask[i] == 0) {
+      r.add(rgba[i * 4]);
+      g.add(rgba[i * 4 + 1]);
+      b.add(rgba[i * 4 + 2]);
+    }
+  }
+  if (r.isEmpty) return false;
+  int med(List<int> a) => (a..sort())[a.length >> 1];
+  final cr = med(r), cg = med(g), cb = med(b);
+  for (var i = 0; i < n; i++) {
+    if (mask[i] == 0) continue;
+    rgba[i * 4] = cr;
+    rgba[i * 4 + 1] = cg;
+    rgba[i * 4 + 2] = cb;
+    rgba[i * 4 + 3] = 255;
+  }
+  return true;
 }
 
 /// Where the picture lands in a square frame of side [s]: like BoxFit.cover,

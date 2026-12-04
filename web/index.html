@@ -137,6 +137,13 @@
       border-radius: 16px;
       overflow: hidden;
     }
+    /* The Baş admin's start-up picture as it is (owner, 04.12.2026): no
+       rounding of its own, no spinner next to it; while a first start reads
+       which picture it is, nothing shows (no second picture). */
+    #app-loading[data-custom-splash] img { border-radius: 0; overflow: visible; }
+    #app-loading[data-custom-splash] .spinner,
+    #app-loading.logos-pending picture,
+    #app-loading.logos-pending .spinner { visibility: hidden; }
     #app-loading .spinner {
       width: 28px;
       height: 28px;
@@ -371,23 +378,150 @@
     });
   }
 
-  function iconPng(image, size, maskable) {
+  // A rounded picture saved on a white square (owner, 04.12.2026: "kənarında
+  // ağlar olmasın"): the light, neutral corners outside the picture's own
+  // rounded edge (filled from the four corners) take the colour of the
+  // picture right next to them, so no white shows at an icon's edge.
+  function cleanCorners(image) {
+    var iw = image.naturalWidth || image.width, ih = image.naturalHeight || image.height;
+    var k = Math.min(1, 1024 / Math.max(iw, ih));
+    var W = Math.round(iw * k), H = Math.round(ih * k);
+    var c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    var ctx = c.getContext('2d');
+    ctx.drawImage(image, 0, 0, W, H);
+    var img = ctx.getImageData(0, 0, W, H), d = img.data, n = W * H;
+    function light(i) {
+      var r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
+      var lo = Math.min(r, g, b), hi = Math.max(r, g, b);
+      return d[i * 4 + 3] < 128 || (lo >= 110 && hi - lo <= 40);
+    }
+    var mask = new Uint8Array(n), stack = [];
+    [0, W - 1, (H - 1) * W, n - 1].forEach(function (i) { if (light(i)) { mask[i] = 1; stack.push(i); } });
+    if (!stack.length) return image;
+    while (stack.length) {
+      var i = stack.pop(), x = i % W, y = (i / W) | 0;
+      [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].forEach(function (q) {
+        if (q[0] < 0 || q[1] < 0 || q[0] >= W || q[1] >= H) return;
+        var j = q[1] * W + q[0];
+        if (!mask[j] && light(j)) { mask[j] = 1; stack.push(j); }
+      });
+    }
+    // Grow over the soft rim between the white and the picture.
+    function grow(m, steps) {
+      for (var s = 0; s < steps; s++) {
+        var next = m.slice();
+        for (var i = 0; i < n; i++) {
+          if (m[i]) continue;
+          var x = i % W, y = (i / W) | 0;
+          if ((x > 0 && m[i - 1]) || (x < W - 1 && m[i + 1]) || (y > 0 && m[i - W]) || (y < H - 1 && m[i + W])) next[i] = 1;
+        }
+        m = next;
+      }
+      return m;
+    }
+    var rim = Math.max(2, Math.round(W / 128));
+    mask = grow(mask, rim);
+    var near = grow(mask, rim + 2), r = [], g = [], b = [];
+    for (var i2 = 0; i2 < n; i2++) {
+      if (near[i2] && !mask[i2]) { r.push(d[i2 * 4]); g.push(d[i2 * 4 + 1]); b.push(d[i2 * 4 + 2]); }
+    }
+    if (!r.length) return image;
+    function med(a) { a.sort(function (p, q) { return p - q; }); return a[a.length >> 1]; }
+    var cr = med(r), cg = med(g), cb = med(b);
+    for (var i3 = 0; i3 < n; i3++) {
+      if (!mask[i3]) continue;
+      d[i3 * 4] = cr; d[i3 * 4 + 1] = cg; d[i3 * 4 + 2] = cb; d[i3 * 4 + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    return c;
+  }
+
+  // The ground of the uploaded icon = the median colour of its outer ring
+  // of pixels (owner, 04.12.2026: no ground or edge the upload does not ask
+  // for). Android's own splash after a tap on the Home Screen icon is
+  // manifest background_color + this icon, so the same colour there leaves
+  // no square around the logo.
+  function iconGround(image) {
+    var n = 64, c = document.createElement('canvas');
+    c.width = c.height = n;
+    var ctx = c.getContext('2d');
+    ctx.drawImage(image, 0, 0, n, n);
+    var d = ctx.getImageData(0, 0, n, n).data, r = [], g = [], b = [];
+    for (var i = 0; i < n * n; i++) {
+      var x = i % n, y = (i / n) | 0;
+      if (x > 1 && y > 1 && x < n - 2 && y < n - 2) continue;
+      if (d[i * 4 + 3] < 250) continue;
+      r.push(d[i * 4]); g.push(d[i * 4 + 1]); b.push(d[i * 4 + 2]);
+    }
+    if (!r.length) return null;
+    function med(a) { a.sort(function (p, q) { return p - q; }); return a[a.length >> 1]; }
+    var hex = '#' + [med(r), med(g), med(b)].map(function (v) { return (v < 16 ? '0' : '') + v.toString(16); }).join('');
+    return { hex: hex.toUpperCase(), r: med(r), g: med(g), b: med(b) };
+  }
+
+  // Where the logo is in the picture (fractions of the side): its visual
+  // centre (midway between its box centre and its mass centre) and how far
+  // it reaches from there — pixels clearly unlike the ground.
+  function iconFit(image, ground) {
+    var n = 128, c = document.createElement('canvas');
+    c.width = c.height = n;
+    var ctx = c.getContext('2d');
+    ctx.drawImage(image, 0, 0, n, n);
+    var d = ctx.getImageData(0, 0, n, n).data, pts = [];
+    var x0 = n, x1 = 0, y0 = n, y1 = 0, sx = 0, sy = 0, sw = 0;
+    for (var i = 0; i < n * n; i++) {
+      var k = i * 4;
+      var diff = Math.abs(d[k] - ground.r) + Math.abs(d[k + 1] - ground.g) + Math.abs(d[k + 2] - ground.b);
+      if (d[k + 3] < 128 || diff < 150) continue;
+      var x = (i % n + 0.5) / n, y = (((i / n) | 0) + 0.5) / n;
+      pts.push(x, y);
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      sx += x * diff; sy += y * diff; sw += diff;
+    }
+    if (!sw) return null;
+    var cx = ((x0 + x1) / 2 + sx / sw) / 2, cy = ((y0 + y1) / 2 + sy / sw) / 2, reach = 0;
+    for (var j = 0; j < pts.length; j += 2) {
+      var dx = pts[j] - cx, dy = pts[j + 1] - cy;
+      reach = Math.max(reach, Math.sqrt(dx * dx + dy * dy) + 0.5 / n);
+    }
+    return { cx: cx, cy: cy, reach: reach };
+  }
+
+  function iconPng(image, size, maskable, fit, ground) {
     var canvas = document.createElement('canvas');
     canvas.width = canvas.height = size;
     var ctx = canvas.getContext('2d');
-    if (maskable) {
-      ctx.fillStyle = '#02050C';
-      ctx.fillRect(0, 0, size, size);
-    } else {
+    var iw = image.naturalWidth || image.width, ih = image.naturalHeight || image.height;
+    if (!maskable || !fit || !ground) {
       ctx.beginPath();
       ctx.roundRect(0, 0, size, size, size * 20 / 88);
       ctx.clip();
+      var f0 = Math.min(size / iw, size / ih), w0 = iw * f0, h0 = ih * f0;
+      ctx.drawImage(image, (size - w0) / 2, (size - h0) / 2, w0, h0);
+      return canvas.toDataURL('image/png');
     }
-    // The whole square fits inside the maskable safe circle (radius 40%).
-    var side = maskable ? size * 0.56 : size;
-    var factor = Math.min(side / image.naturalWidth, side / image.naturalHeight);
-    var w = image.naturalWidth * factor, h = image.naturalHeight * factor;
-    ctx.drawImage(image, (size - w) / 2, (size - h) / 2, w, h);
+    // Maskable (Android Home Screen): the uploaded picture, its logo's visual
+    // centre in the middle, only as small as needed so the whole logo stays
+    // inside Android's safe circle (radius 40 %); the picture fades softly
+    // into its own ground colour towards the edge, so circle / rounded masks
+    // never cut the logo and no square edge shows.
+    var scale = Math.min(1, 0.38 / fit.reach);
+    var w = size * scale, h = size * scale * ih / iw;
+    var x = size / 2 - fit.cx * w, y = size / 2 - fit.cy * h;
+    ctx.fillStyle = ground.hex;
+    ctx.fillRect(0, 0, size, size);
+    var t = document.createElement('canvas');
+    t.width = t.height = size;
+    var tc = t.getContext('2d');
+    tc.drawImage(image, x, y, w, h);
+    tc.globalCompositeOperation = 'destination-in';
+    var g = tc.createRadialGradient(size / 2, size / 2, size * 0.41, size / 2, size / 2, size * 0.5);
+    g.addColorStop(0, 'rgba(0,0,0,1)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    tc.fillStyle = g;
+    tc.fillRect(0, 0, size, size);
+    ctx.drawImage(t, 0, 0);
     return canvas.toDataURL('image/png');
   }
 
@@ -396,6 +530,7 @@
     builtIn.forEach(function (p) { p[0].setAttribute('href', p[1]); });
     releaseManifest();
     if (!url) return;
+    // iPhone: the uploaded square itself (iOS rounds its corners).
     links('link[rel="apple-touch-icon"]').forEach(function (l) { l.setAttribute('href', url); });
     Promise.all([
       iconImage(url),
@@ -407,13 +542,21 @@
       // An earlier request must not reinstate an icon after reset or upload.
       if (revision !== iconRevision) return;
       var image = values[0], m = values[1], rounded = {};
+      try { image = cleanCorners(image); } catch (e) {}
+      var ground = null, fit = null;
+      try {
+        ground = iconGround(image);
+        if (ground) fit = iconFit(image, ground);
+      } catch (e) {}
       m.icons = [192, 512].flatMap(function (size) {
         rounded[size] = iconPng(image, size, false);
         return [
           { src: rounded[size], sizes: size + 'x' + size, type: 'image/png', purpose: 'any' },
-          { src: iconPng(image, size, true), sizes: size + 'x' + size, type: 'image/png', purpose: 'maskable' }
+          { src: iconPng(image, size, true, fit, ground), sizes: size + 'x' + size, type: 'image/png', purpose: 'maskable' }
         ];
       });
+      // Android's splash ground = the icon's own ground (no square).
+      if (ground) m.background_color = ground.hex;
       links('link[rel="icon"]').forEach(function (l) {
         var size = Number((l.getAttribute('sizes') || '').split('x')[0]) || 32;
         l.setAttribute('href', rounded[size] || iconPng(image, size, false));
@@ -427,6 +570,9 @@
     }).catch(function () {});
   }
 
+  // The app's own start-up screen (#app-loading, before the app's first
+  // frame): the Baş admin's "Yüklənmə səhifəsi" picture as it is — its own
+  // proportions and transparency, no rounding, no second picture, no spinner.
   function applySplash(url) {
     if (!url) return;
     var box = document.getElementById('app-loading');
@@ -437,6 +583,39 @@
     if (img) img.setAttribute('src', url);
   }
 
+  // A device that has never run the app has no copy yet: read the public
+  // site_logos row here (the same public address + key as the start-up
+  // animation, at most 1.5 s, the built-in logo hidden meanwhile), so the
+  // first start and a first "Ana ekrana əlavə et" already use the Baş
+  // admin's pictures.
+  function fetchLogos(done) {
+    var meta = document.querySelector('meta[name="fl-supabase"]');
+    var base = meta && meta.getAttribute('data-url');
+    var key = meta && meta.getAttribute('data-key');
+    if (!base || !key || base.indexOf('__') === 0 || !/^https:[/][/][a-z0-9.-]+$/.test(base) ||
+        typeof fetch !== 'function' || typeof AbortController !== 'function') {
+      done(null);
+      return;
+    }
+    var finished = false, ctrl = new AbortController();
+    function finish(o) { if (!finished) { finished = true; clearTimeout(timer); done(o); } }
+    var timer = setTimeout(function () { ctrl.abort(); finish(null); }, 1500);
+    fetch(base + '/rest/v1/site_logos?select=slot,url', {
+      signal: ctrl.signal,
+      headers: { apikey: key, Authorization: 'Bearer ' + key },
+    }).then(function (r) {
+      if (!r.ok) throw new Error('site_logos ' + r.status);
+      return r.json();
+    }).then(function (rows) {
+      if (!Array.isArray(rows)) throw new Error('site_logos');
+      var o = {};
+      rows.forEach(function (r) {
+        if (r && typeof r.slot === 'string' && typeof r.url === 'string' && /^https:[/][/]/.test(r.url)) o[r.slot] = r.url;
+      });
+      finish(o);
+    }).catch(function () { finish(null); });
+  }
+
   var saved = read();
   if (!saved.splash && document.documentElement.classList.contains('day')) {
     var source = document.querySelector('#app-loading picture source');
@@ -444,8 +623,26 @@
     if (source) source.setAttribute('srcset', 'icons/tirlink-splash-day-v5-144.webp');
     if (image) image.setAttribute('src', 'icons/tirlink-splash-day-v5-144.png');
   }
-  applySplash(saved.splash);
-  applyIcon(saved.app_icon);
+  if (localStorage.getItem(KEY) == null) {
+    var box = document.getElementById('app-loading');
+    if (box) box.classList.add('logos-pending');
+    fetchLogos(function (o) {
+      if (box) box.classList.remove('logos-pending');
+      if (!o || localStorage.getItem(KEY) != null) return; // the app answered first
+      try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {}
+      if (o.splash && box && !box.classList.contains('is-leaving')) applySplash(o.splash);
+      else if (!o.splash && document.documentElement.classList.contains('day')) {
+        var src = document.querySelector('#app-loading picture source');
+        var im = document.querySelector('#app-loading img');
+        if (src) src.setAttribute('srcset', 'icons/tirlink-splash-day-v5-144.webp');
+        if (im) im.setAttribute('src', 'icons/tirlink-splash-day-v5-144.png');
+      }
+      applyIcon(o.app_icon);
+    });
+  } else {
+    applySplash(saved.splash);
+    applyIcon(saved.app_icon);
+  }
 
   window.flLogos = {
     // From the app: keep the logos on the device and update the icon links now
