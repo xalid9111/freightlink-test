@@ -92,4 +92,59 @@ void main() {
     expect(sql, contains('if not public.is_chief_admin()'));
     expect(sql, contains("_admin_log('site_logo.set'"));
   });
+
+  // Owner, 04.12.2026: the Baş admin's uploads (Admin → Loqolar) are what
+  // Android and iPhone use — the built-in manifest icons are only the
+  // fallback; the start-up picture is shown as it is.
+  test('admin icon → apple-touch + Android manifest; start-up picture as it is', () {
+    final html = src('web/index.html');
+    final js = html.substring(html.indexOf('<script id="site-logos">'), html.indexOf('window.flLogos = {'));
+    // iPhone: the uploaded square itself.
+    expect(js, contains("links('link[rel=\"apple-touch-icon\"]').forEach(function (l) { l.setAttribute('href', url); });"));
+    // Android: maskable from the upload, its logo's visual centre, inside the
+    // safe circle, its own ground; splash ground = that ground.
+    expect(js, contains('iconFit(image, ground)'));
+    expect(js, contains('Math.min(1, 0.38 / fit.reach)'));
+    expect(js, contains('if (ground) m.background_color = ground.hex;'));
+    expect(js, contains("purpose: 'maskable'"));
+    // A device that never ran the app reads the public row itself.
+    expect(js, contains('/rest/v1/site_logos?select=slot,url'));
+    expect(js, contains("box.classList.add('logos-pending')"));
+    // The start-up picture: no rounding, no spinner beside it.
+    expect(html, contains('#app-loading[data-custom-splash] img { border-radius: 0; overflow: visible; }'));
+    expect(html, contains('#app-loading[data-custom-splash] .spinner,'));
+    // Night: the page's dark ground to the edges, only the logo (57 pt wide)
+    // in the middle — a tile / white corners of the picture never show
+    // (owner's picture, 04.12.2026: "Yüklənmə səhifəsi belə görünməlidir").
+    expect(js, contains('var SPLASH_LOGO_PT = 57;'));
+    expect(js, contains('try { cut = splashCut(image); } catch (e) {}'));
+    expect(js, contains("box.classList.add('splash-pending');"));
+    expect(js, contains('setTimeout(function () { show(url); }, 1500);'));
+    expect(html, contains('#app-loading.splash-pending picture,'));
+  });
+
+  // Owner, 04.12.2026 ("kənarında ağlar olmasın"): a rounded logo saved on a
+  // white square becomes a phone icon with no white corners; the white logo
+  // inside stays white.
+  testWidgets('phone icon: white corners outside a rounded logo take its ground', (t) async {
+    await t.runAsync(() async {
+      final rec = ui.PictureRecorder();
+      final c = Canvas(rec);
+      c.drawColor(const Color(0xFFFFFFFF), BlendMode.src);
+      c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(0, 0, 200, 200), const Radius.circular(44)),
+          Paint()..color = const Color(0xFF141414));
+      c.drawCircle(const Offset(100, 100), 30, Paint()..color = const Color(0xFFFFFFFF));
+      final srcPng = (await (await rec.endRecording().toImage(200, 200)).toByteData(format: ui.ImageByteFormat.png))!
+          .buffer
+          .asUint8List();
+      final png = await renderFramedSquare(srcPng, ImageFraming.centre, 128, background: kAppIconGround);
+      final out = (await (await ui.instantiateImageCodec(png)).getNextFrame()).image;
+      final px = (await out.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+      int lum(int x, int y) => px.getUint8((y * 128 + x) * 4) + px.getUint8((y * 128 + x) * 4 + 1);
+      for (final (x, y) in [(0, 0), (127, 0), (0, 127), (127, 127), (3, 3), (8, 2)]) {
+        expect(lum(x, y), lessThan(80), reason: 'corner ($x, $y) not white');
+      }
+      expect(lum(64, 64), greaterThan(480), reason: 'the logo stays white');
+    });
+  });
 }
