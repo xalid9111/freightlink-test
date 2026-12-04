@@ -577,3 +577,78 @@ String? adbizDebtPhone(String raw) {
 double adbizDebtTotal(Iterable<AdbizDebt> debts) =>
     (debts.fold<double>(0, (s, d) => s + d.amount) * 100).roundToDouble() / 100;
 
+
+/// Kassa (0144, owner 04.12.2026): one worker's cash since the day after his
+/// last "Kassa bağlandı" — cash jobs (not by card) − his rasxod − his salary
+/// (20 AZN a weekday, 10 AZN on Sunday unless the Baş admin changed it).
+/// Shown only on the owner's panel.
+class AdbizKassaRow {
+  final String userId, name;
+  final DateTime? from;
+  final double cash, expenses, salary, amount, weekday, sunday;
+  const AdbizKassaRow(
+      {required this.userId,
+      required this.name,
+      this.from,
+      required this.cash,
+      required this.expenses,
+      required this.salary,
+      required this.amount,
+      required this.weekday,
+      required this.sunday});
+
+  factory AdbizKassaRow.fromJson(Map<String, dynamic> j) => AdbizKassaRow(
+        userId: j['user_id'] as String,
+        name: (j['name'] as String?) ?? '',
+        from: _t(j['from']),
+        cash: _d(j['cash']),
+        expenses: _d(j['expenses']),
+        salary: _d(j['salary']),
+        amount: _d(j['amount']),
+        weekday: _d(j['weekday']),
+        sunday: _d(j['sunday']),
+      );
+}
+
+/// One "Kassa bağlandı" in the history: the amount, the dates, who closed it.
+class AdbizKassaClose {
+  final String id, userId, name, closedByName;
+  final DateTime? from, through, closedAt;
+  final double amount;
+  const AdbizKassaClose(
+      {required this.id,
+      required this.userId,
+      required this.name,
+      required this.closedByName,
+      this.from,
+      this.through,
+      this.closedAt,
+      required this.amount});
+
+  factory AdbizKassaClose.fromJson(Map<String, dynamic> j) => AdbizKassaClose(
+        id: j['id'] as String,
+        userId: j['user_id'] as String,
+        name: (j['name'] as String?) ?? '',
+        closedByName: (j['closed_by_name'] as String?) ?? '',
+        from: _t(j['from']),
+        through: _t(j['through']),
+        closedAt: _t(j['closed_at']),
+        amount: _d(j['amount']),
+      );
+}
+
+class AdbizKassa {
+  final List<AdbizKassaRow> rows;
+  final List<AdbizKassaClose> history;
+  const AdbizKassa({required this.rows, required this.history});
+
+  factory AdbizKassa.fromJson(Map<String, dynamic> j) => AdbizKassa(
+        rows: [for (final r in (j['rows'] as List? ?? const [])) AdbizKassaRow.fromJson(Map<String, dynamic>.from(r as Map))],
+        history: [
+          for (final r in (j['history'] as List? ?? const [])) AdbizKassaClose.fromJson(Map<String, dynamic>.from(r as Map))
+        ],
+      );
+
+  /// Every worker's kassa together.
+  double get total => (rows.fold<double>(0, (s, r) => s + r.amount) * 100).roundToDouble() / 100;
+}
