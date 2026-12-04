@@ -687,6 +687,65 @@
     }).catch(function () { finish(null); });
   }
 
+  // iPhone's own launch screen (owner, 04.12.2026: the 1–2 s frame after a
+  // tap on the Home Screen icon, before the page loads). iOS keeps an
+  // apple-touch-startup-image when the site is added to the Home Screen, so
+  // one is made here for this phone's screen: the Baş admin's phone icon
+  // (Admin → Loqolar; else the built-in icon), the same in day and night,
+  // where the start-up page's logo stands; the ground black at night and
+  // white by day (the clock bar is the solid black / white one already).
+  var startupImageRevision = 0;
+  function statusBarPt(w, h) {
+    if (h <= 736) return 20;
+    if (w === 375) return 44;
+    if (w === 414) return 44;
+    if (w === 390 || w === 428) return 47;
+    if (w === 393 || w === 430) return 54;
+    return 62;
+  }
+  function applyStartupImage(iconUrl, customSplash) {
+    var revision = ++startupImageRevision;
+    try {
+      if (!/iPhone|iPod/.test(navigator.userAgent)) return;
+      var w = Math.min(screen.width, screen.height), h = Math.max(screen.width, screen.height);
+      var dpr = window.devicePixelRatio || 1;
+      var day = document.documentElement.classList.contains('day');
+      var src = iconUrl || builtIn.filter(function (p) {
+        return p[0].getAttribute('rel') === 'apple-touch-icon';
+      }).map(function (p) { return p[1]; })[0];
+      if (!src) return;
+      iconImage(src).then(function (image) {
+        if (revision !== startupImageRevision) return;
+        try { image = cleanCorners(image); } catch (e) {}
+        var c = document.createElement('canvas');
+        c.width = Math.round(w * dpr);
+        c.height = Math.round(h * dpr);
+        var ctx = c.getContext('2d');
+        ctx.fillStyle = day ? '#FFFFFF' : '#000000';
+        ctx.fillRect(0, 0, c.width, c.height);
+        // The start-up page's logo: 72 pt, in the middle of the page under
+        // the clock bar; with the spinner under it (built-in start-up logo)
+        // the pair is centred, so the logo is 24 pt higher.
+        var bar = statusBarPt(w, h), side = 72;
+        var cy = bar + (h - bar) / 2 - (customSplash ? 0 : 24);
+        var x = (w / 2 - side / 2) * dpr, y = (cy - side / 2) * dpr, s = side * dpr;
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(x, y, s, s, s * 20 / 88);
+        ctx.clip();
+        ctx.drawImage(image, x, y, s, s);
+        ctx.restore();
+        links('link[rel="apple-touch-startup-image"]').forEach(function (l) { l.remove(); });
+        var link = document.createElement('link');
+        link.rel = 'apple-touch-startup-image';
+        link.media = '(device-width: ' + w + 'px) and (device-height: ' + h + 'px) and (-webkit-device-pixel-ratio: ' +
+          dpr + ') and (orientation: portrait)';
+        link.href = c.toDataURL('image/png');
+        document.head.appendChild(link);
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
   var saved = read();
   if (!saved.splash && document.documentElement.classList.contains('day')) {
     var source = document.querySelector('#app-loading picture source');
@@ -699,7 +758,8 @@
     if (box) box.classList.add('logos-pending');
     fetchLogos(function (o) {
       if (box) box.classList.remove('logos-pending');
-      if (!o || localStorage.getItem(KEY) != null) return; // the app answered first
+      if (!o) { applyStartupImage(null, false); return; }
+      if (localStorage.getItem(KEY) != null) return; // the app answered first
       try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {}
       if (o.splash && box && !box.classList.contains('is-leaving')) applySplash(o.splash);
       else if (!o.splash && document.documentElement.classList.contains('day')) {
@@ -709,10 +769,12 @@
         if (im) im.setAttribute('src', 'icons/tirlink-splash-day-v5-144.png');
       }
       applyIcon(o.app_icon);
+      applyStartupImage(o.app_icon, !!o.splash);
     });
   } else {
     applySplash(saved.splash);
     applyIcon(saved.app_icon);
+    applyStartupImage(saved.app_icon, !!saved.splash);
   }
 
   window.flLogos = {
@@ -723,6 +785,7 @@
         var o = JSON.parse(json) || {};
         localStorage.setItem(KEY, JSON.stringify(o));
         applyIcon(o.app_icon);
+        applyStartupImage(o.app_icon, !!o.splash);
       } catch (e) {}
     }
   };
