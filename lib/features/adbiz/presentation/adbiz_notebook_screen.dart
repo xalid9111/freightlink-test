@@ -10,6 +10,7 @@ import '../../finance/domain/finance_models.dart';
 import '../data/adbiz_repository.dart';
 import '../domain/adbiz_models.dart';
 import 'adbiz_debts.dart';
+import 'adbiz_kassa.dart';
 import 'adbiz_providers.dart';
 import 'adbiz_widgets.dart';
 
@@ -834,6 +835,12 @@ class _AdbizDayPanelState extends ConsumerState<AdbizDayPanel> {
             label: Text(s.t('adb_delete_day')),
           ),
         ),
+      ],
+      // "Kassa bağlandı" (0144): the worker's own closed day of today.
+      if (!_open && !widget.manager && day.workDate == today) ...[
+        const SizedBox(height: 10),
+        AdbizKassaCloseButton(s: s),
+        const SizedBox(height: 10),
       ],
       if (!_open && !widget.manager && !workerReopen)
         Text(s.t(day.closedAutomatically(today) ? 'adb_closed_auto' : 'adb_closed_note'),

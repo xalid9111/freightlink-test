@@ -180,3 +180,21 @@ final adbizCompanyDebtsProvider = StreamProvider.autoDispose.family<List<AdbizDe
   });
 });
 
+
+/// The owner's panel Kassa (0144); null = not ready (SQL not run) / not allowed.
+final adbizKassaProvider = FutureProvider.autoDispose.family<AdbizKassa?, String>((ref, companyId) async {
+  try {
+    return await ref.watch(adbizRepositoryProvider).kassa(companyId);
+  } catch (_) {
+    return null;
+  }
+});
+
+/// The worker's own "Kassa bağlandı" today (0144); null = not ready.
+final adbizKassaClosedTodayProvider = FutureProvider.autoDispose<bool?>((ref) async {
+  try {
+    return await ref.watch(adbizRepositoryProvider).kassaClosedToday();
+  } catch (_) {
+    return null;
+  }
+});

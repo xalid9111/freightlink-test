@@ -14,6 +14,7 @@ import '../data/adbiz_repository.dart';
 import '../domain/adbiz_models.dart';
 import 'adbiz_notebook_screen.dart' show adbizAmount, adbizConfirmDeleteDay, adbizMonthTitle, adbizNum;
 import 'adbiz_debts.dart';
+import 'adbiz_kassa.dart';
 import 'adbiz_providers.dart';
 import 'adbiz_widgets.dart';
 
@@ -93,6 +94,7 @@ class _AdbizCompanyScreenState extends ConsumerState<AdbizCompanyScreen> {
     ref.invalidate(adbizExpensesProvider);
     ref.invalidate(adbizCompaniesProvider);
     ref.invalidate(adbizMeProvider);
+    ref.invalidate(adbizKassaProvider);
   }
 
   void _shift(int dir) => _setView(
@@ -194,6 +196,14 @@ class _AdbizCompanyScreenState extends ConsumerState<AdbizCompanyScreen> {
     );
     if (r == null || !mounted) return;
     await _run(s, () => ref.read(adbizRepositoryProvider).memberTarget(w.userId, r.$2), done: s.t('adb_saved'));
+  }
+
+  /// ⋯ → "Maaş" (Baş admin only, 0144): weekday + Sunday amounts.
+  Future<void> _workerSalary(AppStrings s, AdbizWorkerSum w) async {
+    final row = ref.read(adbizKassaProvider(widget.companyId)).valueOrNull?.rows.where((r) => r.userId == w.userId).firstOrNull;
+    final r = await showAdbizSalaryDialog(context, s, weekday: row?.weekday ?? 20, sunday: row?.sunday ?? 10);
+    if (r == null || !mounted) return;
+    await _run(s, () => ref.read(adbizRepositoryProvider).salarySet(w.userId, r.$1, r.$2), done: s.t('adb_saved'));
   }
 
   Future<void> _editCompany(AppStrings s, AdbizCompany c) async {
@@ -358,6 +368,7 @@ class _AdbizCompanyScreenState extends ConsumerState<AdbizCompanyScreen> {
     final rep = ref.watch(adbizReportProvider(_key));
     final exps = ref.watch(adbizExpensesProvider(_key)).valueOrNull ?? const <AdbizExpense>[];
     final r = rep.valueOrNull;
+    final kassa = ref.watch(adbizKassaProvider(widget.companyId)).valueOrNull;
     final title = TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: AppColors.adbText);
 
     // 1. Gün · Ay · İl | ‹ date ›.
@@ -543,6 +554,7 @@ class _AdbizCompanyScreenState extends ConsumerState<AdbizCompanyScreen> {
                 'task' => _workerTask(s, w),
                 'active' => _run(s, () => ref.read(adbizRepositoryProvider).memberSetActive(w.userId, !w.isActive), done: s.t('adb_saved')),
                 'target' => _memberTarget(s, w),
+                'salary' => _workerSalary(s, w),
                 'owner' => _run(s, () => ref.read(adbizRepositoryProvider).memberSet(w.userId, widget.companyId, 'owner'), done: s.t('adb_saved')),
                 'worker' => _run(s, () => ref.read(adbizRepositoryProvider).memberSet(w.userId, widget.companyId, 'worker'), done: s.t('adb_saved')),
                 _ => null,
@@ -553,6 +565,8 @@ class _AdbizCompanyScreenState extends ConsumerState<AdbizCompanyScreen> {
                 if (canStaff && (chief || w.role == 'worker'))
                   PopupMenuItem(value: 'active', child: Text(s.t(w.isActive ? 'adb_deactivate' : 'adb_activate'))),
                 if (chief) PopupMenuItem(value: 'target', child: Text(s.t('adb_personal_target'))),
+                if (chief && kassa != null)
+                  PopupMenuItem(value: 'salary', key: ValueKey('adb-menu-salary-${w.userId}'), child: Text(s.t('adb_salary'))),
                 if (chief && w.role == 'worker') PopupMenuItem(value: 'owner', child: Text(s.t('adb_make_owner'))),
                 if (chief && w.role == 'owner') PopupMenuItem(value: 'worker', child: Text(s.t('adb_make_worker'))),
               ],
@@ -860,6 +874,7 @@ class _AdbizCompanyScreenState extends ConsumerState<AdbizCompanyScreen> {
             onChanged: _refresh,
           ),
           gap,
+          if (kassa != null) ...[AdbizKassaCard(s: s, kassa: kassa, chief: chief, onChanged: _refresh), gap],
           if (targetCard != null) ...[targetCard, gap],
           if (wordsCard != null) ...[wordsCard, gap],
           expenses,
