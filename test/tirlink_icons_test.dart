@@ -77,10 +77,10 @@ void main() {
     final manifest = jsonDecode(src('web/manifest.json')) as Map<String, dynamic>;
     final icons = [for (final i in manifest['icons'] as List) i as Map<String, dynamic>];
     expect(icons.map((i) => i['src']), [
-      'icons/tirlink-icon-v6-192.png',
-      'icons/tirlink-icon-v6-512.png',
-      'icons/tirlink-icon-v5-maskable-192.png',
-      'icons/tirlink-icon-v5-maskable-512.png',
+      'icons/tirlink-icon-v7-192.png',
+      'icons/tirlink-icon-v7-512.png',
+      'icons/tirlink-icon-v7-maskable-192.png',
+      'icons/tirlink-icon-v7-maskable-512.png',
     ]);
     for (final i in icons) {
       final (w, h, type) = png('web/${i['src']}');
@@ -173,8 +173,8 @@ void main() {
     await t.runAsync(() async {
       for (final p in [
         'web/icons/tirlink-apple-touch-v5.png',
-        'web/icons/tirlink-icon-v6-512.png',
-        'web/icons/tirlink-icon-v5-maskable-512.png'
+        'web/icons/tirlink-icon-v7-512.png',
+        'web/icons/tirlink-icon-v7-maskable-512.png'
       ]) {
         final codec = await ui.instantiateImageCodec(File(p).readAsBytesSync());
         final img = (await codec.getNextFrame()).image;
@@ -182,7 +182,7 @@ void main() {
         final n = img.width;
         int alpha(int x, int y) => px.getUint8((y * n + x) * 4 + 3);
         for (final (x, y) in [(0, 0), (0, n - 1), (n - 1, 0), (n - 1, n - 1)]) {
-          expect(alpha(x, y), p.contains('v6') ? 0 : 255, reason: p);
+          expect(alpha(x, y), p.contains('icon-v7-512') ? 0 : 255, reason: p);
         }
         expect(alpha(n ~/ 2, n ~/ 2), 255, reason: p);
 
@@ -204,6 +204,58 @@ void main() {
         ]) {
           expect(light(x, y), lessThan(120), reason: '$p at ($x, $y): no white corner / frame');
         }
+      }
+    });
+  });
+
+  // Android (owner, 04.12.2026): the splash after a tap on the Home Screen
+  // icon is the manifest background_color + a manifest icon — the icons'
+  // ground must be exactly that colour (no square around the logo), and the
+  // maskable icon keeps every logo pixel (arrow, dots) inside the 80 % safe
+  // circle, centred, so circle / rounded masks never cut it.
+  testWidgets('android: icon ground = background_color, logo centred in the safe circle', (t) async {
+    final manifest = jsonDecode(src('web/manifest.json')) as Map<String, dynamic>;
+    expect(manifest['background_color'], '#02050C');
+    await t.runAsync(() async {
+      for (final p in [
+        'web/icons/tirlink-icon-v7-192.png',
+        'web/icons/tirlink-icon-v7-512.png',
+        'web/icons/tirlink-icon-v7-maskable-192.png',
+        'web/icons/tirlink-icon-v7-maskable-512.png',
+      ]) {
+        final codec = await ui.instantiateImageCodec(File(p).readAsBytesSync());
+        final img = (await codec.getNextFrame()).image;
+        final px = (await img.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+        final n = img.width;
+        final maskable = p.contains('maskable');
+        var sx = 0.0, sy = 0.0, sw = 0.0, far = 0.0;
+        for (var y = 0; y < n; y++) {
+          for (var x = 0; x < n; x++) {
+            final i = (y * n + x) * 4;
+            if (px.getUint8(i + 3) < 255) continue;
+            final r = px.getUint8(i), g = px.getUint8(i + 1), b = px.getUint8(i + 2);
+            final d = (r - 2).abs() + (g - 5).abs() + (b - 12).abs();
+            if (d <= 3) continue; // the flat ground
+            final w = d.toDouble();
+            sx += x * w;
+            sy += y * w;
+            sw += w;
+            if (d > 60) {
+              final dx = (x + 0.5) / n - 0.5, dy = (y + 0.5) / n - 0.5;
+              final r2 = dx * dx + dy * dy;
+              if (r2 > far) far = r2;
+            }
+          }
+        }
+        // Ground pixels at the edges / inside the tile's corner curve.
+        for (final (fx, fy) in [(0.12, 0.12), (0.88, 0.88), (0.5, 0.04), (0.04, 0.5)]) {
+          final i = ((fy * (n - 1)).round() * n + (fx * (n - 1)).round()) * 4;
+          expect([px.getUint8(i), px.getUint8(i + 1), px.getUint8(i + 2)], [2, 5, 12], reason: '$p ground');
+        }
+        if (maskable) expect(far, lessThan(0.4 * 0.4), reason: '$p logo inside the safe circle');
+        // Optical centre: between the box centre and the mass centre.
+        expect((sx / sw / n - 0.5).abs(), lessThan(0.08), reason: '$p x');
+        expect((sy / sw / n - 0.5).abs(), lessThan(0.06), reason: '$p y');
       }
     });
   });
