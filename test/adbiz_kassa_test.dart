@@ -120,6 +120,8 @@ void main() {
     final nb = File('lib/features/adbiz/presentation/adbiz_notebook_screen.dart').readAsStringSync();
     expect(nb, contains('AdbizMyKassaCard('));
     expect(nb, isNot(contains('AdbizKassaView(')));
+    // Computer: Kassa at the top of the right column, above Borclar (owner's picture, 05.12.2026).
+    expect(nb, contains('if (showKassa) ...[AdbizMyKassaCard(s: s), const SizedBox(height: 12)],\n          summary, const SizedBox(height: 12), debtCard,'));
     // Closing the day asks "Maaşı götür" (Bəli / Xeyr) — the worker himself.
     expect(nb, contains('if (!widget.manager && mounted) await adbizAskSalary(context, ref, s);'));
     final panel = File('lib/features/adbiz/presentation/adbiz_company_screen.dart').readAsStringSync();

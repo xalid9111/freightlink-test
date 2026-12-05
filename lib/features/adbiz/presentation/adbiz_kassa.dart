@@ -230,14 +230,15 @@ class _AdbizMyKassaCardState extends ConsumerState<AdbizMyKassaCard> {
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Icon(Icons.account_balance_wallet_outlined, color: AppColors.online, size: 28),
+          Icon(Icons.savings_outlined, color: AppColors.online, size: 28),
           const SizedBox(width: 8),
           Text(s.t('adb_kassa'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.text)),
         ]),
         const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(color: AppColors.online.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: AppColors.online.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.online, width: 1.6)),
           child: Row(children: [
             Expanded(child: Text(s.t('adb_kassa_now'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.text))),
             Text(adbizAmount(k.amount),
