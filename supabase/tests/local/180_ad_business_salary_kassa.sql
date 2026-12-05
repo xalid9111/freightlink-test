@@ -45,7 +45,10 @@ update public.adbiz_days set status = 'closed', closed_at = now() where id in (s
 -- An old 0144 close (v2 = false) stays in the history but does not cut the count.
 insert into public.adbiz_kassa_closes (company_id, user_id, from_date, through_date, cash, expenses, salary, amount)
   select (select id from t where k = 'c'), :worker, date '2026-12-04', public._adbiz_today(), 0, 0, 0, 0;
-insert into n values ('s', public._adbiz_salary_rate(:worker, public._adbiz_today()));
+-- The salary recorded below is 04.12's (a Friday): compare with that day's
+-- rate, not today's — on a Sunday the old-style rate pays 10 (owner, 06.12.2026).
+insert into n values ('s', public._adbiz_salary_rate(:worker, date '2026-12-04')),
+                     ('st', public._adbiz_salary_rate(:worker, public._adbiz_today()));
 -- 0145 recorded 04.12's salary for everyone who worked that day (here by hand:
 -- the test day is made after the migration). Rates: the same every day here.
 insert into public.adbiz_salary_payments (company_id, user_id, work_date, amount, paid_at)
@@ -76,20 +79,20 @@ select tests.check((public.adbiz_my_kassa() ->> 'amount')::numeric = 85 - (selec
   'S8 the worker sees his kassa: 85 − 04.12 salary');
 select tests.check((public.adbiz_salary_take() ->> 'already')::boolean = false, 'S9 Maaşı götürdüm');
 select tests.check((public.adbiz_salary_take() ->> 'already')::boolean, 'S10 a second tap takes nothing more');
-select tests.check((public.adbiz_my_kassa() ->> 'amount')::numeric = 85 - 2 * (select v from n where k = 's')
+select tests.check((public.adbiz_my_kassa() ->> 'amount')::numeric = 85 - ((select v from n where k = 's') + (select v from n where k = 'st'))
                    and (public.adbiz_my_kassa() ->> 'salary_taken')::boolean, 'S11 the salary leaves the kassa');
 
 -- Today: 40 cash, the day closed — still no automatic salary.
 insert into t values ('today', public.adbiz_open_day());
 select public.adbiz_add_entry((select id from t where k = 'today'), 'Vizitka', 40, null, false);
 select public.adbiz_close_day((select id from t where k = 'today'));
-select tests.check((public.adbiz_my_kassa() ->> 'amount')::numeric = 125 - 2 * (select v from n where k = 's'),
+select tests.check((public.adbiz_my_kassa() ->> 'amount')::numeric = 125 - ((select v from n where k = 's') + (select v from n where k = 'st')),
   'S12 closing today adds nothing but the jobs');
 
 -- The owner's page: today + the earlier rest.
 select tests.login(:owner);
-select tests.check((select (j ->> 'cash_today')::numeric = 40 and (j ->> 'salary_today')::numeric = (select v from n where k = 's')
-                           and (j ->> 'previous')::numeric = 85 - (select v from n where k = 's') and (j ->> 'amount')::numeric = 125 - 2 * (select v from n where k = 's')
+select tests.check((select (j ->> 'cash_today')::numeric = 40 and (j ->> 'salary_today')::numeric = (select v from n where k = 'st')
+                           and (j ->> 'previous')::numeric = 85 - (select v from n where k = 's') and (j ->> 'amount')::numeric = 125 - ((select v from n where k = 's') + (select v from n where k = 'st'))
                            and (j ->> 'salary_taken')::boolean
                       from public.adbiz_kassa_detail(:worker) j), 'S13 page: earlier 85, cash +40, salary −, end');
 
@@ -102,7 +105,7 @@ select tests.check(public.adbiz_kassa_close(:worker) = (select id from t where k
 select tests.login(:worker);
 select tests.check((public.adbiz_my_kassa() ->> 'amount')::numeric = 0, 'S16 the kassa starts again from 0');
 reset role;
-select tests.check((select amount = 125 - 2 * (select v from n where k = 's') and v2 and closed_by = 'a0000000-0000-4000-8000-0000000000f1'::uuid
+select tests.check((select amount = 125 - ((select v from n where k = 's') + (select v from n where k = 'st')) and v2 and closed_by = 'a0000000-0000-4000-8000-0000000000f1'::uuid
                       from public.adbiz_kassa_closes where id = (select id from t where k = 'k1')),
   'S17 history: the amount and who closed it');
 insert into public.adbiz_entries (day_id, company_id, user_id, title, amount, paid_card, created_at)
@@ -110,7 +113,7 @@ insert into public.adbiz_entries (day_id, company_id, user_id, title, amount, pa
 set role authenticated;
 select tests.login(:chief);
 select tests.check((select (j ->> 'amount')::numeric = 30 and (j ->> 'previous')::numeric = 85 - (select v from n where k = 's')
-                           and (j ->> 'closed_today')::numeric = 125 - 2 * (select v from n where k = 's')
+                           and (j ->> 'closed_today')::numeric = 125 - ((select v from n where k = 's') + (select v from n where k = 'st'))
                            and jsonb_array_length(j -> 'history') = 2
                       from public.adbiz_kassa_detail(:worker) j), 'S18 after the close only the new job counts');
 select public.adbiz_salary_set(:worker, 25, 12);
