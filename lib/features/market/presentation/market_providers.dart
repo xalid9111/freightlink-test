@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/keep_for.dart';
 import '../../auth/presentation/providers/auth_providers.dart';
 import '../data/market_repository.dart';
 import '../domain/market_models.dart';
@@ -40,6 +41,7 @@ class MarketFeedController extends StateNotifier<MarketFeedState> {
 }
 
 final marketFeedProvider = StateNotifierProvider.autoDispose<MarketFeedController, MarketFeedState>((ref) {
+  keepFor(ref, kKeepListsFor);
   ref.watch(currentUserIdProvider);
   return MarketFeedController(ref.watch(marketRepositoryProvider), ref.watch(marketFilterProvider));
 });
@@ -106,12 +108,14 @@ final marketVipLatestProvider = FutureProvider.autoDispose.family<List<MarketLis
 /// All VIP ads, newest VIP first (phone: among the ads, chessboard as on
 /// the Loads page — vipChessboard, owner 24.10.2026).
 final marketVipQueueProvider = FutureProvider.autoDispose.family<List<MarketListing>, MarketCategory?>((ref, c) {
+  keepFor(ref, kKeepListsFor);
   ref.watch(currentUserIdProvider);
   return ref.watch(marketRepositoryProvider).vipLatest(category: c, limit: 24);
 });
 
 /// Premium ads for the top of the phone feed (0066).
 final marketPremiumQueueProvider = FutureProvider.autoDispose.family<List<MarketListing>, MarketCategory?>((ref, c) {
+  keepFor(ref, kKeepListsFor);
   ref.watch(currentUserIdProvider);
   return ref.watch(marketRepositoryProvider).premiumLatest(category: c);
 });
