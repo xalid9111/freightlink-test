@@ -85,8 +85,8 @@ void main() {
     expect(find.text('adb_kassa_closed_by: Founder'), findsOneWidget);
   });
 
-  testWidgets('Maaş: both the weekday and the Sunday amount are editable', (t) async {
-    (double, double)? got;
+  testWidgets('Maaş: the daily pay, the Sunday bonus and "Hər gün əlavə" are editable (0150)', (t) async {
+    (double, double, double)? got;
     await t.pumpWidget(MaterialApp(
       home: Builder(
         builder: (ctx) => TextButton(
@@ -99,9 +99,10 @@ void main() {
     await t.pumpAndSettle();
     await t.enterText(find.byKey(const ValueKey('adb-salary-weekday')), '25');
     await t.enterText(find.byKey(const ValueKey('adb-salary-sunday')), '12.5');
+    await t.enterText(find.byKey(const ValueKey('adb-salary-extra')), '3');
     await t.tap(find.byKey(const ValueKey('adb-salary-save')));
     await t.pumpAndSettle();
-    expect(got, (25.0, 12.5));
+    expect(got, (25.0, 12.5, 3.0));
   });
 
   testWidgets('the worker card: hidden before 0145, only the amount — no salary / close buttons', (t) async {

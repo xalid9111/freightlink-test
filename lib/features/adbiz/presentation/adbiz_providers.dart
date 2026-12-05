@@ -202,6 +202,16 @@ final adbizMyKassaProvider = FutureProvider.autoDispose<AdbizMyKassa?>((ref) asy
   }
 });
 
+/// "Hesabda yığılıb" (0150): null = the worker himself; null value = not
+/// ready (SQL not run) / not allowed.
+final adbizBonusProvider = FutureProvider.autoDispose.family<AdbizBonus?, String?>((ref, userId) async {
+  try {
+    return await ref.watch(adbizRepositoryProvider).bonus(userId);
+  } catch (_) {
+    return null;
+  }
+});
+
 /// The owner's / Baş admin's Kassa page of one worker (0145).
 final adbizKassaDetailProvider = FutureProvider.autoDispose.family<AdbizKassaDetail, String>(
     (ref, userId) => ref.watch(adbizRepositoryProvider).kassaDetail(userId));
