@@ -12,6 +12,7 @@ import '../domain/adbiz_models.dart';
 import 'adbiz_debts.dart';
 import 'adbiz_kassa.dart';
 import 'adbiz_providers.dart';
+import 'adbiz_salary.dart' show AdbizMyAccountCard;
 import 'adbiz_widgets.dart';
 
 /// "Reklam iş dəftəri" (owner, 10.11.2026; the owner's picture of the
@@ -883,20 +884,37 @@ class _AdbizDayPanelState extends ConsumerState<AdbizDayPanel> {
         list,
         const SizedBox(height: 10),
         expenseCard,
-        // Kassa (0145): only in the worker's own notebook, on today's day.
-        if (!wide && showKassa) ...[const SizedBox(height: 10), AdbizMyKassaCard(s: s)],
+        // Kassa (0145): only in the worker's own notebook, on today's day;
+        // under it his own card (photo, bonus, Hesabda yığılıb).
+        if (!wide && showKassa) ...[
+          const SizedBox(height: 10),
+          AdbizMyKassaCard(s: s),
+          const SizedBox(height: 10),
+          AdbizMyAccountCard(s: s),
+        ],
         if (!wide) ...[const SizedBox(height: 10), debtCard],
         const SizedBox(height: 12),
         actions,
       ]);
       if (!wide) return main;
-      // Computer: the day's summary on the right (owner's picture).
+      // Computer: the right column (owner's approved picture, 05.12.2026) —
+      // the worker's today: Kassa with Hədəf · Gəlir · Xərc · Kartla (in
+      // place of "Günün yekunu"), his own card, Borclar; otherwise the day's
+      // summary and Borclar as before.
       return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(child: main),
         const SizedBox(width: 14),
         SizedBox(width: 300, child: Column(children: [
-          if (showKassa) ...[AdbizMyKassaCard(s: s), const SizedBox(height: 12)],
-          summary, const SizedBox(height: 12), debtCard,
+          if (showKassa) ...[
+            AdbizMyKassaCard(s: s, day: (target: showTarget ? p.target : null, income: p.collected, spent: p.spent, card: v113 ? card : 0)),
+            const SizedBox(height: 12),
+            AdbizMyAccountCard(s: s),
+            const SizedBox(height: 12),
+          ] else ...[
+            summary,
+            const SizedBox(height: 12),
+          ],
+          debtCard,
         ])),
       ]);
     });

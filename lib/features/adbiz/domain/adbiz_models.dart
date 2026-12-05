@@ -591,6 +591,8 @@ class AdbizKassaRow {
   final int owedDays;
   /// "Hər gün əlavə" and the account (0150; 0 / false before it is run).
   final double extra, bonusBalance;
+  /// The Baş admin's bonus set and not taken yet (0151); null = none.
+  final double? adminOpen;
   /// The rate is the 0150 kind: Sunday pays the weekday amount, [sunday] is a bonus.
   final bool sundayBonus;
   const AdbizKassaRow(
@@ -607,6 +609,7 @@ class AdbizKassaRow {
       this.owedDays = 0,
       this.extra = 0,
       this.bonusBalance = 0,
+      this.adminOpen,
       this.sundayBonus = false});
 
   factory AdbizKassaRow.fromJson(Map<String, dynamic> j) => AdbizKassaRow(
@@ -623,6 +626,7 @@ class AdbizKassaRow {
         owedDays: _d(j['owed_days']).round(),
         extra: _d(j['extra']),
         bonusBalance: _d(j['bonus_balance']),
+        adminOpen: j['admin_open'] == null ? null : _d(j['admin_open']),
         sundayBonus: j['sunday_bonus'] == true,
       );
 }
@@ -645,6 +649,9 @@ class AdbizBonus {
   final List<AdbizBonusDay> days;
   final double? lastPaidAmount;
   final DateTime? lastPaidAt;
+  /// The Baş admin's bonus (0151): set and not taken (null = none) / taken, in the account.
+  final double? adminOpen;
+  final double adminTaken;
   const AdbizBonus(
       {required this.balance,
       required this.weekday,
@@ -655,7 +662,9 @@ class AdbizBonus {
       required this.salaryTaken,
       required this.days,
       this.lastPaidAmount,
-      this.lastPaidAt});
+      this.lastPaidAt,
+      this.adminOpen,
+      this.adminTaken = 0});
 
   factory AdbizBonus.fromJson(Map<String, dynamic> j) {
     final last = j['last_payout'] is Map ? Map<String, dynamic>.from(j['last_payout'] as Map) : null;
@@ -674,6 +683,8 @@ class AdbizBonus {
       ],
       lastPaidAmount: last == null ? null : _d(last['amount']),
       lastPaidAt: last == null ? null : _t(last['paid_at']),
+      adminOpen: j['admin_open'] == null ? null : _d(j['admin_open']),
+      adminTaken: _d(j['admin_taken']),
     );
   }
 

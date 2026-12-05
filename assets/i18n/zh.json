@@ -2685,5 +2685,21 @@
   "adb_bonus_none": "尚无累计",
   "adb_companies": "公司",
   "adb_sunday_short": "周日",
-  "adb_kassa_general": "总收银"
+  "adb_kassa_general": "总收银",
+  "adb_bonus_word": "奖金",
+  "adb_bonus_take": "领取奖金",
+  "adb_bonus_take_ask": "领取奖金？",
+  "adb_bonus_take_body": "{sum} 将计入您的账户。",
+  "adb_bonus_take_yes": "是，领取",
+  "adb_bonus_taken": "奖金已计入您的账户 ✓",
+  "adb_day_warning": "注意：未领取的日薪将计入您的账户",
+  "adb_admin_bonus": "奖金",
+  "adb_admin_bonus_set": "设定奖金",
+  "adb_admin_bonus_amount": "奖金金额 (AZN)",
+  "adb_admin_bonus_open": "奖金：{sum} · 未领取",
+  "adb_admin_bonus_remove": "删除奖金",
+  "adb_admin_bonus_remove_ask": "删除奖金？",
+  "adb_admin_bonus_remove_body": "{name} 的 {sum} 奖金将被删除。",
+  "adb_admin_bonus_removed": "奖金已删除",
+  "adb_admin_bonus_part": "管理员奖金"
 }

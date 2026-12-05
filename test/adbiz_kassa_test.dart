@@ -117,12 +117,32 @@ void main() {
     expect(find.byType(ButtonStyleButton), findsNothing, reason: 'the Baş admin closes the kassa; the salary is asked on closing the day');
   });
 
+  testWidgets('the Kassa card on the computer: Hədəf · Gəlir · Xərc · Kartla (owner\'s picture)', (t) async {
+    await t.pumpWidget(_host(const AdbizMyKassaCard(s: _s, day: (target: 235, income: 105, spent: 7.5, card: 15)),
+        overrides: [adbizMyKassaProvider.overrideWith((ref) async => const AdbizMyKassa(amount: 152.5, salaryToday: 20, salaryTaken: false))]));
+    await t.pump();
+    expect(_text(t, 'adb-my-kassa-target'), '235.00 AZN');
+    expect(_text(t, 'adb-my-kassa-income'), '105.00 AZN');
+    expect(_text(t, 'adb-my-kassa-spent'), '7.50 AZN');
+    expect(_text(t, 'adb-my-kassa-card'), '15.00 AZN');
+    // The target hidden from the worker: three numbers.
+    await t.pumpWidget(_host(const AdbizMyKassaCard(s: _s, day: (target: null, income: 105, spent: 7.5, card: 15)),
+        overrides: [adbizMyKassaProvider.overrideWith((ref) async => const AdbizMyKassa(amount: 152.5, salaryToday: 20, salaryTaken: false))]));
+    await t.pump();
+    expect(find.byKey(const ValueKey('adb-my-kassa-target')), findsNothing);
+    expect(find.byKey(const ValueKey('adb-my-kassa-income')), findsOneWidget);
+  });
+
   test('wired: notebook = the worker card only; panel = the list + the page route; Maaş for the Baş admin', () {
     final nb = File('lib/features/adbiz/presentation/adbiz_notebook_screen.dart').readAsStringSync();
     expect(nb, contains('AdbizMyKassaCard('));
     expect(nb, isNot(contains('AdbizKassaView(')));
     // Computer: Kassa at the top of the right column, above Borclar (owner's picture, 05.12.2026).
-    expect(nb, contains('if (showKassa) ...[AdbizMyKassaCard(s: s), const SizedBox(height: 12)],\n          summary, const SizedBox(height: 12), debtCard,'));
+    // Computer (owner's approved picture, 05.12.2026): Kassa with the day's
+    // four numbers, the worker's own card, then Borclar; else Günün yekunu.
+    expect(nb, contains('AdbizMyKassaCard(s: s, day: (target: showTarget ? p.target : null, income: p.collected, spent: p.spent, card: v113 ? card : 0)),'));
+    expect(nb.indexOf('AdbizMyKassaCard(s: s, day:'), lessThan(nb.indexOf('AdbizMyAccountCard(s: s),\n            const SizedBox(height: 12),\n          ] else ...[\n            summary,')));
+    expect(nb, contains('          debtCard,\n        ])),'));
     // Closing the day asks "Maaşı götür" (Bəli / Xeyr) — the worker himself.
     expect(nb, contains('if (!widget.manager && mounted) await adbizAskSalary(context, ref, s);'));
     final panel = File('lib/features/adbiz/presentation/adbiz_company_screen.dart').readAsStringSync();

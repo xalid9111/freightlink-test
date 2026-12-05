@@ -2685,5 +2685,21 @@
   "adb_bonus_none": "Nothing saved yet",
   "adb_companies": "Companies",
   "adb_sunday_short": "Sunday",
-  "adb_kassa_general": "Total cash box"
+  "adb_kassa_general": "Total cash box",
+  "adb_bonus_word": "BONUS",
+  "adb_bonus_take": "Take the bonus",
+  "adb_bonus_take_ask": "Take the bonus?",
+  "adb_bonus_take_body": "{sum} will be added to your account.",
+  "adb_bonus_take_yes": "Yes, take it",
+  "adb_bonus_taken": "The bonus was added to your account ✓",
+  "adb_day_warning": "Note: a daily pay you do not take goes to your account",
+  "adb_admin_bonus": "Bonus",
+  "adb_admin_bonus_set": "Set a bonus",
+  "adb_admin_bonus_amount": "Bonus amount (AZN)",
+  "adb_admin_bonus_open": "Bonus: {sum} · not taken",
+  "adb_admin_bonus_remove": "Remove the bonus",
+  "adb_admin_bonus_remove_ask": "Remove the bonus?",
+  "adb_admin_bonus_remove_body": "The {sum} bonus for {name} will be removed.",
+  "adb_admin_bonus_removed": "The bonus was removed",
+  "adb_admin_bonus_part": "Admin bonus"
 }

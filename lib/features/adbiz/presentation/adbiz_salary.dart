@@ -7,6 +7,13 @@ import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/router/safe_navigation.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/gif.dart';
+import '../../../core/widgets/framed_image.dart';
+import '../../../core/widgets/image_frame_editor.dart';
+import '../../../core/widgets/user_avatar.dart';
+import '../../../repositories/profile_repository.dart';
+import '../../auth/presentation/providers/auth_providers.dart';
+import 'package:image_picker/image_picker.dart';
 import '../data/adbiz_repository.dart';
 import '../domain/adbiz_models.dart';
 import 'adbiz_company_screen.dart' show AdbizGlass;
@@ -42,7 +49,17 @@ class AdbizSalaryCard extends StatelessWidget {
   final AdbizKassa kassa;
   final String? company;
   final void Function(AdbizKassaRow row) onEdit, onPay;
-  const AdbizSalaryCard({super.key, required this.s, required this.kassa, this.company, required this.onEdit, required this.onPay});
+  /// 🎁 Bonus / Bonusu sil (0151, the Baş admin); null = not offered.
+  final void Function(AdbizKassaRow row)? onBonus, onBonusRemove;
+  const AdbizSalaryCard(
+      {super.key,
+      required this.s,
+      required this.kassa,
+      this.company,
+      required this.onEdit,
+      required this.onPay,
+      this.onBonus,
+      this.onBonusRemove});
 
   @override
   Widget build(BuildContext context) {
@@ -92,6 +109,41 @@ class AdbizSalaryCard extends StatelessWidget {
             ] else
               _chip(s.t('adb_sunday_short'), adbizAmount(r.sunday)),
           ]),
+          // The Baş admin's bonus (0151): set → the worker sees it; open = can be removed.
+          if (onBonus != null) ...[
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              if (r.adminOpen != null)
+                Text(s.t('adb_admin_bonus_open', {'sum': adbizAmount(r.adminOpen!)}),
+                    key: ValueKey('adb-admin-bonus-open-${r.userId}'),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.adbIncome)),
+              OutlinedButton.icon(
+                key: ValueKey('adb-admin-bonus-${r.userId}'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.adbIncome,
+                  side: BorderSide(color: AppColors.adbIncome),
+                  visualDensity: VisualDensity.compact,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                onPressed: () => onBonus!(r),
+                icon: const Icon(Icons.card_giftcard_outlined, size: 18),
+                label: Text(s.t('adb_admin_bonus')),
+              ),
+              if (r.adminOpen != null && onBonusRemove != null)
+                OutlinedButton.icon(
+                  key: ValueKey('adb-admin-bonus-remove-${r.userId}'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.danger,
+                    side: BorderSide(color: AppColors.danger),
+                    visualDensity: VisualDensity.compact,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  onPressed: () => onBonusRemove!(r),
+                  icon: const Icon(Icons.close, size: 18),
+                  label: Text(s.t('adb_admin_bonus_remove')),
+                ),
+            ]),
+          ],
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
@@ -172,36 +224,282 @@ Future<void> adbizPayBonus(BuildContext context, WidgetRef ref, AppStrings s, Ad
   }
 }
 
-/// In the worker's Kassa card: "Hesabda yığılıb · 19 AZN ›" → Mənim hesabım.
-/// Hidden before 0150 is run and while nothing is set for him.
-class AdbizMyBonusLine extends ConsumerWidget {
+/// 🎁 Bonus (0151, the Baş admin): the amount (an open one prefilled).
+Future<void> adbizSetAdminBonus(BuildContext context, WidgetRef ref, AppStrings s, AdbizKassaRow row) async {
+  final ctrl = TextEditingController(text: row.adminOpen == null ? '' : adbizNumText(row.adminOpen!));
+  final amount = await showDialog<double>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      key: const ValueKey('adb-admin-bonus-dialog'),
+      title: Text(s.t('adb_admin_bonus_set')),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(row.name, style: TextStyle(color: AppColors.textSoft)),
+        const SizedBox(height: 8),
+        TextField(
+          key: const ValueKey('adb-admin-bonus-amount'),
+          controller: ctrl,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(labelText: s.t('adb_admin_bonus_amount')),
+        ),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(s.t('adb_no'))),
+        FilledButton(
+          key: const ValueKey('adb-admin-bonus-save'),
+          onPressed: () {
+            final v = double.tryParse(ctrl.text.trim().replaceAll(',', '.'));
+            if (v != null && v > 0) Navigator.pop(ctx, v);
+          },
+          child: Text(s.t('adb_save')),
+        ),
+      ],
+    ),
+  );
+  ctrl.dispose();
+  if (amount == null || !context.mounted) return;
+  try {
+    await ref.read(adbizRepositoryProvider).adminBonusSet(row.userId, amount);
+    ref.invalidate(adbizKassaProvider);
+    ref.invalidate(adbizBonusProvider);
+    if (context.mounted) adbizSnack(context, s.t('adb_saved'));
+  } catch (e) {
+    if (context.mounted) adbizSnack(context, adbizError(s, e));
+  }
+}
+
+/// "Bonusu sil" (0151, the Baş admin): asked first; only a bonus not taken.
+Future<void> adbizRemoveAdminBonus(BuildContext context, WidgetRef ref, AppStrings s, AdbizKassaRow row) async {
+  final open = row.adminOpen;
+  if (open == null) return;
+  if (!await adbizKassaAsk(context, s,
+      key: 'adb-admin-bonus-remove-ask',
+      icon: Icons.card_giftcard_outlined,
+      color: AppColors.danger,
+      title: s.t('adb_admin_bonus_remove_ask'),
+      amount: adbizAmount(open),
+      body: s.t('adb_admin_bonus_remove_body', {'name': row.name, 'sum': adbizAmount(open)}),
+      ok: s.t('adb_admin_bonus_remove'))) {
+    return;
+  }
+  try {
+    await ref.read(adbizRepositoryProvider).adminBonusRemove(row.userId);
+    ref.invalidate(adbizKassaProvider);
+    ref.invalidate(adbizBonusProvider);
+    if (context.mounted) adbizSnack(context, s.t('adb_admin_bonus_removed'));
+  } catch (e) {
+    if (context.mounted) adbizSnack(context, adbizError(s, e));
+  }
+}
+
+/// The worker's own card (owner's approved picture, 05.12.2026): his photo
+/// with a camera (he changes it here), his name in capitals, the Baş admin's
+/// bonus on a green ribbon with "Bonusu götür" (0151), the warning and
+/// "Hesabda yığılıb" = the daily pay not taken + the account (0150 / 0151) ›
+/// Mənim hesabım. Hidden before 0145 is run.
+class AdbizMyAccountCard extends ConsumerStatefulWidget {
   final AppStrings s;
-  const AdbizMyBonusLine({super.key, required this.s});
+  const AdbizMyAccountCard({super.key, required this.s});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AdbizMyAccountCard> createState() => _AdbizMyAccountCardState();
+}
+
+class _AdbizMyAccountCardState extends ConsumerState<AdbizMyAccountCard> {
+  bool _busy = false, _uploading = false;
+
+  AppStrings get s => widget.s;
+
+  /// "Bonusu götür": asked first, then it joins the account.
+  Future<void> _take(double amount) async {
+    if (_busy) return; // a double tap never takes twice
+    if (!await adbizKassaAsk(context, s,
+        key: 'adb-bonus-take-ask',
+        icon: Icons.card_giftcard_outlined,
+        color: AppColors.online,
+        title: s.t('adb_bonus_take_ask'),
+        amount: adbizAmount(amount),
+        body: s.t('adb_bonus_take_body', {'sum': adbizAmount(amount)}),
+        ok: s.t('adb_bonus_take_yes'))) {
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await ref.read(adbizRepositoryProvider).adminBonusTake();
+      ref.invalidate(adbizBonusProvider);
+      if (mounted) adbizSnack(context, s.t('adb_bonus_taken'));
+    } catch (e) {
+      if (mounted) adbizSnack(context, adbizError(s, e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// 📷: the worker's own profile photo, the same way as on Profil.
+  Future<void> _changePhoto(String uid) async {
+    try {
+      final file = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1024, maxHeight: 1024, imageQuality: 85);
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      final gif = isGifBytes(bytes);
+      if (gif && bytes.length > kGifMaxBytes) {
+        if (mounted) adbizSnack(context, s.t('profile_gif_too_big'));
+        return;
+      }
+      if (!mounted) return;
+      final framing = await Navigator.of(context, rootNavigator: true).push<ImageFraming>(MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => ImageFrameEditorScreen(
+            image: MemoryImage(bytes), aspect: 1, circle: true, title: s.t('profile_change_photo'), s: s),
+      ));
+      if (framing == null) return;
+      setState(() => _uploading = true);
+      await ref.read(profileRepositoryProvider).uploadAvatar(bytes, contentType: gif ? 'image/gif' : file.mimeType, framing: framing);
+      ref.invalidate(publicProfileProvider(uid));
+    } catch (_) {
+      if (mounted) adbizSnack(context, s.t('profile_photo_error'));
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final k = ref.watch(adbizMyKassaProvider).valueOrNull;
+    if (k == null) return const SizedBox.shrink(); // 0145 not run yet
     final b = ref.watch(adbizBonusProvider(null)).valueOrNull;
-    if (b == null || (!b.sundayBonus && b.balance <= 0)) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: InkWell(
-        key: const ValueKey('adb-my-bonus'),
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => context.pushOnce('/profile/adbiz/account'),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.adbGold, width: 1.2)),
-          child: Row(children: [
-            Icon(Icons.account_balance_wallet_outlined, size: 20, color: AppColors.adbGold),
-            const SizedBox(width: 8),
-            Expanded(child: Text(s.t('adb_bonus_balance'), style: TextStyle(fontSize: 14.5, color: AppColors.text))),
-            Text(adbizAmount(b.balance),
-                key: const ValueKey('adb-my-bonus-amount'),
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.adbGold)),
-            Icon(Icons.chevron_right, color: AppColors.textSoft),
+    final uid = ref.watch(currentUserIdProvider);
+    final profile = uid == null ? null : ref.watch(publicProfileProvider(uid)).valueOrNull;
+    final name = (profile?.fullName ?? ref.watch(currentUserProvider)?.fullName ?? '').trim();
+    final initials = name.isEmpty
+        ? '?'
+        : name.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).take(2).map((p) => p.characters.first.toUpperCase()).join();
+    final open = b?.adminOpen;
+    // "Hesabda yığılıb": the daily pay not taken + the account (owner: "birləşsin").
+    final total = k.owed + (b?.balance ?? 0);
+    return Container(
+      key: const ValueKey('adb-my-account-card'),
+      decoration: BoxDecoration(
+          color: AppColors.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.online, width: 2.4)),
+      padding: const EdgeInsets.fromLTRB(14, 16, 0, 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Stack(clipBehavior: Clip.none, children: [
+            UserAvatar(imageUrl: profile?.avatarUrl, initials: initials, radius: 30),
+            Positioned(
+              right: -4,
+              bottom: -2,
+              child: Material(
+                color: AppColors.card,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  key: const ValueKey('adb-my-photo'),
+                  customBorder: const CircleBorder(),
+                  onTap: uid == null || _uploading ? null : () => _changePhoto(uid),
+                  child: Padding(
+                    padding: const EdgeInsets.all(5),
+                    child: _uploading
+                        ? SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.text))
+                        : Icon(Icons.photo_camera_outlined, size: 16, color: AppColors.text),
+                  ),
+                ),
+              ),
+            ),
           ]),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(right: 14),
+              child: Text(name.toUpperCase(),
+                  key: const ValueKey('adb-my-name'),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 20, letterSpacing: 1, color: AppColors.text)),
+            ),
+          ),
+        ]),
+        // The Baş admin's bonus (0151) on a ribbon to the card's right edge.
+        if (open != null) ...[
+          const SizedBox(height: 14),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Container(
+              key: const ValueKey('adb-my-bonus-ribbon'),
+              padding: const EdgeInsets.fromLTRB(10, 6, 14, 6),
+              decoration: BoxDecoration(
+                  color: AppColors.online,
+                  borderRadius: const BorderRadius.only(topLeft: Radius.circular(8), bottomLeft: Radius.circular(8))),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Column(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.card_giftcard_outlined, size: 30, color: Colors.white),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6)),
+                    child: Text(s.t('adb_bonus_word'),
+                        style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: AppColors.online)),
+                  ),
+                ]),
+                const SizedBox(width: 10),
+                Text(adbizAmount(open),
+                    key: const ValueKey('adb-my-bonus-open'),
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: Colors.white)),
+              ]),
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: TextButton(
+                key: const ValueKey('adb-my-bonus-take'),
+                style: TextButton.styleFrom(foregroundColor: AppColors.online),
+                onPressed: _busy ? null : () => _take(open),
+                child: Text(s.t('adb_bonus_take'),
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, decoration: TextDecoration.underline)),
+              ),
+            ),
+          ),
+        ] else
+          const SizedBox(height: 12),
+        Padding(
+          padding: const EdgeInsets.only(right: 14),
+          child: Text(s.t('adb_day_warning'),
+              key: const ValueKey('adb-my-warning'), style: TextStyle(fontSize: 13.5, color: AppColors.textSoft)),
         ),
-      ),
+        const SizedBox(height: 10),
+        Padding(
+          padding: const EdgeInsets.only(right: 14),
+          child: InkWell(
+            key: const ValueKey('adb-my-bonus'),
+            borderRadius: BorderRadius.circular(14),
+            onTap: () => context.pushOnce('/profile/adbiz/account'),
+            child: Container(
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.online, width: 1.4)),
+              child: Row(children: [
+                const SizedBox(width: 10),
+                Icon(Icons.account_balance_wallet_outlined, size: 20, color: AppColors.adbGold),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(s.t('adb_bonus_balance'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: AppColors.text)),
+                ),
+                Container(
+                  constraints: const BoxConstraints(minHeight: 52),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.online, width: 1.4)),
+                  child: Text(adbizNumText(total),
+                      key: const ValueKey('adb-my-bonus-amount'),
+                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: AppColors.online)),
+                ),
+                Icon(Icons.chevron_right, color: AppColors.text),
+              ]),
+            ),
+          ),
+        ),
+      ]),
     );
   }
 }
@@ -313,6 +611,11 @@ class _AdbizAccountScreenState extends ConsumerState<AdbizAccountScreen> {
                 child: _part(s.t('adb_salary_sunday_bonus'),
                     s.t('adb_bonus_days_calc', {'n': '${b.sundayDays}', 'x': adbizNumText(b.sunday)}), b.sundaySum)),
           ]),
+          // The Baş admin's bonus taken into the account (0151).
+          if (b.adminTaken > 0) ...[
+            const SizedBox(height: 8),
+            _part(s.t('adb_admin_bonus_part'), '', b.adminTaken),
+          ],
           if (b.lastPaidAmount != null && b.lastPaidAt != null) ...[
             const SizedBox(height: 10),
             Text(s.t('adb_bonus_last_paid', {'sum': adbizAmount(b.lastPaidAmount!), 'date': dmy(b.lastPaidAt!.toLocal())}),
@@ -326,7 +629,8 @@ class _AdbizAccountScreenState extends ConsumerState<AdbizAccountScreen> {
         decoration: BoxDecoration(color: AppColors.adbPanelHi, borderRadius: BorderRadius.circular(12)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.adbTextSoft)),
-          Text(calc, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.adbTextSoft)),
+          if (calc.isNotEmpty)
+            Text(calc, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.adbTextSoft)),
           const SizedBox(height: 2),
           Text(adbizAmount(sum), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.adbText)),
         ]),
