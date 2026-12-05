@@ -25,8 +25,12 @@ final myGroupsProvider = FutureProvider<List<ChatGroup>>((ref) async {
 final myGroupMessagesProvider = StreamProvider<List<GroupMessage>>((ref) {
   final uid = ref.watch(currentUserIdProvider);
   if (uid == null) return Stream.value(const <GroupMessage>[]);
-  // re-subscribe when I join / leave a group so RLS-visible rows refresh
-  ref.watch(myMembershipsProvider.select((v) => v.valueOrNull?.length));
+  // re-subscribe when I join / leave a group so RLS-visible rows refresh.
+  // Not before the memberships are known (05.12.2026, measured: the group
+  // messages were read twice at start — once while the memberships were
+  // still loading, again 0.16 s later when their count arrived).
+  final groups = ref.watch(myMembershipsProvider.select(groupCountOrWaiting));
+  if (groups == null) return const Stream<List<GroupMessage>>.empty();
   final repo = ref.watch(groupRepositoryProvider);
   return StartupSteps.after(2, repo.watchMyGroupMessages);
 });
@@ -86,3 +90,11 @@ final userSearchProvider = FutureProvider.autoDispose.family<List<UserHit>, Stri
   await Future<void>.delayed(const Duration(milliseconds: 300));
   return ref.read(groupRepositoryProvider).searchUsers(query);
 });
+
+/// The number of my groups once known (also after a failed read = 0), null
+/// while the first read is still on its way.
+int? groupCountOrWaiting(AsyncValue<List<GroupMember>> v) {
+  if (v.hasValue) return v.value!.length;
+  if (v.hasError) return 0;
+  return null;
+}

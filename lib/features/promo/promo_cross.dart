@@ -8,6 +8,7 @@ import '../../core/localization/app_strings.dart';
 import '../../core/localization/locale_controller.dart';
 import '../../core/router/safe_navigation.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/keep_for.dart';
 import '../../core/widgets/mouse_drag_scroll.dart';
 import '../auth/presentation/providers/auth_providers.dart';
 import '../cargo/presentation/providers/cargo_providers.dart';
@@ -22,6 +23,7 @@ import '../market/domain/market_models.dart' show MarketPromoKind;
 /// before 0102, they run to their end — Yüklər takes no advertising any
 /// more). Ids only, newest first; the loads come from their own provider.
 final promoCrossProvider = FutureProvider.autoDispose.family<List<String>, String>((ref, place) async {
+  keepFor(ref, kKeepListsFor);
   ref.watch(currentUserIdProvider);
   try {
     final res = await SupabaseConfig.client

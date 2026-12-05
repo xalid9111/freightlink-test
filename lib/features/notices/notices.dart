@@ -278,7 +278,7 @@ final myNoticesProvider = StreamProvider<List<AppNotice>>((ref) {
   final uid = ref.watch(currentUserIdProvider);
   if (uid == null) return Stream.value(const <AppNotice>[]);
   final repo = ref.watch(noticesRepositoryProvider);
-  return StartupSteps.after(1, () => liveWithResync(ref, () => repo.watch(uid), () => repo.fetch(uid), every: const Duration(seconds: 20)));
+  return StartupSteps.after(1, () => liveWithResync(ref, () => repo.watch(uid), () => repo.fetch(uid), every: const Duration(seconds: 20), firstReadAfter: kFirstResyncAfter));
 });
 
 /// The settled action notices; asked again only when the set of action

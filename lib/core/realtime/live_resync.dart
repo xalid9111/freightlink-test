@@ -7,8 +7,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// realtime message was late or lost): the realtime stream PLUS a plain
 /// server read at once and every [every]. A realtime error never empties
 /// the list; a failed read is simply tried again on the next tick.
+///
+/// [firstReadAfter] (owner, 05.12.2026: "eyni məlumat iki dəfə yüklənməsin";
+/// measured: the received messages and the notices were read twice at the
+/// same moment at start — Supabase's stream() reads the rows itself before
+/// realtime connects): when given, the first plain read waits that long and
+/// is skipped if the live stream has already answered; the periodic read is
+/// unchanged. Without it the read goes at once, as before (UTEP lists).
+/// The wait used by the received messages and the notices.
+const kFirstResyncAfter = Duration(seconds: 3);
+
 Stream<List<T>> liveWithResync<T>(Ref ref, Stream<List<T>> Function() live, Future<List<T>> Function() read,
-    {required Duration every}) {
+    {required Duration every, Duration? firstReadAfter}) {
   final out = StreamController<List<T>>();
   StreamSubscription<List<T>>? sub;
   var liveRevision = 0;
@@ -34,9 +44,17 @@ Stream<List<T>> liveWithResync<T>(Ref ref, Stream<List<T>> Function() live, Futu
     }
   }
 
-  unawaited(reread());
+  Timer? first;
+  if (firstReadAfter == null) {
+    unawaited(reread());
+  } else {
+    first = Timer(firstReadAfter, () {
+      if (liveRevision == 0) unawaited(reread());
+    });
+  }
   final timer = Timer.periodic(every, (_) => reread());
   ref.onDispose(() {
+    first?.cancel();
     timer.cancel();
     sub?.cancel();
     out.close();
