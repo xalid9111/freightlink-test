@@ -221,7 +221,7 @@ const kRpcMigration = <String, String>{
   'adbiz_company_show_target': '0113_ad_business_texts_card.sql',
   'adbiz_entry_set_card': '0113_ad_business_texts_card.sql',
   'adbiz_company_result_texts_save': '0114_ad_business_result_texts.sql',
-  'adbiz_delete_day': '0115_ad_business_delete_day_months.sql',
+  'adbiz_delete_day': '0148_ad_business_delete_day_salary.sql',
   'adbiz_report_periods': '0115_ad_business_delete_day_months.sql',
   'adbiz_month_import_save': '0116_ad_business_month_import.sql',
   'osm_truck_parks_in_bounds': '0117_osm_truck_parks.sql',

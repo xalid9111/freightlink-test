@@ -114,5 +114,17 @@ select tests.check((select count(*) = 1 from public.adbiz_audit where action = '
 select tests.check((select count(*) = 1 from public.adbiz_audit where action = 'salary.take'), 'S20 salary taken audited');
 select tests.check((select count(*) = 1 from public.adbiz_audit where action = 'kassa.close'), 'S21 kassa close audited');
 
+-- 0148: the owner deletes today's day → its jobs, rasxod AND the salary taken
+-- that date go; the history keeps the salary.
+set role authenticated;
+select tests.login(:owner);
+select public.adbiz_delete_day((select id from t where k = 'today'));
+reset role;
+select tests.check((select count(*) = 0 from public.adbiz_salary_payments where user_id = :worker and work_date = public._adbiz_today()),
+  'S22 deleting the day takes that date''s salary too');
+select tests.check((select count(*) = 2 from public.adbiz_entries where day_id = (select id from t where k = 'd4')),
+  'S23 other days stay');
+select tests.check((select old_value -> 'salary' is not null from public.adbiz_audit where action = 'day.delete'),
+  'S24 the salary is kept in the history');
 select tests.summary('UTEP REKLAM — MAAŞ VƏ KASSA');
 rollback;
