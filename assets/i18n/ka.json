@@ -2701,5 +2701,17 @@
   "adb_admin_bonus_remove_ask": "წავშალოთ ბონუსი?",
   "adb_admin_bonus_remove_body": "{name}-ის {sum} ბონუსი წაიშლება.",
   "adb_admin_bonus_removed": "ბონუსი წაიშალა",
-  "adb_admin_bonus_part": "ადმინის ბონუსი"
+  "adb_admin_bonus_part": "ადმინის ბონუსი",
+  "adb_bonuses_title": "{name} · ბონუსები",
+  "adb_bonuses_hint": "ჯერ გადაუხდელი ბონუსები. წაშლილი ბონუსი ტოვებს ანგარიშს და რჩება ისტორიაში.",
+  "adb_bonus_state_taken": "აღებულია",
+  "adb_bonus_state_open": "ელოდება",
+  "adb_bonus_taken_note": "ანგარიშზეა",
+  "adb_bonus_open_note": "თანამშრომელს ჯერ არ აუღია",
+  "adb_bonus_edit": "რედაქტირება",
+  "adb_bonus_delete_ask": "წავშალოთ ბონუსი?",
+  "adb_bonus_delete_body": "{name}: ბონუსი ანგარიშიდან გავა.",
+  "adb_bonus_yes_delete": "დიახ, წაშლა",
+  "adb_bonuses_paid_note": "გადახდილი ბონუსები უკვე გავიდა სალაროდან — აქ არ ჩანს და არ იცვლება.",
+  "adb_bonuses_none": "გადაუხდელი ბონუსი არ არის"
 }

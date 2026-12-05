@@ -222,6 +222,15 @@ class AdbizRepository {
       _run(() => _c.rpc('adbiz_admin_bonus_set', params: {'p_user': userId, 'p_amount': amount}));
   Future<void> adminBonusRemove(String userId) => _run(() => _c.rpc('adbiz_admin_bonus_remove', params: {'p_user': userId}));
 
+  /// A worker's bonuses not paid yet; edit / delete one (0152, Baş admin only).
+  Future<List<AdbizAdminBonus>> adminBonusList(String userId) => _run(() async {
+        final r = await _c.rpc('adbiz_admin_bonus_list', params: {'p_user': userId});
+        return [for (final e in (r as List? ?? const [])) AdbizAdminBonus.fromJson(Map<String, dynamic>.from(e as Map))];
+      });
+  Future<void> adminBonusEdit(String id, double amount) =>
+      _run(() => _c.rpc('adbiz_admin_bonus_edit', params: {'p_id': id, 'p_amount': amount}));
+  Future<void> adminBonusDelete(String id) => _run(() => _c.rpc('adbiz_admin_bonus_delete', params: {'p_id': id}));
+
   /// "Bonusu götür" (0151): the worker takes his bonus into the account; returns the amount.
   Future<double> adminBonusTake() => _run(() async {
         final r = await _c.rpc('adbiz_admin_bonus_take');

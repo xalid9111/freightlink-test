@@ -2701,5 +2701,17 @@
   "adb_admin_bonus_remove_ask": "Удалить бонус?",
   "adb_admin_bonus_remove_body": "Бонус {sum} для {name} будет удалён.",
   "adb_admin_bonus_removed": "Бонус удалён",
-  "adb_admin_bonus_part": "Бонус админа"
+  "adb_admin_bonus_part": "Бонус админа",
+  "adb_bonuses_title": "{name} · Бонусы",
+  "adb_bonuses_hint": "Ещё не выплаченные бонусы. Удалённый бонус уходит со счёта и остаётся в истории.",
+  "adb_bonus_state_taken": "Забран",
+  "adb_bonus_state_open": "Ожидает",
+  "adb_bonus_taken_note": "на счёте",
+  "adb_bonus_open_note": "работник ещё не забрал",
+  "adb_bonus_edit": "Изменить",
+  "adb_bonus_delete_ask": "Удалить бонус?",
+  "adb_bonus_delete_body": "{name}: бонус уйдёт со счёта.",
+  "adb_bonus_yes_delete": "Да, удалить",
+  "adb_bonuses_paid_note": "Выплаченные бонусы («Выплачено») уже ушли из кассы — здесь они не показываются и не меняются.",
+  "adb_bonuses_none": "Невыплаченных бонусов нет"
 }
