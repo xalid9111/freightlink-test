@@ -261,7 +261,7 @@ const kRpcMigration = <String, String>{
   'adbiz_debt_delete': '0141_ad_business_debts.sql',
   'adbiz_kassa': '0144_ad_business_salary_kassa.sql',
   'adbiz_salary_set': '0144_ad_business_salary_kassa.sql',
-  'adbiz_kassa_close': '0145_ad_business_kassa_salary_button.sql',
+  'adbiz_kassa_close': '0146_ad_business_kassa_chief_close.sql',
   'adbiz_salary_take': '0145_ad_business_kassa_salary_button.sql',
   'adbiz_my_kassa': '0145_ad_business_kassa_salary_button.sql',
   'adbiz_kassa_detail': '0145_ad_business_kassa_salary_button.sql',

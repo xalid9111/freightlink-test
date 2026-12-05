@@ -448,6 +448,8 @@ class _AdbizDayPanelState extends ConsumerState<AdbizDayPanel> {
     try {
       await ref.read(adbizRepositoryProvider).closeDay(day.id);
       adbizResync(ref, day);
+      // "Maaşı götür" (0145): the worker himself, on closing his day.
+      if (!widget.manager && mounted) await adbizAskSalary(context, ref, s);
       // The day's result, at once (owner, 10.11.2026): "Təbriklər!" when
       // the target is reached, otherwise how much stayed in the minus.
       if (mounted) {
@@ -855,6 +857,9 @@ class _AdbizDayPanelState extends ConsumerState<AdbizDayPanel> {
       ]),
     );
 
+    // Kassa (owner's picture, 05.12.2026): on the computer at the top of the
+    // right column, above Borclar; on the phone where it was.
+    final showKassa = !widget.manager && day.workDate == bakuToday();
     final debtCard = AdbizDebtsCard(
       s: s,
       debts: debts,
@@ -879,7 +884,7 @@ class _AdbizDayPanelState extends ConsumerState<AdbizDayPanel> {
         const SizedBox(height: 10),
         expenseCard,
         // Kassa (0145): only in the worker's own notebook, on today's day.
-        if (!widget.manager && day.workDate == bakuToday()) ...[const SizedBox(height: 10), AdbizMyKassaCard(s: s)],
+        if (!wide && showKassa) ...[const SizedBox(height: 10), AdbizMyKassaCard(s: s)],
         if (!wide) ...[const SizedBox(height: 10), debtCard],
         const SizedBox(height: 12),
         actions,
@@ -889,7 +894,10 @@ class _AdbizDayPanelState extends ConsumerState<AdbizDayPanel> {
       return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(child: main),
         const SizedBox(width: 14),
-        SizedBox(width: 300, child: Column(children: [summary, const SizedBox(height: 12), debtCard])),
+        SizedBox(width: 300, child: Column(children: [
+          if (showKassa) ...[AdbizMyKassaCard(s: s), const SizedBox(height: 12)],
+          summary, const SizedBox(height: 12), debtCard,
+        ])),
       ]);
     });
   }

@@ -2645,5 +2645,8 @@
   "adb_kassa_unpaid": "Not paid",
   "adb_salary_take": "I took my salary",
   "adb_salary_taken": "Salary taken ✓",
-  "adb_salary_thanks": "Thank you for your cooperation"
+  "adb_salary_thanks": "Thank you for your cooperation",
+  "adb_salary_ask": "Take your salary",
+  "adb_salary_ask_body": "Today's salary: {sum}. Take it from the cash desk?",
+  "adb_no": "No"
 }

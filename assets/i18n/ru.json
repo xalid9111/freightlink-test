@@ -2645,5 +2645,8 @@
   "adb_kassa_unpaid": "Не оплачено",
   "adb_salary_take": "Я забрал зарплату",
   "adb_salary_taken": "Зарплата получена ✓",
-  "adb_salary_thanks": "Спасибо за сотрудничество"
+  "adb_salary_thanks": "Спасибо за сотрудничество",
+  "adb_salary_ask": "Забрать зарплату",
+  "adb_salary_ask_body": "Зарплата за сегодня: {sum}. Забрать из кассы?",
+  "adb_no": "Нет"
 }

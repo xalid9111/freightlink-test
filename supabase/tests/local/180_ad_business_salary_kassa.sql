@@ -1,4 +1,4 @@
--- UTEP REKLAM — maaş + Kassa (0144 + 0145, owner 04–05.12.2026): the kassa
+-- UTEP REKLAM — maaş + Kassa (0144 + 0145 + 0146, owner 04–05.12.2026): the kassa
 -- = cash jobs (no card) − rasxod − the salary the worker TOOK ("Maaşı
 -- götürdüm", once a day; no automatic salary at the day's close), counted
 -- from 04.12.2026 or from the last "Kassa bağlandı" (the money taken, 0 again
@@ -88,15 +88,18 @@ select tests.check((select (j ->> 'cash_today')::numeric = 40 and (j ->> 'salary
                            and (j ->> 'salary_taken')::boolean
                       from public.adbiz_kassa_detail(:worker) j), 'S13 page: earlier 85, cash +40, salary −, end');
 
--- "Kassa bağlandı": the money taken, 0 at once; later jobs count from 0.
+-- "Kassa bağlandı" only by the Baş admin (0146): the money taken, 0 at once.
 select tests.login(:worker);
-insert into t values ('k1', public.adbiz_kassa_close());
-select tests.check(public.adbiz_kassa_close() = (select id from t where k = 'k1'), 'S14 a double tap = the same close');
-select tests.check((public.adbiz_my_kassa() ->> 'amount')::numeric = 0, 'S15 the kassa starts again from 0');
+select tests.check(tests.err($q$select public.adbiz_kassa_close()$q$) like '%not_allowed%', 'S14 the worker cannot close the kassa');
+select tests.login(:chief);
+insert into t values ('k1', public.adbiz_kassa_close(:worker));
+select tests.check(public.adbiz_kassa_close(:worker) = (select id from t where k = 'k1'), 'S15 a double tap = the same close');
+select tests.login(:worker);
+select tests.check((public.adbiz_my_kassa() ->> 'amount')::numeric = 0, 'S16 the kassa starts again from 0');
 reset role;
-select tests.check((select amount = 125 - (select v from n where k = 's') and v2 and closed_by = 'a0000000-0000-4000-8000-000000000012'::uuid
+select tests.check((select amount = 125 - (select v from n where k = 's') and v2 and closed_by = 'a0000000-0000-4000-8000-0000000000f1'::uuid
                       from public.adbiz_kassa_closes where id = (select id from t where k = 'k1')),
-  'S16 history: the amount and who closed it');
+  'S17 history: the amount and who closed it');
 insert into public.adbiz_entries (day_id, company_id, user_id, title, amount, paid_card, created_at)
   select (select id from t where k = 'today'), (select id from t where k = 'c'), :worker, 'Sonra', 30, false, now() + interval '1 minute';
 set role authenticated;
@@ -104,12 +107,12 @@ select tests.login(:chief);
 select tests.check((select (j ->> 'amount')::numeric = 30 and (j ->> 'previous')::numeric = 85
                            and (j ->> 'closed_today')::numeric = 125 - (select v from n where k = 's')
                            and jsonb_array_length(j -> 'history') = 2
-                      from public.adbiz_kassa_detail(:worker) j), 'S17 after the close only the new job counts');
+                      from public.adbiz_kassa_detail(:worker) j), 'S18 after the close only the new job counts');
 select public.adbiz_salary_set(:worker, 25, 12);
 reset role;
-select tests.check((select count(*) = 1 from public.adbiz_audit where action = 'salary.set'), 'S18 salary change audited');
-select tests.check((select count(*) = 1 from public.adbiz_audit where action = 'salary.take'), 'S19 salary taken audited');
-select tests.check((select count(*) = 1 from public.adbiz_audit where action = 'kassa.close'), 'S20 kassa close audited');
+select tests.check((select count(*) = 1 from public.adbiz_audit where action = 'salary.set'), 'S19 salary change audited');
+select tests.check((select count(*) = 1 from public.adbiz_audit where action = 'salary.take'), 'S20 salary taken audited');
+select tests.check((select count(*) = 1 from public.adbiz_audit where action = 'kassa.close'), 'S21 kassa close audited');
 
 select tests.summary('UTEP REKLAM — MAAŞ VƏ KASSA');
 rollback;
