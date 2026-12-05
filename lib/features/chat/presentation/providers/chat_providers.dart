@@ -80,7 +80,7 @@ final receivedMessagesProvider = StreamProvider<List<MessageModel>>((ref) {
   // A message from someone I blocked (0136) is not mine to see: no badge,
   // no sound.
   return StartupSteps.after(
-      1, () => liveWithResync(ref, () => repo.watchReceived(uid), () => repo.fetchReceived(uid), every: const Duration(seconds: 20))
+      1, () => liveWithResync(ref, () => repo.watchReceived(uid), () => repo.fetchReceived(uid), every: const Duration(seconds: 20), firstReadAfter: kFirstResyncAfter)
           .map(withoutBlockedDrops));
 });
 
