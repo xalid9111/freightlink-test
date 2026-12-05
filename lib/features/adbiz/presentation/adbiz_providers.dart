@@ -100,6 +100,9 @@ void adbizResync(WidgetRef ref, AdbizDay day) {
   ref.invalidate(adbizEntriesProvider(day.id));
   ref.invalidate(adbizDayExpensesProvider(day.id));
   ref.invalidate(adbizDaysProvider(day.userId));
+  // The kassa follows every job / rasxod at once (0145).
+  ref.invalidate(adbizMyKassaProvider);
+  ref.invalidate(adbizKassaProvider);
 }
 
 final adbizCompaniesProvider = FutureProvider.autoDispose<List<AdbizCompany>>(
@@ -190,11 +193,15 @@ final adbizKassaProvider = FutureProvider.autoDispose.family<AdbizKassa?, String
   }
 });
 
-/// The worker's own "Kassa bağlandı" today (0144); null = not ready.
-final adbizKassaClosedTodayProvider = FutureProvider.autoDispose<bool?>((ref) async {
+/// The worker's own open kassa (0145); null = not ready (SQL not run).
+final adbizMyKassaProvider = FutureProvider.autoDispose<AdbizMyKassa?>((ref) async {
   try {
-    return await ref.watch(adbizRepositoryProvider).kassaClosedToday();
+    return await ref.watch(adbizRepositoryProvider).myKassa();
   } catch (_) {
     return null;
   }
 });
+
+/// The owner's / Baş admin's Kassa page of one worker (0145).
+final adbizKassaDetailProvider = FutureProvider.autoDispose.family<AdbizKassaDetail, String>(
+    (ref, userId) => ref.watch(adbizRepositoryProvider).kassaDetail(userId));

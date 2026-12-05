@@ -61,6 +61,7 @@ import 'guest_access.dart';
 import '../../features/adbiz/presentation/adbiz_admin_screen.dart';
 import '../../features/adbiz/presentation/adbiz_company_screen.dart';
 import '../../features/adbiz/presentation/adbiz_notebook_screen.dart';
+import '../../features/adbiz/presentation/adbiz_kassa.dart';
 import '../../features/support/support.dart';
 
 /// Phase 1 shipped `appRouter` as a bare top-level GoRouter. Phase 3
@@ -504,6 +505,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     GoRoute(
                         path: 'company/:id',
                         builder: (context, state) => NavRoom(child: AdbizCompanyScreen(companyId: state.pathParameters['id']!))),
+                    // Kassa page of one worker (owner's picture, 05.12.2026; 0145).
+                    GoRoute(
+                        path: 'kassa/:uid',
+                        builder: (context, state) => NavRoom(
+                            child: AdbizKassaScreen(
+                                userId: state.pathParameters['uid']!, userName: state.uri.queryParameters['name']))),
                     GoRoute(
                         path: 'worker/:uid',
                         builder: (context, state) => NavRoom(

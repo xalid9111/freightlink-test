@@ -652,3 +652,55 @@ class AdbizKassa {
   /// Every worker's kassa together.
   double get total => (rows.fold<double>(0, (s, r) => s + r.amount) * 100).roundToDouble() / 100;
 }
+
+/// The worker's own kassa (0145): only the open amount and today's salary.
+class AdbizMyKassa {
+  final double amount, salaryToday;
+  final bool salaryTaken;
+  const AdbizMyKassa({required this.amount, required this.salaryToday, required this.salaryTaken});
+
+  factory AdbizMyKassa.fromJson(Map<String, dynamic> j) =>
+      AdbizMyKassa(amount: _d(j['amount']), salaryToday: _d(j['salary_today']), salaryTaken: j['salary_taken'] == true);
+}
+
+/// The owner's / Baş admin's Kassa page of one worker (0145, owner's picture):
+/// now in the kassa, today's account (earlier rest, cash jobs, card, salary
+/// paid, other cash expenses, taken out, end of day), the salary and history.
+class AdbizKassaDetail {
+  final String userId, name;
+  final double amount, previous, cashToday, cardToday, salaryToday, expensesToday, closedToday, weekday, sunday;
+  final bool salaryTaken;
+  final List<AdbizKassaClose> history;
+  const AdbizKassaDetail(
+      {required this.userId,
+      required this.name,
+      required this.amount,
+      required this.previous,
+      required this.cashToday,
+      required this.cardToday,
+      required this.salaryToday,
+      required this.expensesToday,
+      required this.closedToday,
+      required this.weekday,
+      required this.sunday,
+      required this.salaryTaken,
+      required this.history});
+
+  factory AdbizKassaDetail.fromJson(Map<String, dynamic> j) => AdbizKassaDetail(
+        userId: j['user_id'] as String,
+        name: (j['name'] as String?) ?? '',
+        amount: _d(j['amount']),
+        previous: _d(j['previous']),
+        cashToday: _d(j['cash_today']),
+        cardToday: _d(j['card_today']),
+        salaryToday: _d(j['salary_today']),
+        expensesToday: _d(j['expenses_today']),
+        closedToday: _d(j['closed_today']),
+        weekday: _d(j['weekday']),
+        sunday: _d(j['sunday']),
+        salaryTaken: j['salary_taken'] == true,
+        history: [
+          for (final r in (j['history'] as List? ?? const [])) AdbizKassaClose.fromJson(Map<String, dynamic>.from(r as Map))
+        ],
+      );
+}

@@ -836,12 +836,6 @@ class _AdbizDayPanelState extends ConsumerState<AdbizDayPanel> {
           ),
         ),
       ],
-      // "Kassa bağlandı" (0144): the worker's own closed day of today.
-      if (!_open && !widget.manager && day.workDate == today) ...[
-        const SizedBox(height: 10),
-        AdbizKassaCloseButton(s: s),
-        const SizedBox(height: 10),
-      ],
       if (!_open && !widget.manager && !workerReopen)
         Text(s.t(day.closedAutomatically(today) ? 'adb_closed_auto' : 'adb_closed_note'),
             key: const ValueKey('adb-closed-note'), textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSoft)),
@@ -884,6 +878,8 @@ class _AdbizDayPanelState extends ConsumerState<AdbizDayPanel> {
         list,
         const SizedBox(height: 10),
         expenseCard,
+        // Kassa (0145): only in the worker's own notebook, on today's day.
+        if (!widget.manager && day.workDate == bakuToday()) ...[const SizedBox(height: 10), AdbizMyKassaCard(s: s)],
         if (!wide) ...[const SizedBox(height: 10), debtCard],
         const SizedBox(height: 12),
         actions,
