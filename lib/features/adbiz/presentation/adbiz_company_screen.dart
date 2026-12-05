@@ -874,7 +874,7 @@ class _AdbizCompanyScreenState extends ConsumerState<AdbizCompanyScreen> {
             onChanged: _refresh,
           ),
           gap,
-          if (kassa != null) ...[AdbizKassaCard(s: s, kassa: kassa, chief: chief, onChanged: _refresh), gap],
+          if (kassa != null) ...[AdbizKassaCard(s: s, kassa: kassa), gap],
           if (targetCard != null) ...[targetCard, gap],
           if (wordsCard != null) ...[wordsCard, gap],
           expenses,

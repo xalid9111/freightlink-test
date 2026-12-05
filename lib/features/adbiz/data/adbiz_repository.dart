@@ -205,11 +205,16 @@ class AdbizRepository {
   /// "Kassa bağlandı": the worker himself (null) or the Baş admin ([userId]).
   Future<void> kassaClose([String? userId]) => _run(() => _c.rpc('adbiz_kassa_close', params: {'p_user': userId}));
 
-  /// The worker's notebook: was his kassa closed today (no amounts).
-  Future<bool> kassaClosedToday() => _run(() async {
-        final r = await _c.rpc('adbiz_kassa_state');
-        return (r as Map)['closed_today'] == true;
-      });
+  /// "Maaşı götürdüm" (0145): today's salary leaves the worker's kassa once.
+  Future<void> salaryTake() => _run(() => _c.rpc('adbiz_salary_take'));
+
+  /// The worker's own open kassa amount + today's salary state (0145).
+  Future<AdbizMyKassa> myKassa() => _run(() async =>
+      AdbizMyKassa.fromJson(Map<String, dynamic>.from(await _c.rpc('adbiz_my_kassa') as Map)));
+
+  /// The owner's / Baş admin's Kassa page of one worker (0145).
+  Future<AdbizKassaDetail> kassaDetail(String userId) => _run(() async => AdbizKassaDetail.fromJson(
+      Map<String, dynamic>.from(await _c.rpc('adbiz_kassa_detail', params: {'p_user': userId}) as Map)));
 
   /// The worker's own month (0133): target, collected, Ümumi mənfi.
   Future<AdbizMonth> myMonth(String userId, DateTime date) => _run(() async {
