@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -38,6 +40,23 @@ class CargoPictureField extends ConsumerStatefulWidget {
   ConsumerState<CargoPictureField> createState() => _CargoPictureFieldState();
 }
 
+/// Reads a picked picture's bytes (AutoFix, 04.12.2026: "Could not load Blob
+/// from its URL. Has it been revoked?" on Android Chrome): the web picker
+/// hands a blob: address that the browser can fail to read for a moment; it
+/// is read again twice (0.3 s, 1 s) before giving up.
+Future<Uint8List> readPickedBytes(XFile file, {Duration first = const Duration(milliseconds: 300)}) async {
+  Object? last;
+  for (final wait in [Duration.zero, first, first * 3]) {
+    if (wait > Duration.zero) await Future<void>.delayed(wait);
+    try {
+      return await file.readAsBytes();
+    } catch (e) {
+      last = e;
+    }
+  }
+  throw last!;
+}
+
 class _CargoPictureFieldState extends ConsumerState<CargoPictureField> {
   bool _uploading = false;
 
@@ -59,7 +78,7 @@ class _CargoPictureFieldState extends ConsumerState<CargoPictureField> {
       for (final file in files.take(left)) {
         final name = file.name.contains('.') ? file.name : '${file.name}.jpg';
         final ext = name.split('.').last.toLowerCase();
-        final bytes = await file.readAsBytes();
+        final bytes = await readPickedBytes(file);
         final problem = CargoMediaRepository.checkUpload(bytes.length, ext);
         if (problem != null) {
           _say(problem);
