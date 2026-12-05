@@ -133,4 +133,20 @@ void main() {
     expect(File('supabase/migrations/0146_ad_business_kassa_chief_close.sql').readAsStringSync(),
         contains('if not coalesce(public.is_chief_admin(), false) then'), reason: 'only the Baş admin closes the kassa');
   });
+
+  test('SQL 0147: takes back only the double 05.12 salary, kept in the history', () {
+    final q = File('supabase/migrations/0147_ad_business_salary_double_fix.sql').readAsStringSync().toLowerCase();
+    expect(q, contains("p.work_date = date '2026-12-05'"));
+    expect(q, contains('p.paid_by = p.user_id'));
+    expect(q, contains("'salary.undo'"));
+    for (final bad in ['drop table', 'truncate', 'alter table']) {
+      expect(q, isNot(contains(bad)));
+    }
+  });
+
+  test('SQL 0148: deleting a day takes that date\'s salary too', () {
+    final q = File('supabase/migrations/0148_ad_business_delete_day_salary.sql').readAsStringSync();
+    expect(q, contains('delete from adbiz_salary_payments where user_id = d.user_id and work_date = d.work_date;'));
+    expect(q, contains("'salary', (select to_jsonb(p)"));
+  });
 }
