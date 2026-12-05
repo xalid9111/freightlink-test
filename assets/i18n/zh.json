@@ -2701,5 +2701,17 @@
   "adb_admin_bonus_remove_ask": "删除奖金？",
   "adb_admin_bonus_remove_body": "{name} 的 {sum} 奖金将被删除。",
   "adb_admin_bonus_removed": "奖金已删除",
-  "adb_admin_bonus_part": "管理员奖金"
+  "adb_admin_bonus_part": "管理员奖金",
+  "adb_bonuses_title": "{name} · 奖金",
+  "adb_bonuses_hint": "尚未支付的奖金。删除的奖金离开账户并保留在历史中。",
+  "adb_bonus_state_taken": "已领取",
+  "adb_bonus_state_open": "待领取",
+  "adb_bonus_taken_note": "已计入账户",
+  "adb_bonus_open_note": "员工尚未领取",
+  "adb_bonus_edit": "编辑",
+  "adb_bonus_delete_ask": "删除奖金？",
+  "adb_bonus_delete_body": "{name}：奖金将从账户中移除。",
+  "adb_bonus_yes_delete": "是，删除",
+  "adb_bonuses_paid_note": "已支付的奖金已离开现金柜——此处不显示也不更改。",
+  "adb_bonuses_none": "没有未支付的奖金"
 }

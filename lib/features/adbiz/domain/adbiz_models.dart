@@ -826,3 +826,20 @@ class AdbizKassaDetail {
         ],
       );
 }
+
+/// One of a worker's bonuses not paid yet (0152): open (not taken) or taken
+/// (in his account). The Baş admin edits / deletes it.
+class AdbizAdminBonus {
+  final String id;
+  final double amount;
+  final DateTime? setAt, takenAt;
+  const AdbizAdminBonus({required this.id, required this.amount, this.setAt, this.takenAt});
+  bool get taken => takenAt != null;
+
+  factory AdbizAdminBonus.fromJson(Map<String, dynamic> j) => AdbizAdminBonus(
+        id: '${j['id']}',
+        amount: _d(j['amount']),
+        setAt: _t(j['set_at']),
+        takenAt: _t(j['taken_at']),
+      );
+}

@@ -59,6 +59,31 @@ void main() {
     await t.binding.setSurfaceSize(null);
   });
 
+  testWidgets('Kassa page: the Baş admin taps the name → bonuses (0152); others see a plain name', (t) async {
+    await t.binding.setSurfaceSize(const Size(420, 1200));
+    var taps = 0;
+    await t.pumpWidget(_host(AdbizKassaView(s: _s, d: _detail, onName: () => taps++)));
+    await t.tap(find.byKey(const ValueKey('adb-kassa-name')));
+    expect(taps, 1);
+    expect(find.textContaining('›'), findsWidgets);
+    await t.pumpWidget(_host(AdbizKassaView(s: _s, d: _detail)));
+    expect(t.widget<InkWell>(find.byKey(const ValueKey('adb-kassa-name'))).onTap, isNull);
+    await t.binding.setSurfaceSize(null);
+  });
+
+  test('bonuses (0152): read; wired to the Baş admin only', () {
+    final b = AdbizAdminBonus.fromJson({'id': 'x', 'amount': '100.00', 'set_at': '2026-12-05T10:00:00Z', 'taken_at': null});
+    expect(b.amount, 100);
+    expect(b.taken, isFalse);
+    expect(AdbizAdminBonus.fromJson({'id': 'y', 'amount': 5, 'taken_at': '2026-12-05T11:00:00Z'}).taken, isTrue);
+    final page = File('lib/features/adbiz/presentation/adbiz_kassa.dart').readAsStringSync();
+    expect(page, contains('onName: chief ? () => showAdbizBonusesSheet(context, s, widget.userId, d.name) : null'));
+    final sql = File('supabase/migrations/0152_ad_business_admin_bonus_edit.sql').readAsStringSync();
+    expect(RegExp(r'is_chief_admin').allMatches(sql).length, 3);
+    expect(sql, isNot(contains('delete from')));
+    expect(sql, contains('payout_id is null'));
+  });
+
   testWidgets('the Kassa page shows the owner\'s picture\'s account', (t) async {
     await t.binding.setSurfaceSize(const Size(420, 1200));
     await t.pumpWidget(_host(AdbizKassaView(s: _s, d: _detail)));

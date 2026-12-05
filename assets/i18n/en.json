@@ -2701,5 +2701,17 @@
   "adb_admin_bonus_remove_ask": "Remove the bonus?",
   "adb_admin_bonus_remove_body": "The {sum} bonus for {name} will be removed.",
   "adb_admin_bonus_removed": "The bonus was removed",
-  "adb_admin_bonus_part": "Admin bonus"
+  "adb_admin_bonus_part": "Admin bonus",
+  "adb_bonuses_title": "{name} · Bonuses",
+  "adb_bonuses_hint": "Bonuses not paid yet. A deleted bonus leaves the account and stays in the history.",
+  "adb_bonus_state_taken": "Taken",
+  "adb_bonus_state_open": "Waiting",
+  "adb_bonus_taken_note": "in the account",
+  "adb_bonus_open_note": "not taken yet",
+  "adb_bonus_edit": "Edit",
+  "adb_bonus_delete_ask": "Delete the bonus?",
+  "adb_bonus_delete_body": "{name}: the bonus will leave the account.",
+  "adb_bonus_yes_delete": "Yes, delete",
+  "adb_bonuses_paid_note": "Bonuses already paid (\"Paid\") have left the till — they are not shown or changed here.",
+  "adb_bonuses_none": "No unpaid bonus"
 }

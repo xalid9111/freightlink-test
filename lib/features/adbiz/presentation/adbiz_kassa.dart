@@ -460,7 +460,8 @@ class _AdbizKassaScreenState extends ConsumerState<AdbizKassaScreen> {
       body = RefreshIndicator(
         onRefresh: () async => ref.invalidate(adbizKassaDetailProvider(widget.userId)),
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
-          AdbizKassaView(s: s, d: d),
+          AdbizKassaView(
+              s: s, d: d, onName: chief ? () => showAdbizBonusesSheet(context, s, widget.userId, d.name) : null),
           if (chief) ...[
             const SizedBox(height: 14),
             AdbizKassaActions(
@@ -502,7 +503,9 @@ class _AdbizKassaScreenState extends ConsumerState<AdbizKassaScreen> {
 class AdbizKassaView extends StatelessWidget {
   final AppStrings s;
   final AdbizKassaDetail d;
-  const AdbizKassaView({super.key, required this.s, required this.d});
+  /// The Baş admin taps the name → his bonuses (0152); null = a plain name.
+  final VoidCallback? onName;
+  const AdbizKassaView({super.key, required this.s, required this.d, this.onName});
 
   @override
   Widget build(BuildContext context) {
@@ -600,8 +603,12 @@ class AdbizKassaView extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(d.name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.adbText)),
+              InkWell(
+                key: const ValueKey('adb-kassa-name'),
+                onTap: onName,
+                child: Text(onName == null ? d.name : '${d.name} ›', maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.adbText)),
+              ),
               Text(s.t('adb_kassa_daily_pay'), style: TextStyle(fontSize: 14, color: AppColors.adbTextSoft)),
             ]),
           ),

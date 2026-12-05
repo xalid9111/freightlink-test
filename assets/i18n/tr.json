@@ -2701,5 +2701,17 @@
   "adb_admin_bonus_remove_ask": "Bonus silinsin mi?",
   "adb_admin_bonus_remove_body": "{name} için {sum} bonus silinecek.",
   "adb_admin_bonus_removed": "Bonus silindi",
-  "adb_admin_bonus_part": "Yönetici bonusu"
+  "adb_admin_bonus_part": "Yönetici bonusu",
+  "adb_bonuses_title": "{name} · Bonuslar",
+  "adb_bonuses_hint": "Henüz ödenmemiş bonuslar. Silinen bonus hesaptan çıkar, geçmişte kalır.",
+  "adb_bonus_state_taken": "Alındı",
+  "adb_bonus_state_open": "Bekliyor",
+  "adb_bonus_taken_note": "hesaba eklendi",
+  "adb_bonus_open_note": "çalışan henüz almadı",
+  "adb_bonus_edit": "Düzenle",
+  "adb_bonus_delete_ask": "Bonus silinsin mi?",
+  "adb_bonus_delete_body": "{name}: bonus hesaptan çıkacak.",
+  "adb_bonus_yes_delete": "Evet, sil",
+  "adb_bonuses_paid_note": "Ödenmiş bonuslar (\"Ödendi\" ile) kasadan çıktı — burada gösterilmez ve değişmez.",
+  "adb_bonuses_none": "Ödenmemiş bonus yok"
 }

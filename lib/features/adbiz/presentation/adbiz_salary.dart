@@ -225,16 +225,17 @@ Future<void> adbizPayBonus(BuildContext context, WidgetRef ref, AppStrings s, Ad
   }
 }
 
-/// 🎁 Bonus (0151, the Baş admin): the amount (an open one prefilled).
-Future<void> adbizSetAdminBonus(BuildContext context, WidgetRef ref, AppStrings s, AdbizKassaRow row) async {
-  final ctrl = TextEditingController(text: row.adminOpen == null ? '' : adbizNumText(row.adminOpen!));
+/// The bonus amount dialog (🎁 Bonus 0151, Redaktə et 0152).
+Future<double?> adbizAskBonusAmount(BuildContext context, AppStrings s, String name, double? initial,
+    {String? title}) async {
+  final ctrl = TextEditingController(text: initial == null ? '' : adbizNumText(initial));
   final amount = await showDialog<double>(
     context: context,
     builder: (ctx) => AlertDialog(
       key: const ValueKey('adb-admin-bonus-dialog'),
-      title: Text(s.t('adb_admin_bonus_set')),
+      title: Text(title ?? s.t('adb_admin_bonus_set')),
       content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(row.name, style: TextStyle(color: AppColors.textSoft)),
+        Text(name, style: TextStyle(color: AppColors.textSoft)),
         const SizedBox(height: 8),
         TextField(
           key: const ValueKey('adb-admin-bonus-amount'),
@@ -258,6 +259,183 @@ Future<void> adbizSetAdminBonus(BuildContext context, WidgetRef ref, AppStrings 
     ),
   );
   ctrl.dispose();
+  return amount;
+}
+
+/// The Baş admin taps the worker's name on the Kassa page (owner, 05.12.2026,
+/// approved mockup, SQL 0152): his bonuses not paid yet — taken (in the
+/// account) or waiting — each with Redaktə et and Sil (asked first).
+Future<void> showAdbizBonusesSheet(BuildContext context, AppStrings s, String userId, String name) =>
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.adbBg,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (_) => AdbizBonusesSheet(s: s, userId: userId, name: name),
+    );
+
+class AdbizBonusesSheet extends ConsumerStatefulWidget {
+  final AppStrings s;
+  final String userId, name;
+  const AdbizBonusesSheet({super.key, required this.s, required this.userId, required this.name});
+
+  @override
+  ConsumerState<AdbizBonusesSheet> createState() => _AdbizBonusesSheetState();
+}
+
+class _AdbizBonusesSheetState extends ConsumerState<AdbizBonusesSheet> {
+  List<AdbizAdminBonus>? _list;
+  Object? _error;
+  bool _busy = false;
+
+  AppStrings get s => widget.s;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final l = await ref.read(adbizRepositoryProvider).adminBonusList(widget.userId);
+      if (mounted) setState(() => _list = l);
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
+    }
+  }
+
+  Future<void> _change(Future<void> Function() call, String done) async {
+    setState(() => _busy = true);
+    try {
+      await call();
+      ref.invalidate(adbizKassaProvider);
+      ref.invalidate(adbizKassaDetailProvider);
+      ref.invalidate(adbizBonusProvider);
+      if (mounted) adbizSnack(context, done);
+      await _load();
+    } catch (e) {
+      if (mounted) adbizSnack(context, adbizError(s, e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _edit(AdbizAdminBonus b) async {
+    final v = await adbizAskBonusAmount(context, s, widget.name, b.amount, title: s.t('adb_bonus_edit'));
+    if (v == null || !mounted) return;
+    await _change(() => ref.read(adbizRepositoryProvider).adminBonusEdit(b.id, v), s.t('adb_saved'));
+  }
+
+  Future<void> _delete(AdbizAdminBonus b) async {
+    if (!await adbizKassaAsk(context, s,
+        key: 'adb-bonus-delete-ask',
+        icon: Icons.delete_outline,
+        color: AppColors.danger,
+        title: s.t('adb_bonus_delete_ask'),
+        amount: adbizAmount(b.amount),
+        body: s.t('adb_bonus_delete_body', {'name': widget.name}),
+        ok: s.t('adb_bonus_yes_delete'))) {
+      return;
+    }
+    if (!mounted) return;
+    await _change(() => ref.read(adbizRepositoryProvider).adminBonusDelete(b.id), s.t('adb_admin_bonus_removed'));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final soft = TextStyle(fontSize: 13, color: AppColors.adbTextSoft);
+    final list = _list;
+    final account = ref.watch(adbizBonusProvider(widget.userId)).valueOrNull;
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.85),
+        child: ListView(key: const ValueKey('adb-bonuses-sheet'), shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 18, 16, 20), children: [
+          Text(s.t('adb_bonuses_title', {'name': widget.name}),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AppColors.adbText)),
+          const SizedBox(height: 4),
+          Text(s.t('adb_bonuses_hint'), style: soft),
+          const SizedBox(height: 6),
+          if (list == null)
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Center(
+                  child: _error != null
+                      ? Text(adbizError(s, _error!), textAlign: TextAlign.center, style: soft)
+                      : const CircularProgressIndicator()),
+            )
+          else if (list.isEmpty)
+            Padding(padding: const EdgeInsets.symmetric(vertical: 14), child: Text(s.t('adb_bonuses_none'), style: soft))
+          else
+            for (final b in list) _item(b, soft),
+          if (account != null) ...[
+            const SizedBox(height: 10),
+            Divider(color: AppColors.adbLine),
+            Row(children: [
+              Expanded(child: Text(s.t('adb_bonus_balance'), style: TextStyle(fontSize: 15, color: AppColors.adbText))),
+              Text(adbizAmount(account.balance),
+                  key: const ValueKey('adb-bonuses-balance'),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.adbGold)),
+            ]),
+          ],
+          const SizedBox(height: 8),
+          Text(s.t('adb_bonuses_paid_note'), style: soft),
+        ]),
+      ),
+    );
+  }
+
+  Widget _item(AdbizAdminBonus b, TextStyle soft) {
+    final c = b.taken ? AppColors.adbIncome : AppColors.adbGold;
+    return Padding(
+      key: ValueKey('adb-bonus-item-${b.id}'),
+      padding: const EdgeInsets.only(top: 10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.adbLine)),
+          child: Row(children: [
+            const Icon(Icons.card_giftcard_outlined, color: AppColors.adbBonusGift),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(adbizAmount(b.amount), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.adbText)),
+                Text('${b.setAt == null ? '' : '${dmy(b.setAt!)} · '}${s.t(b.taken ? 'adb_bonus_taken_note' : 'adb_bonus_open_note')}',
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: soft),
+              ]),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: c.withValues(alpha: 0.6))),
+              child: Text(s.t(b.taken ? 'adb_bonus_state_taken' : 'adb_bonus_state_open'), style: TextStyle(fontSize: 12.5, color: c)),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 6),
+        Wrap(alignment: WrapAlignment.end, spacing: 8, children: [
+          OutlinedButton.icon(
+            key: ValueKey('adb-bonus-edit-${b.id}'),
+            style: OutlinedButton.styleFrom(foregroundColor: AppColors.adbIncome, side: BorderSide(color: AppColors.adbIncome)),
+            onPressed: _busy ? null : () => _edit(b),
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            label: Text(s.t('adb_bonus_edit')),
+          ),
+          OutlinedButton.icon(
+            key: ValueKey('adb-bonus-delete-${b.id}'),
+            style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger, side: BorderSide(color: AppColors.danger)),
+            onPressed: _busy ? null : () => _delete(b),
+            icon: const Icon(Icons.delete_outline, size: 18),
+            label: Text(s.t('adb_delete')),
+          ),
+        ]),
+      ]),
+    );
+  }
+}
+
+/// 🎁 Bonus (0151, the Baş admin): the amount (an open one prefilled).
+Future<void> adbizSetAdminBonus(BuildContext context, WidgetRef ref, AppStrings s, AdbizKassaRow row) async {
+  final amount = await adbizAskBonusAmount(context, s, row.name, row.adminOpen);
   if (amount == null || !context.mounted) return;
   try {
     await ref.read(adbizRepositoryProvider).adminBonusSet(row.userId, amount);
