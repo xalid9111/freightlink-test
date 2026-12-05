@@ -812,6 +812,17 @@ void main() {
           adbizFitSize(['2162.50 AZN'], 70, TextScaler.noScaling), reason: 'the widest decides');
     });
 
+    testWidgets('Xalis gəlir chips symmetric: the amounts on one line, never cut (owner, 05.12.2026)', (t) async {
+      await pumpPanel(t);
+      final ys = {for (final k in ['adb-income', 'adb-minus', 'adb-card']) t.getBottomLeft(find.byKey(ValueKey(k))).dy};
+      expect(ys.length, 1, reason: 'the three amounts on one line');
+      final tops = {for (final k in ['adb-income-chip', 'adb-minus-chip', 'adb-card-chip']) t.getSize(find.byKey(ValueKey(k))).height};
+      expect(tops.length, 1, reason: 'the three boxes one height');
+      for (final k in ['adb-income', 'adb-minus', 'adb-card']) {
+        expect(find.ancestor(of: find.byKey(ValueKey(k)), matching: find.byType(FittedBox)), findsOneWidget, reason: 'scaled, never cut');
+      }
+    });
+
     testWidgets('Gün: the panel says which day; no old account', (t) async {
       await pumpPanel(t);
       expect(find.byKey(const ValueKey('adb-month-caption')), findsOneWidget);

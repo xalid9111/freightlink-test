@@ -51,8 +51,15 @@ class AdbizKassaCard extends StatelessWidget {
                 decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.adbLine)),
                 child: Row(children: [
                   Expanded(
-                    child: Text(r.name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: AppColors.adbText)),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(r.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: AppColors.adbText)),
+                      // "Yığılmış maaş" for the owner / Baş admin (0149).
+                      if (r.owed > 0)
+                        Text('${s.t('adb_salary_owed')}: ${adbizAmount(r.owed)}',
+                            key: ValueKey('adb-kassa-owed-${r.userId}'),
+                            style: TextStyle(fontSize: 12.5, color: AppColors.accent)),
+                    ]),
                   ),
                   Text(adbizAmount(r.amount),
                       key: ValueKey('adb-kassa-amount-${r.userId}'),
@@ -170,7 +177,14 @@ Future<void> adbizAskSalary(BuildContext context, WidgetRef ref, AppStrings s) a
       ],
     ),
   );
-  if (yes != true || !context.mounted) return;
+  if (!context.mounted) return;
+  if (yes == false) {
+    // Not taken (owner, 05.12.2026, 0149): the salary piles up — shown with
+    // its own icon and amount. Today's closed day is already in k.owed.
+    await showAdbizOwedNotice(context, s, k.owed, k.owedDays);
+    return;
+  }
+  if (yes != true) return;
   try {
     await ref.read(adbizRepositoryProvider).salaryTake();
     ref.invalidate(adbizMyKassaProvider);
@@ -189,6 +203,31 @@ Future<void> adbizAskSalary(BuildContext context, WidgetRef ref, AppStrings s) a
     if (context.mounted) adbizSnack(context, adbizError(s, e));
   }
 }
+
+/// "Yığılmış maaş" — the salary the worker did not take (0149): an icon, the
+/// amount and the number of days.
+Future<void> showAdbizOwedNotice(BuildContext context, AppStrings s, double owed, int days) => showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        key: const ValueKey('adb-salary-owed'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(color: AppColors.online.withValues(alpha: 0.14), shape: BoxShape.circle),
+            child: Icon(Icons.savings_outlined, size: 36, color: AppColors.online),
+          ),
+          const SizedBox(height: 12),
+          Text(s.t('adb_salary_owed'), textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.text)),
+          const SizedBox(height: 6),
+          Text(adbizAmount(owed), key: const ValueKey('adb-salary-owed-amount'),
+              style: TextStyle(fontSize: 28, fontWeight: FontWeight.w600, color: AppColors.online)),
+          if (days > 0) Text(s.t('adb_salary_owed_days', {'n': '$days'}), style: TextStyle(fontSize: 14, color: AppColors.textSoft)),
+        ]),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
+      ),
+    );
 
 /// The worker's notebook (owner, 05.12.2026: "İşçidə sadəcə kassa görünür"):
 /// a card like Rasxod — only the open kassa amount. The salary is taken when
@@ -246,8 +285,36 @@ class _AdbizMyKassaCardState extends ConsumerState<AdbizMyKassaCard> {
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: k.amount < 0 ? AppColors.danger : AppColors.online)),
           ]),
         ),
+        // "Yığılmış maaş" (0149): the salary he has not taken yet.
+        if (k.owed > 0) ...[
+          const SizedBox(height: 8),
+          AdbizOwedLine(s: s, owed: k.owed, days: k.owedDays, light: false),
+        ],
       ]),
     );
+  }
+}
+
+/// One line "💰 Yığılmış maaş (n gün) · 40 AZN" (0149) — the worker's card,
+/// the Kassa page and the panel list.
+class AdbizOwedLine extends StatelessWidget {
+  final AppStrings s;
+  final double owed;
+  final int days;
+  final bool light;
+  const AdbizOwedLine({super.key, required this.s, required this.owed, required this.days, this.light = true});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = light ? AppColors.adbText : AppColors.text;
+    final label = days > 0 ? '${s.t('adb_salary_owed')} · ${s.t('adb_salary_owed_days', {'n': '$days'})}' : s.t('adb_salary_owed');
+    return Row(key: const ValueKey('adb-owed-line'), children: [
+      Icon(Icons.savings_outlined, size: 20, color: AppColors.accent),
+      const SizedBox(width: 8),
+      Expanded(child: Text(label, style: TextStyle(fontSize: 14, color: text))),
+      Text(adbizAmount(owed), key: const ValueKey('adb-owed-amount'),
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.accent)),
+    ]);
   }
 }
 
@@ -283,18 +350,48 @@ class _AdbizKassaScreenState extends ConsumerState<AdbizKassaScreen> {
     super.dispose();
   }
 
+  // Never at once (owner, 05.12.2026: "Kassa birbaşa yox, bildirişlə
+  // bağlansın. Və açılsın"): a question first, Xeyr / Bəli.
   Future<void> _close(AppStrings s, AdbizKassaDetail d) async {
     if (_busy) return;
-    if (!await adbizConfirm(context, s, s.t('adb_kassa_close'), '${d.name} · ${adbizAmount(d.amount)}\n\n${s.t('adb_kassa_close_body')}',
-        ok: s.t('adb_kassa_close'))) {
+    if (!await adbizKassaAsk(context, s,
+        key: 'adb-kassa-close-ask',
+        icon: Icons.lock_outline,
+        color: AppColors.accent,
+        title: s.t('adb_kassa_close_ask'),
+        amount: adbizAmount(d.amount),
+        body: '${d.name}\n${s.t('adb_kassa_close_body')}',
+        ok: s.t('adb_kassa_yes_close'))) {
       return;
     }
+    await _run(s, () => ref.read(adbizRepositoryProvider).kassaClose(d.userId), s.t('adb_kassa_closed_today'));
+  }
+
+  // "Kassanı aç" (0149): the last close is undone, the account goes on.
+  Future<void> _reopen(AppStrings s, AdbizKassaDetail d) async {
+    final id = d.lastCloseId;
+    if (_busy || id == null) return;
+    final last = d.history.where((h) => h.id == id).firstOrNull;
+    if (!await adbizKassaAsk(context, s,
+        key: 'adb-kassa-reopen-ask',
+        icon: Icons.lock_open_outlined,
+        color: AppColors.online,
+        title: s.t('adb_kassa_reopen_ask'),
+        amount: last != null ? adbizAmount(last.amount) : null,
+        body: [if (last?.closedAt != null) '${s.t('adb_kassa_last_close')}: ${dmy(last!.closedAt!)}', s.t('adb_kassa_reopen_body')].join('\n'),
+        ok: s.t('adb_kassa_yes_open'))) {
+      return;
+    }
+    await _run(s, () => ref.read(adbizRepositoryProvider).kassaReopen(id), s.t('adb_kassa_reopened'));
+  }
+
+  Future<void> _run(AppStrings s, Future<void> Function() call, String done) async {
     setState(() => _busy = true);
     try {
-      await ref.read(adbizRepositoryProvider).kassaClose(d.userId);
+      await call();
       ref.invalidate(adbizKassaDetailProvider(widget.userId));
       ref.invalidate(adbizKassaProvider);
-      if (mounted) adbizSnack(context, s.t('adb_kassa_closed_today'));
+      if (mounted) adbizSnack(context, done);
     } catch (e) {
       if (mounted) adbizSnack(context, adbizError(s, e));
     } finally {
@@ -323,14 +420,12 @@ class _AdbizKassaScreenState extends ConsumerState<AdbizKassaScreen> {
           AdbizKassaView(s: s, d: d),
           if (chief) ...[
             const SizedBox(height: 14),
-            SizedBox(
-              height: 50,
-              child: OutlinedButton.icon(
-                key: const ValueKey('adb-kassa-close-chief'),
-                onPressed: _busy ? null : () => _close(s, d),
-                icon: const Icon(Icons.lock_outline),
-                label: Text(s.t('adb_kassa_close')),
-              ),
+            AdbizKassaActions(
+              s: s,
+              d: d,
+              busy: _busy,
+              onClose: () => _close(s, d),
+              onReopen: () => _reopen(s, d),
             ),
           ],
           const SizedBox(height: 14),
@@ -449,38 +544,175 @@ class AdbizKassaView extends StatelessWidget {
         ),
       ])),
       const SizedBox(height: 14),
-      // 3. The worker's daily pay.
-      box(Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(Icons.person_outline, size: 40, color: AppColors.adbTeal),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(d.name, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AppColors.adbText)),
-            Text(s.t('adb_kassa_daily_pay'), style: TextStyle(fontSize: 14.5, color: AppColors.adbTextSoft)),
-            const SizedBox(height: 4),
-            Text(adbizAmount(d.weekday), key: const ValueKey('adb-kassa-weekday'),
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: AppColors.online)),
-            Text('${s.t('adb_salary_sunday')} ${adbizAmount(d.sunday)}', style: TextStyle(fontSize: 14, color: AppColors.adbTextSoft)),
-          ]),
-        ),
-        Container(
-          key: const ValueKey('adb-kassa-paid-chip'),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: (d.salaryTaken ? AppColors.online : AppColors.adbTextSoft).withValues(alpha: 0.14),
-            borderRadius: BorderRadius.circular(20),
+      // 3. The worker's daily pay (05.12.2026: the name on one line, the
+      // Sunday amount on one line, "Yığılmış maaş" under it).
+      box(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(color: AppColors.adbTeal.withValues(alpha: 0.12), shape: BoxShape.circle),
+            child: Icon(Icons.person_outline, size: 26, color: AppColors.adbTeal),
           ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(d.salaryTaken ? Icons.check : Icons.schedule, size: 18, color: d.salaryTaken ? AppColors.online : AppColors.adbTextSoft),
-            const SizedBox(width: 4),
-            Text(s.t(d.salaryTaken ? 'adb_kassa_paid' : 'adb_kassa_unpaid'),
-                style: TextStyle(fontWeight: FontWeight.w500, color: d.salaryTaken ? AppColors.online : AppColors.adbTextSoft)),
-          ]),
-        ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(d.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.adbText)),
+              Text(s.t('adb_kassa_daily_pay'), style: TextStyle(fontSize: 14, color: AppColors.adbTextSoft)),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(adbizAmount(d.weekday), key: const ValueKey('adb-kassa-weekday'),
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: AppColors.online)),
+              Text('${s.t('adb_salary_sunday')} ${adbizAmount(d.sunday)}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 14, color: AppColors.adbTextSoft)),
+            ]),
+          ),
+          Container(
+            key: const ValueKey('adb-kassa-paid-chip'),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: (d.salaryTaken ? AppColors.online : AppColors.adbTextSoft).withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(d.salaryTaken ? Icons.check : Icons.schedule, size: 18, color: d.salaryTaken ? AppColors.online : AppColors.adbTextSoft),
+              const SizedBox(width: 4),
+              Text(s.t(d.salaryTaken ? 'adb_kassa_paid' : 'adb_kassa_unpaid'),
+                  style: TextStyle(fontWeight: FontWeight.w500, color: d.salaryTaken ? AppColors.online : AppColors.adbTextSoft)),
+            ]),
+          ),
+        ]),
+        if (d.owed > 0) ...[
+          const SizedBox(height: 10),
+          Divider(height: 1, color: AppColors.adbLine),
+          const SizedBox(height: 10),
+          AdbizOwedLine(s: s, owed: d.owed, days: d.owedDays),
+        ],
       ])),
     ]);
   }
 }
+
+/// The Baş admin's kassa buttons (owner, 05.12.2026: "kassanı gözəl dizayn
+/// et … bildirişlə bağlansın. Və açılsın"): the state (open, or the last close
+/// with its date and amount), "Kassanı bağla" and "Kassanı aç" side by side.
+class AdbizKassaActions extends StatelessWidget {
+  final AppStrings s;
+  final AdbizKassaDetail d;
+  final bool busy;
+  final VoidCallback onClose, onReopen;
+  const AdbizKassaActions(
+      {super.key, required this.s, required this.d, required this.busy, required this.onClose, required this.onReopen});
+
+  @override
+  Widget build(BuildContext context) {
+    final last = d.lastCloseId == null ? null : d.history.where((h) => h.id == d.lastCloseId).firstOrNull;
+    final canOpen = last != null;
+    return Container(
+      key: const ValueKey('adb-kassa-actions'),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.adbPanel,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.adbLine),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Icon(canOpen ? Icons.lock_outline : Icons.lock_open_outlined, size: 22, color: canOpen ? AppColors.accent : AppColors.online),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              canOpen
+                  ? '${s.t('adb_kassa_last_close')}: ${last.closedAt != null ? dmy(last.closedAt!) : ''} · ${adbizAmount(last.amount)}'
+                  : s.t('adb_kassa_state_open'),
+              key: const ValueKey('adb-kassa-state'),
+              style: TextStyle(fontSize: 14.5, color: AppColors.adbText),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(
+            child: SizedBox(
+              height: 50,
+              child: FilledButton.icon(
+                key: const ValueKey('adb-kassa-close-chief'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.accent,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                onPressed: busy ? null : onClose,
+                icon: const Icon(Icons.lock_outline, size: 20),
+                label: FittedBox(child: Text(s.t('adb_kassa_close_btn'))),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: SizedBox(
+              height: 50,
+              child: OutlinedButton.icon(
+                key: const ValueKey('adb-kassa-reopen'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.online,
+                  side: BorderSide(color: canOpen ? AppColors.online : AppColors.adbLine, width: 1.6),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                onPressed: busy || !canOpen ? null : onReopen,
+                icon: const Icon(Icons.lock_open_outlined, size: 20),
+                label: FittedBox(child: Text(s.t('adb_kassa_reopen'))),
+              ),
+            ),
+          ),
+        ]),
+      ]),
+    );
+  }
+}
+
+/// The kassa's question (close / open): an icon, the amount, Xeyr · Bəli.
+Future<bool> adbizKassaAsk(BuildContext context, AppStrings s,
+        {required String key,
+        required IconData icon,
+        required Color color,
+        required String title,
+        String? amount,
+        required String body,
+        required String ok}) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        key: ValueKey(key),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            width: 60,
+            height: 60,
+            decoration: BoxDecoration(color: color.withValues(alpha: 0.14), shape: BoxShape.circle),
+            child: Icon(icon, size: 32, color: color),
+          ),
+          const SizedBox(height: 12),
+          Text(title, textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AppColors.text)),
+          if (amount != null) ...[
+            const SizedBox(height: 6),
+            Text(amount, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w600, color: color)),
+          ],
+          const SizedBox(height: 8),
+          Text(body, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: AppColors.textSoft)),
+        ]),
+        actions: [
+          TextButton(key: const ValueKey('adb-kassa-ask-no'), onPressed: () => Navigator.pop(ctx, false), child: Text(s.t('adb_no'))),
+          FilledButton(key: const ValueKey('adb-kassa-ask-yes'), onPressed: () => Navigator.pop(ctx, true), child: Text(ok)),
+        ],
+      ),
+    ) ==
+    true;
 
 /// Kassa tarixçəsi: every close — the amount, the dates, who closed it.
 class AdbizKassaHistory extends StatelessWidget {
@@ -518,9 +750,16 @@ class AdbizKassaHistory extends StatelessWidget {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(h.closedAt != null ? dmy(h.closedAt!) : '', style: TextStyle(fontSize: 14, color: AppColors.adbText)),
                       if (h.closedByName.isNotEmpty) Text('${s.t('adb_kassa_closed_by')}: ${h.closedByName}', style: soft),
+                      if (h.reopenedAt != null)
+                        Text('${s.t('adb_kassa_reopened_tag')}: ${dmy(h.reopenedAt!)}',
+                            key: ValueKey('adb-kassa-reopened-${h.id}'), style: TextStyle(fontSize: 12.5, color: AppColors.online)),
                     ]),
                   ),
-                  Text(adbizAmount(h.amount), style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.adbText)),
+                  Text(adbizAmount(h.amount),
+                      style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: h.reopenedAt != null ? AppColors.adbTextSoft : AppColors.adbText,
+                          decoration: h.reopenedAt != null ? TextDecoration.lineThrough : null)),
                 ]),
               ),
           ],

@@ -2648,5 +2648,18 @@
   "adb_salary_thanks": "გმადლობთ თანამშრომლობისთვის",
   "adb_salary_ask": "ხელფასის აღება",
   "adb_salary_ask_body": "დღევანდელი ხელფასი: {sum}. აიღებთ სალაროდან?",
-  "adb_no": "არა"
+  "adb_no": "არა",
+  "adb_salary_owed": "დაგროვილი ხელფასი",
+  "adb_salary_owed_days": "{n} დღე",
+  "adb_kassa_close_ask": "დაიხუროს სალარო?",
+  "adb_kassa_yes_close": "დიახ, დახურე",
+  "adb_kassa_reopen": "სალაროს გახსნა",
+  "adb_kassa_reopen_ask": "გაიხსნას სალარო?",
+  "adb_kassa_reopen_body": "ბოლო დახურვა გაუქმდება, სალაროს ანგარიში გაგრძელდება როგორც ადრე. ჩანაწერი ისტორიაში რჩება.",
+  "adb_kassa_yes_open": "დიახ, გახსენი",
+  "adb_kassa_reopened": "სალარო გაიხსნა ✓",
+  "adb_kassa_reopened_tag": "გაიხსნა",
+  "adb_kassa_last_close": "ბოლო დახურვა",
+  "adb_kassa_state_open": "სალარო ღიაა",
+  "adb_kassa_close_btn": "სალაროს დახურვა"
 }

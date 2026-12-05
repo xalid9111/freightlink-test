@@ -205,6 +205,9 @@ class AdbizRepository {
   /// "Kassa bağlandı": the worker himself (null) or the Baş admin ([userId]).
   Future<void> kassaClose([String? userId]) => _run(() => _c.rpc('adbiz_kassa_close', params: {'p_user': userId}));
 
+  /// "Kassanı aç" (0149): the Baş admin opens the worker's last close again.
+  Future<void> kassaReopen(String closeId) => _run(() => _c.rpc('adbiz_kassa_reopen', params: {'p_close': closeId}));
+
   /// "Maaşı götürdüm" (0145): today's salary leaves the worker's kassa once.
   Future<void> salaryTake() => _run(() => _c.rpc('adbiz_salary_take'));
 
