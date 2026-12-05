@@ -217,6 +217,12 @@ class AdbizRepository {
         return r is num ? r.toDouble() : double.tryParse('$r') ?? 0;
       });
 
+  /// "Geri qaytar" (0153, Baş admin only): the last "Ödənildi" taken back; returns the amount.
+  Future<double> bonusUnpay(String userId) => _run(() async {
+        final r = await _c.rpc('adbiz_bonus_unpay', params: {'p_user': userId});
+        return r is num ? r.toDouble() : double.tryParse('$r') ?? 0;
+      });
+
   /// The Baş admin's bonus (0151): set / change, take back an open one.
   Future<void> adminBonusSet(String userId, double amount) =>
       _run(() => _c.rpc('adbiz_admin_bonus_set', params: {'p_user': userId, 'p_amount': amount}));

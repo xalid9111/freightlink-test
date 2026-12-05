@@ -185,7 +185,8 @@ Future<void> adbizAskSalary(BuildContext context, WidgetRef ref, AppStrings s) a
   } catch (_) {
     return; // 0145 not run / not a member: no question
   }
-  if (k.salaryTaken || !context.mounted) return;
+  // No daily pay today (a Sunday from 06.12, a day an admin opened — 0153): no question.
+  if (k.salaryTaken || k.salaryToday <= 0 || !context.mounted) return;
   final yes = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(

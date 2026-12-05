@@ -2713,5 +2713,11 @@
   "adb_bonus_delete_body": "{name}: ბონუსი ანგარიშიდან გავა.",
   "adb_bonus_yes_delete": "დიახ, წაშლა",
   "adb_bonuses_paid_note": "გადახდილი ბონუსები უკვე გავიდა სალაროდან — აქ არ ჩანს და არ იცვლება.",
-  "adb_bonuses_none": "გადაუხდელი ბონუსი არ არის"
+  "adb_bonuses_none": "გადაუხდელი ბონუსი არ არის",
+  "adb_bonus_unpay": "დაბრუნება",
+  "adb_bonus_unpay_ask": "დავაბრუნოთ გადახდა?",
+  "adb_bonus_unpay_body": "{name}: {sum} დაბრუნდება ანგარიშზე და სალაროში. ოპერაცია ისტორიაში რჩება.",
+  "adb_bonus_unpay_yes": "დიახ, დააბრუნე",
+  "adb_bonus_unpaid": "გადახდა დაბრუნდა ✓",
+  "adb_admin_opened_day": "ადმინმა გახსნა · არ ითვლება"
 }

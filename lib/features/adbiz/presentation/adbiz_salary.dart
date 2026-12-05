@@ -52,6 +52,8 @@ class AdbizSalaryCard extends StatelessWidget {
   final void Function(AdbizKassaRow row) onEdit, onPay;
   /// 🎁 Bonus / Bonusu sil (0151, the Baş admin); null = not offered.
   final void Function(AdbizKassaRow row)? onBonus, onBonusRemove;
+  /// "Geri qaytar" on the last "Ödənildi" (0153, the Baş admin); null = not offered.
+  final void Function(AdbizKassaRow row)? onUnpay;
   const AdbizSalaryCard(
       {super.key,
       required this.s,
@@ -60,7 +62,8 @@ class AdbizSalaryCard extends StatelessWidget {
       required this.onEdit,
       required this.onPay,
       this.onBonus,
-      this.onBonusRemove});
+      this.onBonusRemove,
+      this.onUnpay});
 
   @override
   Widget build(BuildContext context) {
@@ -171,6 +174,34 @@ class AdbizSalaryCard extends StatelessWidget {
               ),
             ]),
           ),
+          // "Geri qaytar" (0153): the last payout, pressed by mistake, comes back.
+          if (onUnpay != null && r.lastPayoutAmount != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(children: [
+                Expanded(
+                  child: Text(
+                      s.t('adb_bonus_last_paid', {
+                        'sum': adbizAmount(r.lastPayoutAmount!),
+                        'date': r.lastPayoutAt == null ? '' : dmy(r.lastPayoutAt!.toLocal()),
+                      }),
+                      key: ValueKey('adb-bonus-last-paid-${r.userId}'),
+                      style: TextStyle(fontSize: 12.5, color: AppColors.adbTextSoft)),
+                ),
+                OutlinedButton.icon(
+                  key: ValueKey('adb-bonus-unpay-${r.userId}'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.danger,
+                    side: BorderSide(color: AppColors.danger),
+                    visualDensity: VisualDensity.compact,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  onPressed: () => onUnpay!(r),
+                  icon: const Icon(Icons.undo, size: 18),
+                  label: Text(s.t('adb_bonus_unpay')),
+                ),
+              ]),
+            ),
         ]),
       );
 
@@ -220,6 +251,30 @@ Future<void> adbizPayBonus(BuildContext context, WidgetRef ref, AppStrings s, Ad
     ref.invalidate(adbizKassaDetailProvider);
     ref.invalidate(adbizBonusProvider);
     if (context.mounted) adbizSnack(context, paid > 0 ? s.t('adb_bonus_paid') : s.t('adb_bonus_nothing'));
+  } catch (e) {
+    if (context.mounted) adbizSnack(context, adbizError(s, e));
+  }
+}
+
+/// "Geri qaytar" (0153): asked first; the last payout returns to the account and the kassa.
+Future<void> adbizUnpayBonus(BuildContext context, WidgetRef ref, AppStrings s, AdbizKassaRow row) async {
+  final sum = adbizAmount(row.lastPayoutAmount ?? 0);
+  if (!await adbizKassaAsk(context, s,
+      key: 'adb-bonus-unpay-ask',
+      icon: Icons.undo,
+      color: AppColors.danger,
+      title: s.t('adb_bonus_unpay_ask'),
+      amount: sum,
+      body: s.t('adb_bonus_unpay_body', {'name': row.name, 'sum': sum}),
+      ok: s.t('adb_bonus_unpay_yes'))) {
+    return;
+  }
+  try {
+    final back = await ref.read(adbizRepositoryProvider).bonusUnpay(row.userId);
+    ref.invalidate(adbizKassaProvider);
+    ref.invalidate(adbizKassaDetailProvider);
+    ref.invalidate(adbizBonusProvider);
+    if (context.mounted) adbizSnack(context, back > 0 ? s.t('adb_bonus_unpaid') : s.t('adb_bonus_nothing'));
   } catch (e) {
     if (context.mounted) adbizSnack(context, adbizError(s, e));
   }
@@ -826,6 +881,21 @@ class _AdbizAccountScreenState extends ConsumerState<AdbizAccountScreen> {
               Text(adbizAmount(rows[i].$2), style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: AppColors.adbText)),
             ]),
           ),
+        // Days an admin opened (0153): nothing written; shown to the owner /
+        // Baş admin only (the server never sends them to the worker).
+        if (widget.userId != null)
+          for (final d in b.adminDays.reversed.take(31))
+            Container(
+              key: ValueKey('adb-account-admin-day-${isoDate(d)}'),
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.adbLine))),
+              child: Row(children: [
+                SizedBox(width: 104, child: Text(dmy(d), style: TextStyle(fontSize: 14.5, color: AppColors.adbTextSoft))),
+                Expanded(
+                    child: Text(s.t('adb_admin_opened_day'),
+                        style: TextStyle(fontSize: 14.5, color: AppColors.adbTextSoft))),
+              ]),
+            ),
       ]),
     );
   }

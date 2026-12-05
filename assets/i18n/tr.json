@@ -2713,5 +2713,11 @@
   "adb_bonus_delete_body": "{name}: bonus hesaptan çıkacak.",
   "adb_bonus_yes_delete": "Evet, sil",
   "adb_bonuses_paid_note": "Ödenmiş bonuslar (\"Ödendi\" ile) kasadan çıktı — burada gösterilmez ve değişmez.",
-  "adb_bonuses_none": "Ödenmemiş bonus yok"
+  "adb_bonuses_none": "Ödenmemiş bonus yok",
+  "adb_bonus_unpay": "Geri al",
+  "adb_bonus_unpay_ask": "Ödeme geri alınsın mı?",
+  "adb_bonus_unpay_body": "{name}: {sum} yeniden hesabına ve kasaya dönecek. İşlem geçmişte kalır.",
+  "adb_bonus_unpay_yes": "Evet, geri al",
+  "adb_bonus_unpaid": "Ödeme geri alındı ✓",
+  "adb_admin_opened_day": "Admin açtı · sayılmaz"
 }

@@ -2713,5 +2713,11 @@
   "adb_bonus_delete_body": "{name}: the bonus will leave the account.",
   "adb_bonus_yes_delete": "Yes, delete",
   "adb_bonuses_paid_note": "Bonuses already paid (\"Paid\") have left the till — they are not shown or changed here.",
-  "adb_bonuses_none": "No unpaid bonus"
+  "adb_bonuses_none": "No unpaid bonus",
+  "adb_bonus_unpay": "Undo",
+  "adb_bonus_unpay_ask": "Undo the payment?",
+  "adb_bonus_unpay_body": "{name}: {sum} goes back to the account and the cash box. The record stays in the history.",
+  "adb_bonus_unpay_yes": "Yes, undo",
+  "adb_bonus_unpaid": "Payment undone ✓",
+  "adb_admin_opened_day": "Opened by admin · not counted"
 }

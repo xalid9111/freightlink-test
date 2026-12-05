@@ -18,6 +18,11 @@ create temp table t (k text primary key, id uuid) on commit drop;
 create temp table n (k text primary key, v numeric) on commit drop;
 create temp table dt (k text primary key, d date) on commit drop;
 grant all on t, n, dt to authenticated;
+-- 0153 (06.12.2026) pays every Sunday by itself from its start date; this
+-- suite checks the 0150 rules of an opened Sunday, so the start is moved past
+-- its dates inside this rolled-back transaction (test 185 checks 0153).
+create or replace function public._adbiz_auto_sunday_from()
+returns date language sql immutable as $$ select date '2100-01-01' $$;
 -- The next Sunday after today, and the two days after it.
 insert into dt values ('sun', public._adbiz_today() + (7 - extract(isodow from public._adbiz_today())::int)
                               + case when extract(isodow from public._adbiz_today()) = 7 then 7 else 0 end);
