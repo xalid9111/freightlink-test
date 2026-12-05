@@ -104,7 +104,7 @@ void main() {
     expect(got, (25.0, 12.5));
   });
 
-  testWidgets('the worker card: hidden before 0145, the amount clearly, Maaşı götürdüm once', (t) async {
+  testWidgets('the worker card: hidden before 0145, only the amount — no salary / close buttons', (t) async {
     await t.pumpWidget(_host(const AdbizMyKassaCard(s: _s), overrides: [adbizMyKassaProvider.overrideWith((ref) async => null)]));
     await t.pump();
     expect(find.byKey(const ValueKey('adb-my-kassa')), findsNothing);
@@ -113,26 +113,22 @@ void main() {
         overrides: [adbizMyKassaProvider.overrideWith((ref) async => const AdbizMyKassa(amount: 250, salaryToday: 20, salaryTaken: false))]));
     await t.pump();
     expect(_text(t, 'adb-my-kassa-amount'), '250 AZN');
-    expect(find.text('adb_salary_take'), findsOneWidget);
-    expect(find.byKey(const ValueKey('adb-kassa-close-worker')), findsOneWidget);
-
-    await t.pumpWidget(_host(const AdbizMyKassaCard(s: _s),
-        overrides: [adbizMyKassaProvider.overrideWith((ref) async => const AdbizMyKassa(amount: 230, salaryToday: 20, salaryTaken: true))]));
-    await t.pump();
-    expect(find.text('adb_salary_taken'), findsOneWidget);
-    final b = t.widget<ButtonStyleButton>(find.byKey(const ValueKey('adb-salary-take')));
-    expect(b.onPressed, isNull, reason: 'once a day');
+    expect(find.byType(ButtonStyleButton), findsNothing, reason: 'the Baş admin closes the kassa; the salary is asked on closing the day');
   });
 
   test('wired: notebook = the worker card only; panel = the list + the page route; Maaş for the Baş admin', () {
     final nb = File('lib/features/adbiz/presentation/adbiz_notebook_screen.dart').readAsStringSync();
     expect(nb, contains('AdbizMyKassaCard('));
     expect(nb, isNot(contains('AdbizKassaView(')));
+    // Closing the day asks "Maaşı götür" (Bəli / Xeyr) — the worker himself.
+    expect(nb, contains('if (!widget.manager && mounted) await adbizAskSalary(context, ref, s);'));
     final panel = File('lib/features/adbiz/presentation/adbiz_company_screen.dart').readAsStringSync();
     expect(panel, contains('AdbizKassaCard('));
     expect(panel, contains('if (chief && kassa != null)'));
     expect(File('lib/core/router/app_router.dart').readAsStringSync(), contains("path: 'kassa/:uid'"));
     expect(File('supabase/migrations/0145_ad_business_kassa_salary_button.sql').readAsStringSync(),
         contains('drop trigger if exists trg_adbiz_day_salary'), reason: 'no automatic salary');
+    expect(File('supabase/migrations/0146_ad_business_kassa_chief_close.sql').readAsStringSync(),
+        contains('if not coalesce(public.is_chief_admin(), false) then'), reason: 'only the Baş admin closes the kassa');
   });
 }

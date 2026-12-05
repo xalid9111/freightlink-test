@@ -448,6 +448,8 @@ class _AdbizDayPanelState extends ConsumerState<AdbizDayPanel> {
     try {
       await ref.read(adbizRepositoryProvider).closeDay(day.id);
       adbizResync(ref, day);
+      // "Maaşı götür" (0145): the worker himself, on closing his day.
+      if (!widget.manager && mounted) await adbizAskSalary(context, ref, s);
       // The day's result, at once (owner, 10.11.2026): "Təbriklər!" when
       // the target is reached, otherwise how much stayed in the minus.
       if (mounted) {

@@ -2645,5 +2645,8 @@
   "adb_kassa_unpaid": "არ არის გადახდილი",
   "adb_salary_take": "ხელფასი ავიღე",
   "adb_salary_taken": "ხელფასი აღებულია ✓",
-  "adb_salary_thanks": "გმადლობთ თანამშრომლობისთვის"
+  "adb_salary_thanks": "გმადლობთ თანამშრომლობისთვის",
+  "adb_salary_ask": "ხელფასის აღება",
+  "adb_salary_ask_body": "დღევანდელი ხელფასი: {sum}. აიღებთ სალაროდან?",
+  "adb_no": "არა"
 }

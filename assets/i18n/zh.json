@@ -2645,5 +2645,8 @@
   "adb_kassa_unpaid": "未支付",
   "adb_salary_take": "我已领取工资",
   "adb_salary_taken": "工资已领取 ✓",
-  "adb_salary_thanks": "感谢您的合作"
+  "adb_salary_thanks": "感谢您的合作",
+  "adb_salary_ask": "领取工资",
+  "adb_salary_ask_body": "今日工资：{sum}。从收银领取吗？",
+  "adb_no": "否"
 }

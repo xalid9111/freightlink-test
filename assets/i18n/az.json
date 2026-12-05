@@ -2645,5 +2645,8 @@
   "adb_kassa_unpaid": "Ödənilməyib",
   "adb_salary_take": "Maaşı götürdüm",
   "adb_salary_taken": "Maaş götürüldü ✓",
-  "adb_salary_thanks": "Əməkdaşlığınız üçün təşəkkürlər"
+  "adb_salary_thanks": "Əməkdaşlığınız üçün təşəkkürlər",
+  "adb_salary_ask": "Maaşı götür",
+  "adb_salary_ask_body": "Bugünkü maaşınız: {sum}. Kassadan götürürsünüz?",
+  "adb_no": "Xeyr"
 }

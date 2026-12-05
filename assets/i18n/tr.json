@@ -2645,5 +2645,8 @@
   "adb_kassa_unpaid": "Ödenmedi",
   "adb_salary_take": "Maaşımı aldım",
   "adb_salary_taken": "Maaş alındı ✓",
-  "adb_salary_thanks": "İş birliğiniz için teşekkürler"
+  "adb_salary_thanks": "İş birliğiniz için teşekkürler",
+  "adb_salary_ask": "Maaşı al",
+  "adb_salary_ask_body": "Bugünkü maaşınız: {sum}. Kasadan alıyor musunuz?",
+  "adb_no": "Hayır"
 }
