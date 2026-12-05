@@ -189,6 +189,13 @@ class AppColors {
   /// then red, orange, yellow and green at the target; day and night.
   static const List<Color> adbHeat = [Color(0xFF7A0A0A), Color(0xFFD7261E), Color(0xFFFF7A00), Color(0xFFFFE81A), Color(0xFF3DFF6E)];
   static Color get adbStarIcon => isDay ? const Color(0xFF0B6B2C) : const Color(0xFFFFFFFF);
+  /// The worker's bonus ribbon (owner's own SVG, 05.12.2026): the green frame
+  /// and "BONUS" pill, the dark box, the coral gift and the white text — the
+  /// file's own colours, day and night.
+  static const Color adbBonusGreen = Color(0xFF319255);
+  static const Color adbBonusBox = Color(0xFF0C1322);
+  static const Color adbBonusGift = Color(0xFFFF6B6B);
+  static const Color adbBonusText = Color(0xFFFFFFFF);
   static const Color vipGold = Color(0xFFFFC83D);
   /// VIP medal: gold rim shade and the dark centre / ribbons.
   static const Color vipGoldDark = Color(0xFF7A5200);

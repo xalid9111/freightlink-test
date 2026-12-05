@@ -17,6 +17,7 @@ import 'package:image_picker/image_picker.dart';
 import '../data/adbiz_repository.dart';
 import '../domain/adbiz_models.dart';
 import 'adbiz_company_screen.dart' show AdbizGlass;
+import 'adbiz_bonus_ribbon.dart';
 import 'adbiz_kassa.dart';
 import 'adbiz_notebook_screen.dart' show adbizAmount;
 import 'adbiz_providers.dart';
@@ -418,47 +419,25 @@ class _AdbizMyAccountCardState extends ConsumerState<AdbizMyAccountCard> {
             ),
           ),
         ]),
-        // The Baş admin's bonus (0151) on a ribbon to the card's right edge.
+        // The Baş admin's bonus (0151): the owner's own design (SVG,
+        // 05.12.2026) — gift, BONUS, the amount to the card's right edge,
+        // "Bonusu Götür" under it.
         if (open != null) ...[
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
           Align(
             alignment: Alignment.centerRight,
-            child: Container(
-              key: const ValueKey('adb-my-bonus-ribbon'),
-              padding: const EdgeInsets.fromLTRB(10, 6, 14, 6),
-              decoration: BoxDecoration(
-                  color: AppColors.online,
-                  borderRadius: const BorderRadius.only(topLeft: Radius.circular(8), bottomLeft: Radius.circular(8))),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Column(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.card_giftcard_outlined, size: 30, color: Colors.white),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6)),
-                    child: Text(s.t('adb_bonus_word'),
-                        style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: AppColors.online)),
-                  ),
-                ]),
-                const SizedBox(width: 10),
-                Text(adbizAmount(open),
-                    key: const ValueKey('adb-my-bonus-open'),
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: Colors.white)),
-              ]),
-            ),
-          ),
-          Align(
-            alignment: Alignment.centerRight,
-            child: Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: TextButton(
-                key: const ValueKey('adb-my-bonus-take'),
-                style: TextButton.styleFrom(foregroundColor: AppColors.online),
-                onPressed: _busy ? null : () => _take(open),
-                child: Text(s.t('adb_bonus_take'),
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, decoration: TextDecoration.underline)),
+            child: Transform.translate(
+              // Over the card's 2.4 frame, as in the design.
+              offset: const Offset(2.4, 0),
+              child: AdbizBonusRibbon(
+                amount: adbizAmount(open),
+                bonusWord: s.t('adb_bonus_word'),
+                takeLabel: s.t('adb_bonus_take'),
+                onTake: _busy ? null : () => _take(open),
               ),
             ),
           ),
+          const SizedBox(height: 4),
         ] else
           const SizedBox(height: 12),
         Padding(

@@ -12,6 +12,7 @@ import 'package:freightlink/core/localization/locale_controller.dart';
 import 'package:freightlink/features/adbiz/domain/adbiz_models.dart';
 import 'package:freightlink/features/auth/presentation/providers/auth_providers.dart';
 import 'package:freightlink/repositories/profile_repository.dart';
+import 'package:freightlink/features/adbiz/presentation/adbiz_bonus_ribbon.dart';
 import 'package:freightlink/features/adbiz/presentation/adbiz_kassa.dart';
 import 'package:freightlink/features/adbiz/presentation/adbiz_providers.dart';
 import 'package:freightlink/features/adbiz/presentation/adbiz_salary.dart';
@@ -125,7 +126,7 @@ void main() {
     await t.pump();
     expect(_text(t, 'adb-my-name'), 'Fəxri Abıyev'.toUpperCase());
     expect(_text(t, 'adb-my-bonus-amount'), '59', reason: '40 not taken + 19 account');
-    expect(_text(t, 'adb-my-bonus-open'), '100 AZN');
+    expect(find.descendant(of: find.byKey(const ValueKey('adb-my-bonus-ribbon')), matching: find.text('100 AZN')), findsOneWidget);
     expect(find.byKey(const ValueKey('adb-my-bonus-take')), findsOneWidget);
     expect(find.byKey(const ValueKey('adb-my-photo')), findsOneWidget);
     expect(find.byKey(const ValueKey('adb-my-warning')), findsOneWidget);
@@ -199,5 +200,30 @@ void main() {
     }
     expect(q, contains('if not coalesce(public.is_chief_admin(), false) then'), reason: 'only the Baş admin pays / sets');
     expect(File('supabase/tests/local/run_local.sh').readAsStringSync(), contains('182_ad_business_salary_bonus.sql'));
+  });
+
+  test('the bonus ribbon draws the owner\'s SVG shapes where the file has them', () {
+    // Boundaries measured in the owner's file (CorelDRAW units, moved by -12640 / -8720).
+    final frame = adbizSvgPath('M20491.95 9402.21l-5784.31 0c-302.09,0 -549.29,248.68 -549.29,552.58l0 1350.76c0,303.9 247.18,552.58 549.29,552.58l5784.31 0 0 -2455.92z',
+            dx: -12640, dy: -8720)
+        .getBounds();
+    expect(frame.left, closeTo(1518, 2));
+    expect(frame.top, closeTo(682, 2));
+    expect(frame.right, closeTo(7852, 2));
+    expect(frame.bottom, closeTo(3138, 2));
+  });
+
+  testWidgets('the bonus ribbon: amount, BONUS, the take button works', (t) async {
+    var taken = 0;
+    await t.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: Center(
+                child: AdbizBonusRibbon(amount: '100 AZN', bonusWord: 'BONUS', takeLabel: 'Bonusu götür', onTake: () => taken++)))));
+    expect(find.text('100 AZN'), findsOneWidget);
+    expect(find.text('BONUS'), findsOneWidget);
+    expect(t.getSize(find.byKey(const ValueKey('adb-my-bonus-ribbon'))).width, 157);
+    await t.tap(find.byKey(const ValueKey('adb-my-bonus-take')));
+    expect(taken, 1);
+    expect(t.takeException(), isNull);
   });
 }
