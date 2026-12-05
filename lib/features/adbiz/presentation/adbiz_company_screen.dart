@@ -15,6 +15,7 @@ import '../domain/adbiz_models.dart';
 import 'adbiz_notebook_screen.dart' show adbizAmount, adbizConfirmDeleteDay, adbizMonthTitle, adbizNum;
 import 'adbiz_debts.dart';
 import 'adbiz_kassa.dart';
+import 'adbiz_salary.dart';
 import 'adbiz_providers.dart';
 import 'adbiz_widgets.dart';
 
@@ -198,12 +199,11 @@ class _AdbizCompanyScreenState extends ConsumerState<AdbizCompanyScreen> {
     await _run(s, () => ref.read(adbizRepositoryProvider).memberTarget(w.userId, r.$2), done: s.t('adb_saved'));
   }
 
-  /// ⋯ → "Maaş" (Baş admin only, 0144): weekday + Sunday amounts.
+  /// ⋯ → "Maaş" (Baş admin only, 0144 / 0150).
   Future<void> _workerSalary(AppStrings s, AdbizWorkerSum w) async {
     final row = ref.read(adbizKassaProvider(widget.companyId)).valueOrNull?.rows.where((r) => r.userId == w.userId).firstOrNull;
-    final r = await showAdbizSalaryDialog(context, s, weekday: row?.weekday ?? 20, sunday: row?.sunday ?? 10);
-    if (r == null || !mounted) return;
-    await _run(s, () => ref.read(adbizRepositoryProvider).salarySet(w.userId, r.$1, r.$2), done: s.t('adb_saved'));
+    // 0150: the daily pay, the Sunday bonus and "Hər gün əlavə".
+    await adbizEditSalary(context, ref, s, row, w.userId);
   }
 
   Future<void> _editCompany(AppStrings s, AdbizCompany c) async {

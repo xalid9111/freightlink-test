@@ -12,6 +12,7 @@ import '../domain/adbiz_models.dart';
 import 'adbiz_company_screen.dart' show AdbizGlass;
 import 'adbiz_notebook_screen.dart' show adbizAmount;
 import 'adbiz_providers.dart';
+import 'adbiz_salary.dart';
 import 'adbiz_widgets.dart';
 
 /// Kassa on the owner's panel (owner, 04–05.12.2026, SQL 0144 / 0145): one
@@ -20,7 +21,10 @@ import 'adbiz_widgets.dart';
 class AdbizKassaCard extends StatelessWidget {
   final AppStrings s;
   final AdbizKassa kassa;
-  const AdbizKassaCard({super.key, required this.s, required this.kassa});
+  /// The company's name as a chip (the Baş admin's page, several companies).
+  final String? company;
+  final String? title;
+  const AdbizKassaCard({super.key, required this.s, required this.kassa, this.company, this.title});
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +36,8 @@ class AdbizKassaCard extends StatelessWidget {
         Row(children: [
           Icon(Icons.point_of_sale_outlined, color: AppColors.adbTeal),
           const SizedBox(width: 8),
-          Expanded(child: Text(s.t('adb_kassa'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.adbText))),
+          Expanded(child: Text(title ?? s.t('adb_kassa'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.adbText))),
+          if (company != null) AdbizCompanyChip(company!),
         ]),
         const SizedBox(height: 4),
         Text(s.t('adb_kassa_hint'), style: soft),
@@ -84,15 +89,18 @@ class AdbizKassaCard extends StatelessWidget {
   }
 }
 
-/// ⋯ → "Maaş" (Baş admin only): the weekday and the Sunday amount, both
-/// editable; counted from today. Returns (weekday, sunday) or null.
-Future<(double, double)?> showAdbizSalaryDialog(BuildContext context, AppStrings s, {required double weekday, required double sunday}) =>
-    showDialog<(double, double)>(context: context, builder: (_) => _SalaryDialog(s: s, weekday: weekday, sunday: sunday));
+/// ⋯ → "Maaş" (Baş admin only): the daily pay, the Sunday bonus and "Hər
+/// gün əlavə" (0150, owner 05.12.2026), all editable; counted from today.
+/// Returns (daily, Sunday bonus, extra) or null.
+Future<(double, double, double)?> showAdbizSalaryDialog(BuildContext context, AppStrings s,
+        {required double weekday, required double sunday, double extra = 0}) =>
+    showDialog<(double, double, double)>(
+        context: context, builder: (_) => _SalaryDialog(s: s, weekday: weekday, sunday: sunday, extra: extra));
 
 class _SalaryDialog extends StatefulWidget {
   final AppStrings s;
-  final double weekday, sunday;
-  const _SalaryDialog({required this.s, required this.weekday, required this.sunday});
+  final double weekday, sunday, extra;
+  const _SalaryDialog({required this.s, required this.weekday, required this.sunday, required this.extra});
 
   @override
   State<_SalaryDialog> createState() => _SalaryDialogState();
@@ -101,12 +109,14 @@ class _SalaryDialog extends StatefulWidget {
 class _SalaryDialogState extends State<_SalaryDialog> {
   late final _wd = TextEditingController(text: _plain(widget.weekday));
   late final _su = TextEditingController(text: _plain(widget.sunday));
+  late final _ex = TextEditingController(text: _plain(widget.extra));
   String? _err;
 
   @override
   void dispose() {
     _wd.dispose();
     _su.dispose();
+    _ex.dispose();
     super.dispose();
   }
 
@@ -115,22 +125,31 @@ class _SalaryDialogState extends State<_SalaryDialog> {
     final s = widget.s;
     return AlertDialog(
       title: Text(s.t('adb_salary')),
-      content: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(
-          key: const ValueKey('adb-salary-weekday'),
-          controller: _wd,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(labelText: s.t('adb_salary_weekday'), suffixText: 'AZN'),
-        ),
-        const SizedBox(height: 8),
-        TextField(
-          key: const ValueKey('adb-salary-sunday'),
-          controller: _su,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(labelText: s.t('adb_salary_sunday'), suffixText: 'AZN', helperText: s.t('adb_salary_hint'),
-              errorText: _err),
-        ),
-      ]),
+      content: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(
+            key: const ValueKey('adb-salary-weekday'),
+            controller: _wd,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: s.t('adb_salary_daily'), suffixText: 'AZN'),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            key: const ValueKey('adb-salary-sunday'),
+            controller: _su,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: s.t('adb_salary_sunday_bonus'), suffixText: 'AZN'),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            key: const ValueKey('adb-salary-extra'),
+            controller: _ex,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: s.t('adb_salary_extra'), suffixText: 'AZN', helperText: s.t('adb_salary_hint'),
+                errorText: _err),
+          ),
+        ]),
+      ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text(s.t('common_cancel'))),
         FilledButton(
@@ -138,11 +157,12 @@ class _SalaryDialogState extends State<_SalaryDialog> {
           onPressed: () {
             final a = parseAmount(_wd.text);
             final b = parseAmount(_su.text);
-            if (a == null || b == null || a < 0 || b < 0) {
+            final c = _ex.text.trim().isEmpty ? 0.0 : parseAmount(_ex.text);
+            if (a == null || b == null || c == null || a < 0 || b < 0 || c < 0) {
               setState(() => _err = s.t('adb_err_invalid_argument'));
               return;
             }
-            Navigator.pop(context, (a, b));
+            Navigator.pop(context, (a, b, c));
           },
           child: Text(s.t('adb_save')),
         ),
@@ -250,7 +270,9 @@ class _AdbizMyKassaCardState extends ConsumerState<AdbizMyKassaCard> {
   void initState() {
     super.initState();
     _tick = Timer.periodic(kAdbizResyncEvery, (_) {
-      if (mounted) ref.invalidate(adbizMyKassaProvider);
+      if (!mounted) return;
+      ref.invalidate(adbizMyKassaProvider);
+      ref.invalidate(adbizBonusProvider(null));
     });
   }
 
@@ -290,6 +312,8 @@ class _AdbizMyKassaCardState extends ConsumerState<AdbizMyKassaCard> {
           const SizedBox(height: 8),
           AdbizOwedLine(s: s, owed: k.owed, days: k.owedDays, light: false),
         ],
+        // "Hesabda yığılıb" (0150) → Mənim hesabım.
+        AdbizMyBonusLine(s: s),
       ]),
     );
   }
@@ -569,7 +593,12 @@ class AdbizKassaView extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(adbizAmount(d.weekday), key: const ValueKey('adb-kassa-weekday'),
                   style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: AppColors.online)),
-              Text('${s.t('adb_salary_sunday')} ${adbizAmount(d.sunday)}', maxLines: 1, overflow: TextOverflow.ellipsis,
+              Text(
+                  d.sundayBonus
+                      ? '${s.t('adb_salary_sunday_bonus')} +${adbizAmount(d.sunday)}'
+                      : '${s.t('adb_salary_sunday')} ${adbizAmount(d.sunday)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 14, color: AppColors.adbTextSoft)),
             ]),
           ),

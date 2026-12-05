@@ -62,6 +62,7 @@ import '../../features/adbiz/presentation/adbiz_admin_screen.dart';
 import '../../features/adbiz/presentation/adbiz_company_screen.dart';
 import '../../features/adbiz/presentation/adbiz_notebook_screen.dart';
 import '../../features/adbiz/presentation/adbiz_kassa.dart';
+import '../../features/adbiz/presentation/adbiz_salary.dart';
 import '../../features/support/support.dart';
 
 /// Phase 1 shipped `appRouter` as a bare top-level GoRouter. Phase 3
@@ -511,6 +512,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                         builder: (context, state) => NavRoom(
                             child: AdbizKassaScreen(
                                 userId: state.pathParameters['uid']!, userName: state.uri.queryParameters['name']))),
+                    // "Mənim hesabım" (owner, 05.12.2026, 0150): the worker's account.
+                    GoRoute(path: 'account', builder: (context, state) => const NavRoom(child: AdbizAccountScreen())),
                     GoRoute(
                         path: 'worker/:uid',
                         builder: (context, state) => NavRoom(

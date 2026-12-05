@@ -9,12 +9,17 @@ import '../../finance/domain/finance_models.dart';
 import '../data/adbiz_repository.dart';
 import '../domain/adbiz_models.dart';
 import 'adbiz_company_screen.dart';
+import 'adbiz_kassa.dart';
 import 'adbiz_providers.dart';
+import 'adbiz_salary.dart';
 import 'adbiz_widgets.dart';
 
 /// Baş admin → "Reklam idarəetməsi" (owner, 10.11.2026): every advertising
 /// company (UTEP Reklam first), a new company, a tap opens the company with
 /// its workers, reports and settings. The server refuses everyone else.
+/// On top (owner, 05.12.2026, approved mockup: "içəridə axtarış çətindir"):
+/// each company's "Ümumi kassa" and "İşçi maaşları" (0150) — the same data
+/// and actions as on the company's panel, which keeps its own cards.
 class AdbizAdminScreen extends ConsumerStatefulWidget {
   const AdbizAdminScreen({super.key});
 
@@ -62,6 +67,30 @@ class _AdbizAdminScreenState extends ConsumerState<AdbizAdminScreen> {
     }
   }
 
+  /// "Ümumi kassa" + "İşçi maaşları" of one company (nothing before 0144).
+  List<Widget> _money(AppStrings s, AdbizCompany c, {required bool multi}) {
+    final kassa = ref.watch(adbizKassaProvider(c.id)).valueOrNull;
+    if (kassa == null) return const [];
+    return [
+      KeyedSubtree(
+        key: ValueKey('adb-admin-kassa-${c.id}'),
+        child: AdbizKassaCard(s: s, kassa: kassa, company: c.name, title: s.t('adb_kassa_general')),
+      ),
+      const SizedBox(height: 12),
+      KeyedSubtree(
+        key: ValueKey('adb-admin-salaries-${c.id}'),
+        child: AdbizSalaryCard(
+          s: s,
+          kassa: kassa,
+          company: c.name,
+          onEdit: (r) => adbizEditSalary(context, ref, s, r, r.userId),
+          onPay: (r) => adbizPayBonus(context, ref, s, r),
+        ),
+      ),
+      const SizedBox(height: 12),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(stringsProvider);
@@ -81,13 +110,24 @@ class _AdbizAdminScreenState extends ConsumerState<AdbizAdminScreen> {
         child: async.hasError && !async.hasValue
             ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(adbizError(s, async.error!), textAlign: TextAlign.center)))
             : RefreshIndicator(
-                onRefresh: () async => ref.invalidate(adbizCompaniesProvider),
+                onRefresh: () async {
+                  ref.invalidate(adbizCompaniesProvider);
+                  ref.invalidate(adbizKassaProvider);
+                },
                 child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 96), children: [
                   const Center(child: UtepLogo(height: 56)),
                   const SizedBox(height: 10),
                   Text(s.t('adb_admin_note'), textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSoft)),
                   const SizedBox(height: 14),
                   if (async.isLoading && !async.hasValue) const Center(child: CircularProgressIndicator()),
+                  for (final c in list) ..._money(s, c, multi: list.length > 1),
+                  if (list.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(2, 10, 2, 8),
+                      child: Text(s.t('adb_companies').toUpperCase(),
+                          key: const ValueKey('adb-companies-title'),
+                          style: TextStyle(fontSize: 13, letterSpacing: 0.5, color: AppColors.textSoft)),
+                    ),
                   for (final c in list)
                     Card(
                       margin: const EdgeInsets.only(bottom: 8),

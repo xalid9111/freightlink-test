@@ -202,6 +202,21 @@ class AdbizRepository {
   Future<void> salarySet(String userId, double weekday, double sunday) =>
       _run(() => _c.rpc('adbiz_salary_set', params: {'p_user': userId, 'p_weekday': weekday, 'p_sunday': sunday}));
 
+  /// Salary + "Hər gün əlavə" (0150, Baş admin only; from today): Sunday then
+  /// pays the weekday amount and [sunday] goes to the account as a bonus.
+  Future<void> salarySet2(String userId, double weekday, double sunday, double extra) => _run(() => _c.rpc(
+      'adbiz_salary_set2', params: {'p_user': userId, 'p_weekday': weekday, 'p_sunday': sunday, 'p_extra': extra}));
+
+  /// "Hesabda yığılıb" (0150): the worker himself (null), the owner, the Baş admin.
+  Future<AdbizBonus> bonus([String? userId]) => _run(() async =>
+      AdbizBonus.fromJson(Map<String, dynamic>.from(await _c.rpc('adbiz_bonus', params: {'p_user': userId}) as Map)));
+
+  /// "Ödənildi" (0150, Baş admin only): the account leaves the kassa; returns the amount.
+  Future<double> bonusPay(String userId) => _run(() async {
+        final r = await _c.rpc('adbiz_bonus_pay', params: {'p_user': userId});
+        return r is num ? r.toDouble() : double.tryParse('$r') ?? 0;
+      });
+
   /// "Kassa bağlandı": the worker himself (null) or the Baş admin ([userId]).
   Future<void> kassaClose([String? userId]) => _run(() => _c.rpc('adbiz_kassa_close', params: {'p_user': userId}));
 

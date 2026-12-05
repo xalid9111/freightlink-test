@@ -589,6 +589,10 @@ class AdbizKassaRow {
   /// Salary of closed days the worker did not take (0149, "Yığılmış maaş").
   final double owed;
   final int owedDays;
+  /// "Hər gün əlavə" and the account (0150; 0 / false before it is run).
+  final double extra, bonusBalance;
+  /// The rate is the 0150 kind: Sunday pays the weekday amount, [sunday] is a bonus.
+  final bool sundayBonus;
   const AdbizKassaRow(
       {required this.userId,
       required this.name,
@@ -600,7 +604,10 @@ class AdbizKassaRow {
       required this.weekday,
       required this.sunday,
       this.owed = 0,
-      this.owedDays = 0});
+      this.owedDays = 0,
+      this.extra = 0,
+      this.bonusBalance = 0,
+      this.sundayBonus = false});
 
   factory AdbizKassaRow.fromJson(Map<String, dynamic> j) => AdbizKassaRow(
         userId: j['user_id'] as String,
@@ -614,7 +621,78 @@ class AdbizKassaRow {
         sunday: _d(j['sunday']),
         owed: _d(j['owed']),
         owedDays: _d(j['owed_days']).round(),
+        extra: _d(j['extra']),
+        bonusBalance: _d(j['bonus_balance']),
+        sundayBonus: j['sunday_bonus'] == true,
       );
+}
+
+/// One day's addition to the worker's account (0150).
+class AdbizBonusDay {
+  final DateTime date;
+  final double extra, sunday;
+  const AdbizBonusDay({required this.date, required this.extra, required this.sunday});
+  double get total => extra + sunday;
+}
+
+/// "Hesabda yığılıb" (owner, 05.12.2026, 0150): every opened day adds
+/// "Hər gün əlavə" (+ the Sunday bonus on a Sunday); it stays in the kassa
+/// until the Baş admin presses "Ödənildi". The daily pay stays the worker's
+/// choice.
+class AdbizBonus {
+  final double balance, weekday, sunday, extra, salaryToday;
+  final bool sundayBonus, salaryTaken;
+  final List<AdbizBonusDay> days;
+  final double? lastPaidAmount;
+  final DateTime? lastPaidAt;
+  const AdbizBonus(
+      {required this.balance,
+      required this.weekday,
+      required this.sunday,
+      required this.extra,
+      required this.salaryToday,
+      required this.sundayBonus,
+      required this.salaryTaken,
+      required this.days,
+      this.lastPaidAmount,
+      this.lastPaidAt});
+
+  factory AdbizBonus.fromJson(Map<String, dynamic> j) {
+    final last = j['last_payout'] is Map ? Map<String, dynamic>.from(j['last_payout'] as Map) : null;
+    return AdbizBonus(
+      balance: _d(j['balance']),
+      weekday: _d(j['weekday']),
+      sunday: _d(j['sunday']),
+      extra: _d(j['extra']),
+      salaryToday: _d(j['salary_today']),
+      sundayBonus: j['sunday_bonus'] == true,
+      salaryTaken: j['salary_taken'] == true,
+      days: [
+        for (final d in (j['days'] as List? ?? const []))
+          if (_t((d as Map)['date']) != null)
+            AdbizBonusDay(date: _t(d['date'])!, extra: _d(d['extra']), sunday: _d(d['sunday'])),
+      ],
+      lastPaidAmount: last == null ? null : _d(last['amount']),
+      lastPaidAt: last == null ? null : _t(last['paid_at']),
+    );
+  }
+
+  /// Days with "Hər gün əlavə" and their sum; Sundays with a bonus and their sum.
+  int get extraDays => days.where((d) => d.extra > 0).length;
+  double get extraSum => days.fold<double>(0, (s, d) => s + d.extra);
+  int get sundayDays => days.where((d) => d.sunday > 0).length;
+  double get sundaySum => days.fold<double>(0, (s, d) => s + d.sunday);
+
+  /// The running total after each day, newest first ("13 → 16 → 19").
+  List<(AdbizBonusDay, double)> get running {
+    var sum = 0.0;
+    final out = <(AdbizBonusDay, double)>[];
+    for (final d in days) {
+      sum += d.total;
+      out.add((d, (sum * 100).roundToDouble() / 100));
+    }
+    return out.reversed.toList();
+  }
 }
 
 /// One "Kassa bağlandı" in the history: the amount, the dates, who closed it.
@@ -694,8 +772,11 @@ class AdbizKassaDetail {
   final double owed;
   final int owedDays;
   final String? lastCloseId;
+  /// 0150: Sunday pays [weekday] too and [sunday] is the bonus.
+  final bool sundayBonus;
   const AdbizKassaDetail(
-      {required this.userId,
+      {this.sundayBonus = false,
+      required this.userId,
       required this.name,
       required this.amount,
       required this.previous,
@@ -728,6 +809,7 @@ class AdbizKassaDetail {
         owed: _d(j['owed']),
         owedDays: _d(j['owed_days']).round(),
         lastCloseId: j['last_close_id'] as String?,
+        sundayBonus: j['sunday_bonus'] == true,
         history: [
           for (final r in (j['history'] as List? ?? const [])) AdbizKassaClose.fromJson(Map<String, dynamic>.from(r as Map))
         ],
