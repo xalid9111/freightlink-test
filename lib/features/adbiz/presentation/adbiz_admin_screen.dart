@@ -85,6 +85,7 @@ class _AdbizAdminScreenState extends ConsumerState<AdbizAdminScreen> {
           company: c.name,
           onEdit: (r) => adbizEditSalary(context, ref, s, r, r.userId),
           onPay: (r) => adbizPayBonus(context, ref, s, r),
+          onUnpay: (r) => adbizUnpayBonus(context, ref, s, r),
           onBonus: (r) => adbizSetAdminBonus(context, ref, s, r),
           onBonusRemove: (r) => adbizRemoveAdminBonus(context, ref, s, r),
         ),

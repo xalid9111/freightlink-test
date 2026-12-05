@@ -2713,5 +2713,11 @@
   "adb_bonus_delete_body": "{name}：奖金将从账户中移除。",
   "adb_bonus_yes_delete": "是，删除",
   "adb_bonuses_paid_note": "已支付的奖金已离开现金柜——此处不显示也不更改。",
-  "adb_bonuses_none": "没有未支付的奖金"
+  "adb_bonuses_none": "没有未支付的奖金",
+  "adb_bonus_unpay": "撤回",
+  "adb_bonus_unpay_ask": "撤回这笔付款？",
+  "adb_bonus_unpay_body": "{name}：{sum} 将退回账户和收银箱。记录保留在历史中。",
+  "adb_bonus_unpay_yes": "是，撤回",
+  "adb_bonus_unpaid": "付款已撤回 ✓",
+  "adb_admin_opened_day": "管理员开启 · 不计入"
 }

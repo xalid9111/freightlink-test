@@ -2713,5 +2713,11 @@
   "adb_bonus_delete_body": "{name}: бонус уйдёт со счёта.",
   "adb_bonus_yes_delete": "Да, удалить",
   "adb_bonuses_paid_note": "Выплаченные бонусы («Выплачено») уже ушли из кассы — здесь они не показываются и не меняются.",
-  "adb_bonuses_none": "Невыплаченных бонусов нет"
+  "adb_bonuses_none": "Невыплаченных бонусов нет",
+  "adb_bonus_unpay": "Отменить",
+  "adb_bonus_unpay_ask": "Отменить выплату?",
+  "adb_bonus_unpay_body": "{name}: {sum} вернётся на счёт и в кассу. Операция останется в истории.",
+  "adb_bonus_unpay_yes": "Да, отменить",
+  "adb_bonus_unpaid": "Выплата отменена ✓",
+  "adb_admin_opened_day": "Открыл админ · не учитывается"
 }

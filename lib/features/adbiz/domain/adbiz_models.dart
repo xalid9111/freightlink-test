@@ -595,6 +595,9 @@ class AdbizKassaRow {
   final double? adminOpen;
   /// The rate is the 0150 kind: Sunday pays the weekday amount, [sunday] is a bonus.
   final bool sundayBonus;
+  /// The last "Ödənildi" not taken back (0153, "Geri qaytar"); null = none.
+  final double? lastPayoutAmount;
+  final DateTime? lastPayoutAt;
   const AdbizKassaRow(
       {required this.userId,
       required this.name,
@@ -610,7 +613,9 @@ class AdbizKassaRow {
       this.extra = 0,
       this.bonusBalance = 0,
       this.adminOpen,
-      this.sundayBonus = false});
+      this.sundayBonus = false,
+      this.lastPayoutAmount,
+      this.lastPayoutAt});
 
   factory AdbizKassaRow.fromJson(Map<String, dynamic> j) => AdbizKassaRow(
         userId: j['user_id'] as String,
@@ -628,6 +633,8 @@ class AdbizKassaRow {
         bonusBalance: _d(j['bonus_balance']),
         adminOpen: j['admin_open'] == null ? null : _d(j['admin_open']),
         sundayBonus: j['sunday_bonus'] == true,
+        lastPayoutAmount: j['last_payout'] is Map ? _d((j['last_payout'] as Map)['amount']) : null,
+        lastPayoutAt: j['last_payout'] is Map ? _t((j['last_payout'] as Map)['paid_at']) : null,
       );
 }
 
@@ -652,6 +659,9 @@ class AdbizBonus {
   /// The Baş admin's bonus (0151): set and not taken (null = none) / taken, in the account.
   final double? adminOpen;
   final double adminTaken;
+  /// Days an admin opened for the worker (0153): they add nothing; sent only
+  /// to the owner / Baş admin, never to the worker himself.
+  final List<DateTime> adminDays;
   const AdbizBonus(
       {required this.balance,
       required this.weekday,
@@ -664,7 +674,8 @@ class AdbizBonus {
       this.lastPaidAmount,
       this.lastPaidAt,
       this.adminOpen,
-      this.adminTaken = 0});
+      this.adminTaken = 0,
+      this.adminDays = const []});
 
   factory AdbizBonus.fromJson(Map<String, dynamic> j) {
     final last = j['last_payout'] is Map ? Map<String, dynamic>.from(j['last_payout'] as Map) : null;
@@ -685,6 +696,10 @@ class AdbizBonus {
       lastPaidAt: last == null ? null : _t(last['paid_at']),
       adminOpen: j['admin_open'] == null ? null : _d(j['admin_open']),
       adminTaken: _d(j['admin_taken']),
+      adminDays: [
+        for (final d in (j['admin_days'] as List? ?? const []))
+          if (_t(d) != null) _t(d)!,
+      ],
     );
   }
 

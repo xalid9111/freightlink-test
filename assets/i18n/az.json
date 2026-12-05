@@ -2713,5 +2713,11 @@
   "adb_bonus_delete_body": "{name}: bonus hesabdan çıxacaq.",
   "adb_bonus_yes_delete": "Bəli, sil",
   "adb_bonuses_paid_note": "Ödənilmiş bonuslar (\"Ödənildi\" ilə) kassadan artıq çıxıb — onlar burada göstərilmir və dəyişmir.",
-  "adb_bonuses_none": "Ödənilməmiş bonus yoxdur"
+  "adb_bonuses_none": "Ödənilməmiş bonus yoxdur",
+  "adb_bonus_unpay": "Geri qaytar",
+  "adb_bonus_unpay_ask": "Ödəniş geri qaytarılsın?",
+  "adb_bonus_unpay_body": "{name}: {sum} yenidən hesabına və kassaya qayıdacaq. Əməliyyat tarixçədə qalır.",
+  "adb_bonus_unpay_yes": "Bəli, geri qaytar",
+  "adb_bonus_unpaid": "Ödəniş geri qaytarıldı ✓",
+  "adb_admin_opened_day": "Admin açıb · sayılmır"
 }
