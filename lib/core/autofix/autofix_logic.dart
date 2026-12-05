@@ -60,6 +60,13 @@ ErrorInfo classifyError(String typeName, String text, {bool messaging = false}) 
     return ErrorInfo(kind: AutoFixKind.auth, code: 'auth_link', message: _short(text, 1000), transient: false);
   }
 
+  // A picked file the browser could not read back (AutoFix, 04.12.2026:
+  // "Could not load Blob from its URL", Android Chrome): read again by the
+  // form; not a code bug — the user is told and picks it again.
+  if (t.contains('could not load blob')) {
+    return ErrorInfo(kind: AutoFixKind.network, code: 'file_read', message: _short(text, 1000), transient: false);
+  }
+
   final isAuth = t.contains('jwt expired') ||
       t.contains('invalid jwt') ||
       t.contains('refresh token') ||

@@ -193,8 +193,12 @@ class AuthRepositoryImpl implements AuthRepository {
         return null;
       }
       try {
-        final row = await _client.from('users').select().eq('id', authUser.id).single();
-        return _cachedUser = _mapRow(row);
+        // A list read, not .single() (AutoFix, 02.12.2026, Android: the
+        // answer once came as a list and the cast to a map broke the stream
+        // — "is not a subtype of type 'Map'"). No row = the same as before.
+        final rows = await _client.from('users').select().eq('id', authUser.id).limit(1);
+        if (rows.isEmpty) throw const PostgrestException(message: 'users row not found', code: 'PGRST116');
+        return _cachedUser = _mapRow(Map<String, dynamic>.from(rows.first));
       } on PostgrestException {
         // Coming back to the app (owner, 23.11.2026, iPhone Home Screen app:
         // "geri qayıdanda səhifə öz-özünə yuxarı sürüşür"): the token is
