@@ -2648,5 +2648,18 @@
   "adb_salary_thanks": "Спасибо за сотрудничество",
   "adb_salary_ask": "Забрать зарплату",
   "adb_salary_ask_body": "Зарплата за сегодня: {sum}. Забрать из кассы?",
-  "adb_no": "Нет"
+  "adb_no": "Нет",
+  "adb_salary_owed": "Накопленная зарплата",
+  "adb_salary_owed_days": "{n} дн.",
+  "adb_kassa_close_ask": "Закрыть кассу?",
+  "adb_kassa_yes_close": "Да, закрыть",
+  "adb_kassa_reopen": "Открыть кассу",
+  "adb_kassa_reopen_ask": "Открыть кассу снова?",
+  "adb_kassa_reopen_body": "Последнее закрытие будет отменено, касса продолжит счёт как раньше. Запись останется в истории.",
+  "adb_kassa_yes_open": "Да, открыть",
+  "adb_kassa_reopened": "Касса открыта ✓",
+  "adb_kassa_reopened_tag": "Открыта",
+  "adb_kassa_last_close": "Последнее закрытие",
+  "adb_kassa_state_open": "Касса открыта",
+  "adb_kassa_close_btn": "Закрыть кассу"
 }

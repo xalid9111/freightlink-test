@@ -586,6 +586,9 @@ class AdbizKassaRow {
   final String userId, name;
   final DateTime? from;
   final double cash, expenses, salary, amount, weekday, sunday;
+  /// Salary of closed days the worker did not take (0149, "Yığılmış maaş").
+  final double owed;
+  final int owedDays;
   const AdbizKassaRow(
       {required this.userId,
       required this.name,
@@ -595,7 +598,9 @@ class AdbizKassaRow {
       required this.salary,
       required this.amount,
       required this.weekday,
-      required this.sunday});
+      required this.sunday,
+      this.owed = 0,
+      this.owedDays = 0});
 
   factory AdbizKassaRow.fromJson(Map<String, dynamic> j) => AdbizKassaRow(
         userId: j['user_id'] as String,
@@ -607,6 +612,8 @@ class AdbizKassaRow {
         amount: _d(j['amount']),
         weekday: _d(j['weekday']),
         sunday: _d(j['sunday']),
+        owed: _d(j['owed']),
+        owedDays: _d(j['owed_days']).round(),
       );
 }
 
@@ -614,6 +621,8 @@ class AdbizKassaRow {
 class AdbizKassaClose {
   final String id, userId, name, closedByName;
   final DateTime? from, through, closedAt;
+  /// Opened again by the Baş admin ("Kassanı aç", 0149).
+  final DateTime? reopenedAt;
   final double amount;
   const AdbizKassaClose(
       {required this.id,
@@ -623,6 +632,7 @@ class AdbizKassaClose {
       this.from,
       this.through,
       this.closedAt,
+      this.reopenedAt,
       required this.amount});
 
   factory AdbizKassaClose.fromJson(Map<String, dynamic> j) => AdbizKassaClose(
@@ -633,6 +643,7 @@ class AdbizKassaClose {
         from: _t(j['from']),
         through: _t(j['through']),
         closedAt: _t(j['closed_at']),
+        reopenedAt: _t(j['reopened_at']),
         amount: _d(j['amount']),
       );
 }
@@ -657,10 +668,18 @@ class AdbizKassa {
 class AdbizMyKassa {
   final double amount, salaryToday;
   final bool salaryTaken;
-  const AdbizMyKassa({required this.amount, required this.salaryToday, required this.salaryTaken});
+  /// "Yığılmış maaş" (0149): closed days whose salary was not taken.
+  final double owed;
+  final int owedDays;
+  const AdbizMyKassa(
+      {required this.amount, required this.salaryToday, required this.salaryTaken, this.owed = 0, this.owedDays = 0});
 
-  factory AdbizMyKassa.fromJson(Map<String, dynamic> j) =>
-      AdbizMyKassa(amount: _d(j['amount']), salaryToday: _d(j['salary_today']), salaryTaken: j['salary_taken'] == true);
+  factory AdbizMyKassa.fromJson(Map<String, dynamic> j) => AdbizMyKassa(
+      amount: _d(j['amount']),
+      salaryToday: _d(j['salary_today']),
+      salaryTaken: j['salary_taken'] == true,
+      owed: _d(j['owed']),
+      owedDays: _d(j['owed_days']).round());
 }
 
 /// The owner's / Baş admin's Kassa page of one worker (0145, owner's picture):
@@ -671,6 +690,10 @@ class AdbizKassaDetail {
   final double amount, previous, cashToday, cardToday, salaryToday, expensesToday, closedToday, weekday, sunday;
   final bool salaryTaken;
   final List<AdbizKassaClose> history;
+  /// "Yığılmış maaş" (0149) and the close "Kassanı aç" opens again.
+  final double owed;
+  final int owedDays;
+  final String? lastCloseId;
   const AdbizKassaDetail(
       {required this.userId,
       required this.name,
@@ -684,7 +707,10 @@ class AdbizKassaDetail {
       required this.weekday,
       required this.sunday,
       required this.salaryTaken,
-      required this.history});
+      required this.history,
+      this.owed = 0,
+      this.owedDays = 0,
+      this.lastCloseId});
 
   factory AdbizKassaDetail.fromJson(Map<String, dynamic> j) => AdbizKassaDetail(
         userId: j['user_id'] as String,
@@ -699,6 +725,9 @@ class AdbizKassaDetail {
         weekday: _d(j['weekday']),
         sunday: _d(j['sunday']),
         salaryTaken: j['salary_taken'] == true,
+        owed: _d(j['owed']),
+        owedDays: _d(j['owed_days']).round(),
+        lastCloseId: j['last_close_id'] as String?,
         history: [
           for (final r in (j['history'] as List? ?? const [])) AdbizKassaClose.fromJson(Map<String, dynamic>.from(r as Map))
         ],

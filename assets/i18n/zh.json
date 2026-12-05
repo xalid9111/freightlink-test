@@ -2648,5 +2648,18 @@
   "adb_salary_thanks": "感谢您的合作",
   "adb_salary_ask": "领取工资",
   "adb_salary_ask_body": "今日工资：{sum}。从收银领取吗？",
-  "adb_no": "否"
+  "adb_no": "否",
+  "adb_salary_owed": "累计未领工资",
+  "adb_salary_owed_days": "{n} 天",
+  "adb_kassa_close_ask": "要关闭收银吗？",
+  "adb_kassa_yes_close": "是，关闭",
+  "adb_kassa_reopen": "重新打开收银",
+  "adb_kassa_reopen_ask": "要重新打开收银吗？",
+  "adb_kassa_reopen_body": "最后一次关闭将被撤销，收银照旧计算。记录保留在历史中。",
+  "adb_kassa_yes_open": "是，打开",
+  "adb_kassa_reopened": "收银已重新打开 ✓",
+  "adb_kassa_reopened_tag": "已重新打开",
+  "adb_kassa_last_close": "最后关闭",
+  "adb_kassa_state_open": "收银开启中",
+  "adb_kassa_close_btn": "关闭收银"
 }

@@ -149,4 +149,104 @@ void main() {
     expect(q, contains('delete from adbiz_salary_payments where user_id = d.user_id and work_date = d.work_date;'));
     expect(q, contains("'salary', (select to_jsonb(p)"));
   });
+
+  // 0149 (owner, 05.12.2026): Yığılmış maaş, "Kassanı aç", a question first.
+  final owedDetail = AdbizKassaDetail.fromJson({
+    'user_id': 'w1', 'name': 'Fəxri Abıyev', 'amount': 0, 'previous': 80, 'cash_today': 10, 'card_today': 15,
+    'salary_today': 20, 'expenses_today': 0, 'closed_today': 80, 'weekday': 20, 'sunday': 20, 'salary_taken': false,
+    'owed': 40, 'owed_days': 2, 'last_close_id': 'k2',
+    'history': [
+      {'id': 'k2', 'user_id': 'w1', 'amount': 80, 'closed_at': '2026-12-05T04:00:00Z', 'closed_by_name': 'TirLink'},
+      {'id': 'k1', 'user_id': 'w1', 'amount': 50, 'closed_at': '2026-12-05T03:00:00Z', 'reopened_at': '2026-12-05T03:30:00Z'},
+    ],
+  });
+
+  testWidgets('Kassa page: Yığılmış maaş under the daily pay', (t) async {
+    await t.binding.setSurfaceSize(const Size(360, 1600));
+    await t.pumpWidget(_host(AdbizKassaView(s: _s, d: owedDetail)));
+    expect(_text(t, 'adb-owed-amount'), '40 AZN');
+    expect(t.takeException(), isNull);
+    await t.binding.setSurfaceSize(null);
+  });
+
+  testWidgets('the panel row shows the owed salary', (t) async {
+    final k = AdbizKassa.fromJson({
+      'rows': [
+        {'user_id': 'w1', 'name': 'Əli', 'cash': 100, 'expenses': 0, 'salary': 40, 'amount': 60, 'weekday': 20, 'sunday': 10,
+         'owed': 40, 'owed_days': 2},
+      ],
+      'history': [],
+    });
+    await t.pumpWidget(_host(AdbizKassaCard(s: _s, kassa: k)));
+    expect(_text(t, 'adb-kassa-owed-w1'), 'adb_salary_owed: 40 AZN');
+  });
+
+  testWidgets('Baş admin: close and reopen ask first (Xeyr = nothing)', (t) async {
+    await t.binding.setSurfaceSize(const Size(360, 800));
+    var closed = 0, opened = 0;
+    await t.pumpWidget(_host(Builder(
+      builder: (ctx) => AdbizKassaActions(
+        s: _s,
+        d: owedDetail,
+        busy: false,
+        onClose: () async {
+          if (await adbizKassaAsk(ctx, _s,
+              key: 'q', icon: Icons.lock_outline, color: Colors.red, title: 't', body: 'b', ok: 'ok')) {
+            closed++;
+          }
+        },
+        onReopen: () => opened++,
+      ),
+    )));
+    expect(_text(t, 'adb-kassa-state'), contains('80 AZN'));
+    await t.tap(find.byKey(const ValueKey('adb-kassa-close-chief')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('q')), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('adb-kassa-ask-no')));
+    await t.pumpAndSettle();
+    expect(closed, 0, reason: 'never at once');
+    await t.tap(find.byKey(const ValueKey('adb-kassa-close-chief')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('adb-kassa-ask-yes')));
+    await t.pumpAndSettle();
+    expect(closed, 1);
+    await t.tap(find.byKey(const ValueKey('adb-kassa-reopen')));
+    expect(opened, 1);
+    await t.binding.setSurfaceSize(null);
+  });
+
+  testWidgets('no close to open: "Kassanı aç" is off', (t) async {
+    final d = AdbizKassaDetail.fromJson({'user_id': 'w1', 'name': 'A', 'amount': 5, 'history': []});
+    await t.pumpWidget(_host(AdbizKassaActions(s: _s, d: d, busy: false, onClose: () {}, onReopen: () {})));
+    expect(t.widget<OutlinedButton>(find.byKey(const ValueKey('adb-kassa-reopen'))).onPressed, isNull);
+    expect(_text(t, 'adb-kassa-state'), 'adb_kassa_state_open');
+  });
+
+  testWidgets('history: an opened close is marked', (t) async {
+    await t.pumpWidget(_host(AdbizKassaHistory(s: _s, history: owedDetail.history)));
+    await t.tap(find.text('adb_kassa_history'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('adb-kassa-reopened-k1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('adb-kassa-reopened-k2')), findsNothing);
+  });
+
+  testWidgets('Xeyr on "Maaşı götür" shows the owed salary with its icon', (t) async {
+    await t.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (ctx) => TextButton(onPressed: () => showAdbizOwedNotice(ctx, _s, 40, 2), child: const Text('open')),
+      ),
+    ));
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('adb-salary-owed')), findsOneWidget);
+    expect(_text(t, 'adb-salary-owed-amount'), '40 AZN');
+    expect(find.byIcon(Icons.savings_outlined), findsOneWidget);
+  });
+
+  test('wired: Xeyr → the owed notice; the page uses the actions card', () {
+    final k = File('lib/features/adbiz/presentation/adbiz_kassa.dart').readAsStringSync();
+    expect(k, contains('if (yes == false) {'));
+    expect(k, contains('await showAdbizOwedNotice(context, s, k.owed, k.owedDays);'));
+    expect(k, contains('AdbizKassaActions('));
+  });
 }

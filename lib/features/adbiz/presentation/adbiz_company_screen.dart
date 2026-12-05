@@ -464,28 +464,42 @@ class _AdbizCompanyScreenState extends ConsumerState<AdbizCompanyScreen> {
           LayoutBuilder(builder: (context, c) {
             const gapW = 8.0;
             final vs = adbizFitSize([adbizAmount(r?.income ?? 0), minusText, adbizAmount(r?.card ?? 0)],
-                (c.maxWidth - gapW * 2) / 3 - 18, MediaQuery.textScalerOf(context));
+                (c.maxWidth - gapW * 2) / 3 - 20, MediaQuery.textScalerOf(context));
+            // Symmetric (owner, 05.12.2026: "rəqəmlər və yazılar eyni hizada"):
+            // the three names centred on top, the three amounts on one line at
+            // the bottom, never cut (scaled down when a number is long).
             Widget chip(String label, String value, Color mark, Color color, String k) => Expanded(
                   child: Container(
-                    padding: const EdgeInsets.fromLTRB(9, 8, 9, 9),
+                    key: ValueKey('$k-chip'),
+                    padding: const EdgeInsets.fromLTRB(9, 9, 9, 10),
                     decoration: BoxDecoration(
                       color: AppColors.adbBg.withValues(alpha: 0.55),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: AppColors.adbLine),
                     ),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Container(width: 8, height: 8, decoration: BoxDecoration(color: mark, borderRadius: BorderRadius.circular(2))),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Container(width: 8, height: 8, decoration: BoxDecoration(color: mark, borderRadius: BorderRadius.circular(2))),
+                          ),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(label, textAlign: TextAlign.center, maxLines: 2,
+                                style: TextStyle(fontSize: 11.5, height: 1.25, color: AppColors.adbTextSoft)),
+                          ),
+                        ]),
+                        const SizedBox(height: 6),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(value, key: ValueKey(k), maxLines: 1, softWrap: false,
+                              style: TextStyle(fontSize: vs, fontWeight: FontWeight.w600, color: color)),
                         ),
-                        const SizedBox(width: 5),
-                        Expanded(child: Text(label, style: TextStyle(fontSize: 11.5, color: AppColors.adbTextSoft))),
-                      ]),
-                      const SizedBox(height: 3),
-                      Text(value, key: ValueKey(k), maxLines: 1, softWrap: false,
-                          style: TextStyle(fontSize: vs, fontWeight: FontWeight.w600, color: color)),
-                    ]),
+                      ],
+                    ),
                   ),
                 );
             return IntrinsicHeight(

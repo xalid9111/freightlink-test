@@ -2648,5 +2648,18 @@
   "adb_salary_thanks": "Əməkdaşlığınız üçün təşəkkürlər",
   "adb_salary_ask": "Maaşı götür",
   "adb_salary_ask_body": "Bugünkü maaşınız: {sum}. Kassadan götürürsünüz?",
-  "adb_no": "Xeyr"
+  "adb_no": "Xeyr",
+  "adb_salary_owed": "Yığılmış maaş",
+  "adb_salary_owed_days": "{n} gün",
+  "adb_kassa_close_ask": "Kassa bağlansın?",
+  "adb_kassa_yes_close": "Bəli, bağla",
+  "adb_kassa_reopen": "Kassanı aç",
+  "adb_kassa_reopen_ask": "Kassa açılsın?",
+  "adb_kassa_reopen_body": "Son bağlanma ləğv olunacaq, kassa hesabı əvvəlki kimi davam edəcək. Qeyd tarixçədə qalır.",
+  "adb_kassa_yes_open": "Bəli, aç",
+  "adb_kassa_reopened": "Kassa açıldı ✓",
+  "adb_kassa_reopened_tag": "Açıldı",
+  "adb_kassa_last_close": "Son bağlanma",
+  "adb_kassa_state_open": "Kassa açıqdır",
+  "adb_kassa_close_btn": "Kassanı bağla"
 }

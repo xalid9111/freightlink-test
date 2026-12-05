@@ -2648,5 +2648,18 @@
   "adb_salary_thanks": "Thank you for your cooperation",
   "adb_salary_ask": "Take your salary",
   "adb_salary_ask_body": "Today's salary: {sum}. Take it from the cash desk?",
-  "adb_no": "No"
+  "adb_no": "No",
+  "adb_salary_owed": "Salary owed",
+  "adb_salary_owed_days": "{n} days",
+  "adb_kassa_close_ask": "Close the till?",
+  "adb_kassa_yes_close": "Yes, close",
+  "adb_kassa_reopen": "Reopen till",
+  "adb_kassa_reopen_ask": "Reopen the till?",
+  "adb_kassa_reopen_body": "The last close is undone and the till goes on as before. It stays in the history.",
+  "adb_kassa_yes_open": "Yes, reopen",
+  "adb_kassa_reopened": "Till reopened ✓",
+  "adb_kassa_reopened_tag": "Reopened",
+  "adb_kassa_last_close": "Last close",
+  "adb_kassa_state_open": "The till is open",
+  "adb_kassa_close_btn": "Close till"
 }
