@@ -2685,5 +2685,21 @@
   "adb_bonus_none": "Henüz birikmedi",
   "adb_companies": "Şirketler",
   "adb_sunday_short": "Pazar",
-  "adb_kassa_general": "Genel kasa"
+  "adb_kassa_general": "Genel kasa",
+  "adb_bonus_word": "BONUS",
+  "adb_bonus_take": "Bonusu al",
+  "adb_bonus_take_ask": "Bonus alınsın mı?",
+  "adb_bonus_take_body": "{sum} hesabınıza eklenecek.",
+  "adb_bonus_take_yes": "Evet, al",
+  "adb_bonus_taken": "Bonus hesabınıza eklendi ✓",
+  "adb_day_warning": "Dikkat: günlüğü almadığınız takdirde hesabınıza yüklenir",
+  "adb_admin_bonus": "Bonus",
+  "adb_admin_bonus_set": "Bonus belirle",
+  "adb_admin_bonus_amount": "Bonus tutarı (AZN)",
+  "adb_admin_bonus_open": "Bonus: {sum} · alınmadı",
+  "adb_admin_bonus_remove": "Bonusu sil",
+  "adb_admin_bonus_remove_ask": "Bonus silinsin mi?",
+  "adb_admin_bonus_remove_body": "{name} için {sum} bonus silinecek.",
+  "adb_admin_bonus_removed": "Bonus silindi",
+  "adb_admin_bonus_part": "Yönetici bonusu"
 }

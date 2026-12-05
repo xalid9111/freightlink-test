@@ -10,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:freightlink/core/localization/app_strings.dart';
 import 'package:freightlink/core/localization/locale_controller.dart';
 import 'package:freightlink/features/adbiz/domain/adbiz_models.dart';
+import 'package:freightlink/features/auth/presentation/providers/auth_providers.dart';
+import 'package:freightlink/repositories/profile_repository.dart';
 import 'package:freightlink/features/adbiz/presentation/adbiz_kassa.dart';
 import 'package:freightlink/features/adbiz/presentation/adbiz_providers.dart';
 import 'package:freightlink/features/adbiz/presentation/adbiz_salary.dart';
@@ -106,21 +108,80 @@ void main() {
     await t.binding.setSurfaceSize(null);
   });
 
-  testWidgets('the worker card links to the account only when something is set', (t) async {
-    await t.pumpWidget(_host(const AdbizMyKassaCard(s: _s), overrides: [
-      adbizMyKassaProvider.overrideWith((ref) async => const AdbizMyKassa(amount: 50, salaryToday: 20, salaryTaken: false)),
-      adbizBonusProvider.overrideWith((ref, id) async => _bonus),
+  testWidgets('the worker\'s own card (0151): name in capitals, Hesabda yığılıb = owed + account, bonus ribbon', (t) async {
+    final me = [
+      currentUserIdProvider.overrideWithValue('w1'),
+      publicProfileProvider.overrideWith((ref, id) async => const PublicProfile(id: 'w1', fullName: 'Fəxri Abıyev')),
+    ];
+    final withBonus = AdbizBonus.fromJson({
+      'balance': 19, 'sunday_bonus': true, 'days': [], 'admin_open': 100, 'admin_taken': 0,
+    });
+    await t.pumpWidget(_host(const AdbizMyAccountCard(s: _s), overrides: [
+      ...me,
+      adbizMyKassaProvider.overrideWith((ref) async => const AdbizMyKassa(amount: 50, salaryToday: 20, salaryTaken: false, owed: 40, owedDays: 2)),
+      adbizBonusProvider.overrideWith((ref, id) async => withBonus),
     ]));
     await t.pump();
     await t.pump();
-    expect(_text(t, 'adb-my-bonus-amount'), '19 AZN');
+    expect(_text(t, 'adb-my-name'), 'Fəxri Abıyev'.toUpperCase());
+    expect(_text(t, 'adb-my-bonus-amount'), '59', reason: '40 not taken + 19 account');
+    expect(_text(t, 'adb-my-bonus-open'), '100 AZN');
+    expect(find.byKey(const ValueKey('adb-my-bonus-take')), findsOneWidget);
+    expect(find.byKey(const ValueKey('adb-my-photo')), findsOneWidget);
+    expect(find.byKey(const ValueKey('adb-my-warning')), findsOneWidget);
 
-    await t.pumpWidget(_host(const AdbizMyKassaCard(s: _s), overrides: [
+    // No bonus set: no ribbon, no "Bonusu götür"; before 0150 the account counts 0.
+    await t.pumpWidget(_host(const AdbizMyAccountCard(s: _s), overrides: [
+      ...me,
       adbizMyKassaProvider.overrideWith((ref) async => const AdbizMyKassa(amount: 50, salaryToday: 20, salaryTaken: false)),
       adbizBonusProvider.overrideWith((ref, id) async => null),
     ]));
     await t.pump();
-    expect(find.byKey(const ValueKey('adb-my-bonus')), findsNothing, reason: 'before 0150');
+    await t.pump();
+    expect(find.byKey(const ValueKey('adb-my-bonus-ribbon')), findsNothing);
+    expect(find.byKey(const ValueKey('adb-my-bonus-take')), findsNothing);
+    expect(_text(t, 'adb-my-bonus-amount'), '0');
+
+    // Before 0145: hidden.
+    await t.pumpWidget(_host(const AdbizMyAccountCard(s: _s), overrides: [
+      ...me,
+      adbizMyKassaProvider.overrideWith((ref) async => null),
+      adbizBonusProvider.overrideWith((ref, id) async => null),
+    ]));
+    await t.pump();
+    expect(find.byKey(const ValueKey('adb-my-account-card')), findsNothing);
+  });
+
+  testWidgets('İşçi maaşları: 🎁 Bonus for every worker, "Bonusu sil" only for an open one', (t) async {
+    final k = AdbizKassa.fromJson({
+      'rows': [
+        {'user_id': 'w1', 'name': 'Elvin', 'amount': 80, 'admin_open': 100},
+        {'user_id': 'w2', 'name': 'Nicat', 'amount': 30},
+      ],
+      'history': [],
+    });
+    final hit = <String>[];
+    await t.pumpWidget(_host(AdbizSalaryCard(
+        s: _s,
+        kassa: k,
+        onEdit: (_) {},
+        onPay: (_) {},
+        onBonus: (r) => hit.add('set ${r.userId}'),
+        onBonusRemove: (r) => hit.add('remove ${r.userId}'))));
+    expect(find.byKey(const ValueKey('adb-admin-bonus-w1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('adb-admin-bonus-w2')), findsOneWidget);
+    expect(find.byKey(const ValueKey('adb-admin-bonus-open-w1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('adb-admin-bonus-remove-w2')), findsNothing);
+    await t.tap(find.byKey(const ValueKey('adb-admin-bonus-remove-w1')));
+    await t.tap(find.byKey(const ValueKey('adb-admin-bonus-w2')));
+    expect(hit, ['remove w1', 'set w2']);
+  });
+
+  test('0151 keys read; old rows mean "no bonus"', () {
+    expect(AdbizKassa.fromJson({'rows': [{'user_id': 'a', 'admin_open': '25.50'}], 'history': []}).rows.single.adminOpen, 25.5);
+    expect(_kassa.rows.first.adminOpen, isNull);
+    expect(_bonus.adminOpen, isNull);
+    expect(_bonus.adminTaken, 0);
   });
 
   test('wired: the Baş admin page on top, the panel keeps its cards, the route, SQL 0150 safe', () {

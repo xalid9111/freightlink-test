@@ -2685,5 +2685,21 @@
   "adb_bonus_none": "Пока ничего не накоплено",
   "adb_companies": "Компании",
   "adb_sunday_short": "Воскресенье",
-  "adb_kassa_general": "Общая касса"
+  "adb_kassa_general": "Общая касса",
+  "adb_bonus_word": "БОНУС",
+  "adb_bonus_take": "Забрать бонус",
+  "adb_bonus_take_ask": "Забрать бонус?",
+  "adb_bonus_take_body": "{sum} будет добавлено на ваш счёт.",
+  "adb_bonus_take_yes": "Да, забрать",
+  "adb_bonus_taken": "Бонус добавлен на ваш счёт ✓",
+  "adb_day_warning": "Внимание: не взятая дневная оплата зачисляется на ваш счёт",
+  "adb_admin_bonus": "Бонус",
+  "adb_admin_bonus_set": "Назначить бонус",
+  "adb_admin_bonus_amount": "Сумма бонуса (AZN)",
+  "adb_admin_bonus_open": "Бонус: {sum} · не забран",
+  "adb_admin_bonus_remove": "Удалить бонус",
+  "adb_admin_bonus_remove_ask": "Удалить бонус?",
+  "adb_admin_bonus_remove_body": "Бонус {sum} для {name} будет удалён.",
+  "adb_admin_bonus_removed": "Бонус удалён",
+  "adb_admin_bonus_part": "Бонус админа"
 }

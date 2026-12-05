@@ -2685,5 +2685,21 @@
   "adb_bonus_none": "ჯერ არაფერი დაგროვილა",
   "adb_companies": "კომპანიები",
   "adb_sunday_short": "კვირა",
-  "adb_kassa_general": "საერთო სალარო"
+  "adb_kassa_general": "საერთო სალარო",
+  "adb_bonus_word": "ბონუსი",
+  "adb_bonus_take": "ბონუსის აღება",
+  "adb_bonus_take_ask": "ავიღოთ ბონუსი?",
+  "adb_bonus_take_body": "{sum} დაემატება თქვენს ანგარიშს.",
+  "adb_bonus_take_yes": "დიახ, ავიღოთ",
+  "adb_bonus_taken": "ბონუსი დაემატა თქვენს ანგარიშს ✓",
+  "adb_day_warning": "ყურადღება: აუღებელი დღიური ანაზღაურება ირიცხება თქვენს ანგარიშზე",
+  "adb_admin_bonus": "ბონუსი",
+  "adb_admin_bonus_set": "ბონუსის დანიშვნა",
+  "adb_admin_bonus_amount": "ბონუსის თანხა (AZN)",
+  "adb_admin_bonus_open": "ბონუსი: {sum} · აუღებელი",
+  "adb_admin_bonus_remove": "ბონუსის წაშლა",
+  "adb_admin_bonus_remove_ask": "წავშალოთ ბონუსი?",
+  "adb_admin_bonus_remove_body": "{name}-ის {sum} ბონუსი წაიშლება.",
+  "adb_admin_bonus_removed": "ბონუსი წაიშალა",
+  "adb_admin_bonus_part": "ადმინის ბონუსი"
 }

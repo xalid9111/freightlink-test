@@ -7,6 +7,7 @@ import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/router/safe_navigation.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../finance/domain/finance_models.dart' show money;
 import '../data/adbiz_repository.dart';
 import '../domain/adbiz_models.dart';
 import 'adbiz_company_screen.dart' show AdbizGlass;
@@ -255,7 +256,11 @@ Future<void> showAdbizOwedNotice(BuildContext context, AppStrings s, double owed
 /// only. Hidden before 0145 is run.
 class AdbizMyKassaCard extends ConsumerStatefulWidget {
   final AppStrings s;
-  const AdbizMyKassaCard({super.key, required this.s});
+  /// The day's Hədəf · Gəlir · Xərc · Kartla under the kassa (owner's picture,
+  /// 05.12.2026 — in place of "Günün yekunu"); null = not shown. The target
+  /// is null when the worker does not see it.
+  final ({double? target, double income, double spent, double card})? day;
+  const AdbizMyKassaCard({super.key, required this.s, this.day});
 
   @override
   ConsumerState<AdbizMyKassaCard> createState() => _AdbizMyKassaCardState();
@@ -307,15 +312,29 @@ class _AdbizMyKassaCardState extends ConsumerState<AdbizMyKassaCard> {
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: k.amount < 0 ? AppColors.danger : AppColors.online)),
           ]),
         ),
-        // "Yığılmış maaş" (0149): the salary he has not taken yet.
-        if (k.owed > 0) ...[
-          const SizedBox(height: 8),
-          AdbizOwedLine(s: s, owed: k.owed, days: k.owedDays, light: false),
+        // Hədəf · Gəlir · Xərc · Kartla (the salary not taken and the account
+        // are on the worker's own card, AdbizMyAccountCard).
+        if (widget.day != null) ...[
+          const SizedBox(height: 14),
+          _dayNumbers(widget.day!),
         ],
-        // "Hesabda yığılıb" (0150) → Mənim hesabım.
-        AdbizMyBonusLine(s: s),
       ]),
     );
+  }
+
+  Widget _dayNumbers(({double? target, double income, double spent, double card}) d) {
+    Widget n(String key, double v, Color c) => Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(money(v), key: ValueKey(key), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c)),
+          ),
+        );
+    return Row(key: const ValueKey('adb-my-kassa-day'), mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+      if (d.target != null) n('adb-my-kassa-target', d.target!, AppColors.text),
+      n('adb-my-kassa-income', d.income, AppColors.online),
+      n('adb-my-kassa-spent', d.spent, AppColors.danger),
+      n('adb-my-kassa-card', d.card, AppColors.blue),
+    ]);
   }
 }
 

@@ -2685,5 +2685,21 @@
   "adb_bonus_none": "Hələ yığılmayıb",
   "adb_companies": "Şirkətlər",
   "adb_sunday_short": "Bazar",
-  "adb_kassa_general": "Ümumi kassa"
+  "adb_kassa_general": "Ümumi kassa",
+  "adb_bonus_word": "BONUS",
+  "adb_bonus_take": "Bonusu götür",
+  "adb_bonus_take_ask": "Bonus götürülsün?",
+  "adb_bonus_take_body": "{sum} hesabınıza əlavə olunacaq.",
+  "adb_bonus_take_yes": "Bəli, götür",
+  "adb_bonus_taken": "Bonus hesabınıza əlavə olundu ✓",
+  "adb_day_warning": "Diqqət günü götürmədiyiniz təqdirdə Hesabınıza Yüklənir",
+  "adb_admin_bonus": "Bonus",
+  "adb_admin_bonus_set": "Bonus təyin et",
+  "adb_admin_bonus_amount": "Bonus məbləği (AZN)",
+  "adb_admin_bonus_open": "Bonus: {sum} · götürülməyib",
+  "adb_admin_bonus_remove": "Bonusu sil",
+  "adb_admin_bonus_remove_ask": "Bonus silinsin?",
+  "adb_admin_bonus_remove_body": "{name} üçün {sum} bonus silinəcək.",
+  "adb_admin_bonus_removed": "Bonus silindi",
+  "adb_admin_bonus_part": "Admin bonusu"
 }

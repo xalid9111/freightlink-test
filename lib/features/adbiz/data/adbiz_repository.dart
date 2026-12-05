@@ -217,6 +217,17 @@ class AdbizRepository {
         return r is num ? r.toDouble() : double.tryParse('$r') ?? 0;
       });
 
+  /// The Baş admin's bonus (0151): set / change, take back an open one.
+  Future<void> adminBonusSet(String userId, double amount) =>
+      _run(() => _c.rpc('adbiz_admin_bonus_set', params: {'p_user': userId, 'p_amount': amount}));
+  Future<void> adminBonusRemove(String userId) => _run(() => _c.rpc('adbiz_admin_bonus_remove', params: {'p_user': userId}));
+
+  /// "Bonusu götür" (0151): the worker takes his bonus into the account; returns the amount.
+  Future<double> adminBonusTake() => _run(() async {
+        final r = await _c.rpc('adbiz_admin_bonus_take');
+        return r is num ? r.toDouble() : double.tryParse('$r') ?? 0;
+      });
+
   /// "Kassa bağlandı": the worker himself (null) or the Baş admin ([userId]).
   Future<void> kassaClose([String? userId]) => _run(() => _c.rpc('adbiz_kassa_close', params: {'p_user': userId}));
 
