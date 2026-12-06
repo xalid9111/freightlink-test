@@ -17,6 +17,13 @@ class MarketRepository {
 
   String? get _me => _c.auth.currentUser?.id;
 
+  /// Every active ad (the same rows market_search reads), counted on the
+  /// server — one row sent, only the number is used.
+  Future<int> activeCount() async {
+    final res = await _c.from('market_listings').select('id').eq('status', 'active').limit(1).count(CountOption.exact).timeout(_timeout);
+    return res.count;
+  }
+
   /// The signed-in user's id straight from the session (no profile fetch).
   String? get myId => _me;
 

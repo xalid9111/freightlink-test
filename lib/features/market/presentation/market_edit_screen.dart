@@ -26,6 +26,7 @@ import '../../../core/router/after_save.dart';
 import 'market_card.dart';
 import 'market_kind_picker.dart';
 import 'market_providers.dart';
+import 'market_pickers.dart';
 
 const _other = '__other__';
 
@@ -471,10 +472,14 @@ class _MarketEditScreenState extends ConsumerState<MarketEditScreen> {
                       ),
                     ]),
                     const SizedBox(height: 8),
-                    _Drop<int>(
+                    // The turning wheel (owner, 06.12.2026): picked, never typed.
+                    MarketYearField(
+                      key: const ValueKey('mk-form-year'),
+                      s: s,
                       label: s.t('mk_year'),
                       value: _d.year,
-                      items: {for (final y in marketYears()) y: '$y'},
+                      allowAll: false,
+                      decoration: InputDecoration(labelText: s.t('mk_year'), suffixIcon: const Icon(Icons.expand_more)),
                       onChanged: (v) => setState(() => _d.year = v),
                     ),
                     // In stock (default) or brought on order (owner, 25.10.2026).

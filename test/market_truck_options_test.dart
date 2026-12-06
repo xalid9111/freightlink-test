@@ -91,10 +91,14 @@ void main() {
     for (final k in ["('on-order',", "('axle',", "('equipment',", "('damage',", "('body',", "('mileage',"]) {
       expect(detail, contains(k));
     }
+    // The computer's "TIR axtar" lost these chips (owner's picture,
+    // 06.12.2026); its search clears them so nothing hides ads unseen.
     final desk = File('lib/features/market/presentation/market_home_desktop.dart').readAsStringSync();
     for (final k in ['desk-mk-avail-', 'desk-mk-axle-', 'desk-mk-eq-', 'desk-mk-damage-']) {
-      expect(desk, contains(k));
+      expect(desk, isNot(contains(k)));
     }
+    expect(desk, contains('availability: () => null,'));
+    expect(desk, contains('equipment: () => const [],'));
   });
 
   test('six languages', () {

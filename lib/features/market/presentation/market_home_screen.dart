@@ -21,6 +21,7 @@ import 'market_brand_picker.dart';
 import 'market_card.dart';
 import 'market_home_desktop.dart';
 import 'market_providers.dart';
+import 'market_pickers.dart';
 
 IconData marketCategoryIcon(MarketCategory c) => switch (c) {
       MarketCategory.truck => Icons.local_shipping,
@@ -478,11 +479,11 @@ class _MarketFilterSheetState extends State<MarketFilterSheet> {
   late final _brand = TextEditingController(text: widget.filter.brand ?? '');
   /// Ticked models of the brand (several allowed; empty = every model).
   late List<String> _models = widget.filter.chosenModels;
-  late final _city = TextEditingController(text: widget.filter.city ?? '');
+  late String? _city = widget.filter.city;
   late final _minPrice = TextEditingController(text: widget.filter.minPrice?.round().toString() ?? '');
   late final _maxPrice = TextEditingController(text: widget.filter.maxPrice?.round().toString() ?? '');
-  late final _yearFrom = TextEditingController(text: widget.filter.yearFrom?.toString() ?? '');
-  late final _yearTo = TextEditingController(text: widget.filter.yearTo?.toString() ?? '');
+  late int? _yearFrom = widget.filter.yearFrom;
+  late int? _yearTo = widget.filter.yearTo;
   late final _maxKm = TextEditingController(text: widget.filter.maxMileage?.toString() ?? '');
   late String? _body = widget.filter.bodyType;
   late String? _avail = widget.filter.availability;
@@ -492,7 +493,7 @@ class _MarketFilterSheetState extends State<MarketFilterSheet> {
 
   @override
   void dispose() {
-    for (final c in [_brand, _city, _minPrice, _maxPrice, _yearFrom, _yearTo, _maxKm]) {
+    for (final c in [_brand, _minPrice, _maxPrice, _maxKm]) {
       c.dispose();
     }
     super.dispose();
@@ -670,7 +671,14 @@ class _MarketFilterSheetState extends State<MarketFilterSheet> {
                 ),
             ]),
             const SizedBox(height: 10),
-            field(_city, s.t('mk_city')),
+            // Picked from the city list, never typed (owner, 06.12.2026).
+            MarketCityField(
+              key: const ValueKey('mk-filter-city'),
+              s: s,
+              city: _city,
+              decoration: InputDecoration(labelText: s.t('mk_city'), isDense: true),
+              onChanged: (v) => setState(() => _city = v),
+            ),
             const SizedBox(height: 10),
             Row(children: [
               Expanded(child: field(_minPrice, s.t('mk_price_from'), number: true)),
@@ -679,9 +687,24 @@ class _MarketFilterSheetState extends State<MarketFilterSheet> {
             ]),
             const SizedBox(height: 10),
             Row(children: [
-              Expanded(child: field(_yearFrom, s.t('mk_year_from'), number: true)),
+              // The year wheel (owner, 06.12.2026): picked, never typed.
+              Expanded(
+                  child: MarketYearField(
+                      key: const ValueKey('mk-filter-year-from'),
+                      s: s,
+                      label: s.t('mk_year_from'),
+                      value: _yearFrom,
+                      decoration: InputDecoration(labelText: s.t('mk_year_from'), isDense: true),
+                      onChanged: (v) => setState(() => _yearFrom = v))),
               const SizedBox(width: 10),
-              Expanded(child: field(_yearTo, s.t('mk_year_to'), number: true)),
+              Expanded(
+                  child: MarketYearField(
+                      key: const ValueKey('mk-filter-year-to'),
+                      s: s,
+                      label: s.t('mk_year_to'),
+                      value: _yearTo,
+                      decoration: InputDecoration(labelText: s.t('mk_year_to'), isDense: true),
+                      onChanged: (v) => setState(() => _yearTo = v))),
             ]),
             const SizedBox(height: 10),
             field(_maxKm, s.t('mk_max_km'), number: true),
@@ -709,11 +732,11 @@ class _MarketFilterSheetState extends State<MarketFilterSheet> {
                 axleFormula: () => marketHasAxleFormula(cat) ? _axle : null,
                 equipment: () => [for (final e in kMarketEquipment) if (_equip.contains(e)) e],
                 damaged: () => _damaged,
-                city: () => _t(_city),
+                city: () => (_city ?? '').trim().isEmpty ? null : _city!.trim(),
                 minPrice: () => _i(_minPrice)?.toDouble(),
                 maxPrice: () => _i(_maxPrice)?.toDouble(),
-                yearFrom: () => _i(_yearFrom),
-                yearTo: () => _i(_yearTo),
+                yearFrom: () => marketYearRange(_yearFrom, _yearTo).$1,
+                yearTo: () => marketYearRange(_yearFrom, _yearTo).$2,
                 maxMileage: () => _i(_maxKm),
               ),
             ),
