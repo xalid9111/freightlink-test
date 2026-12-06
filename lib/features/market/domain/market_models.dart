@@ -706,6 +706,17 @@ class MarketVipOrder {
   );
 }
 
+/// VIP places take turns (owner, 06.12.2026, option A): every VIP ad comes
+/// in turn — every few minutes and on every opening of the page the next
+/// [places] VIP ads stand in the places ([step] = time step + openings);
+/// after the last one it starts again from the newest. No ad twice; with
+/// [places] or fewer VIP ads they all stand (the rest stay free places).
+List<T> marketVipTurn<T>(List<T> vip, int step, {int places = 6}) {
+  if (vip.length <= places) return vip;
+  final start = (step * places) % vip.length;
+  return [for (var i = 0; i < places; i++) vip[(start + i) % vip.length]];
+}
+
 /// Phone TIR Bazarı (owner, 21.10.2026): the [top] newest VIP ads stand
 /// under the banner; in "Bütün elanlar" [per] more VIP ads follow every
 /// [every] ads, the next ones in VIP order (newest first), starting again

@@ -1,4 +1,5 @@
 import '../../favorites/favorites.dart' show openFavorites, FavTab;
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -18,7 +19,7 @@ import '../domain/market_models.dart';
 import 'market_brand_picker.dart' show BrandBadge;
 import 'market_card.dart';
 import 'market_promo.dart';
-import 'market_home_screen.dart' show marketCategoryIcon, openNewMarketAd;
+import 'market_home_screen.dart' show marketCategoryIcon, marketPageOpens, openNewMarketAd;
 import 'market_providers.dart';
 import 'market_pickers.dart';
 
@@ -39,6 +40,25 @@ class MarketHomeDesktop extends ConsumerStatefulWidget {
 
 class _MarketHomeDesktopState extends ConsumerState<MarketHomeDesktop> {
   final _feedKey = GlobalKey();
+  // The VIP places' turn (owner, 06.12.2026, option A): the time step +
+  // the page's openings; only the two VIP columns follow it (the grid stays).
+  final _vipStep = ValueNotifier<int>(vipRotation(DateTime.now()) + marketPageOpens);
+  Timer? _vipTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _vipTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      _vipStep.value = vipRotation(DateTime.now()) + marketPageOpens;
+    });
+  }
+
+  @override
+  void dispose() {
+    _vipTimer?.cancel();
+    _vipStep.dispose();
+    super.dispose();
+  }
 
   void _setFilter(MarketFilter f) => ref.read(marketFilterProvider.notifier).state = f;
 
@@ -57,10 +77,9 @@ class _MarketHomeDesktopState extends ConsumerState<MarketHomeDesktop> {
     final premium = ref.watch(marketPremiumQueueProvider(filter.category)).valueOrNull ?? const <MarketListing>[];
     final premiumIds = {for (final p in premium) p.id};
     final vip = [
-      for (final v in ref.watch(marketVipLatestProvider(filter.category)).valueOrNull ?? const <MarketListing>[])
+      for (final v in ref.watch(marketVipQueueProvider(filter.category)).valueOrNull ?? const <MarketListing>[])
         if (!premiumIds.contains(v.id)) v,
     ];
-    final (left, right) = marketVipColumns(vip);
     final rot = premium.isEmpty ? 0 : vipRotation(DateTime.now()) % premium.length;
     final items = [
       ...premium.sublist(rot),
@@ -140,13 +159,13 @@ class _MarketHomeDesktopState extends ConsumerState<MarketHomeDesktop> {
                   return Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      SizedBox(width: side, child: _VipColumn(s: s, items: left, side: 'left')),
+                      SizedBox(width: side, child: _VipTurn(s: s, vip: vip, step: _vipStep, side: 'left')),
                       const SizedBox(width: gap),
                       Expanded(
                           child: _Grid(
                               s: s, feed: feed, items: items, cols: cols, onReset: () => _setFilter(const MarketFilter()))),
                       const SizedBox(width: gap),
-                      SizedBox(width: side, child: _VipColumn(s: s, items: right, side: 'right')),
+                      SizedBox(width: side, child: _VipTurn(s: s, vip: vip, step: _vipStep, side: 'right')),
                     ],
                   );
                 }),
@@ -625,6 +644,24 @@ class _Grid extends StatelessWidget {
     }
     return Column(children: rows);
   }
+}
+
+/// One VIP column whose ads follow the turn ([marketVipTurn]).
+class _VipTurn extends StatelessWidget {
+  final AppStrings s;
+  final List<MarketListing> vip;
+  final ValueNotifier<int> step;
+  final String side;
+  const _VipTurn({required this.s, required this.vip, required this.step, required this.side});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+        valueListenable: step,
+        builder: (context, n, _) {
+          final (left, right) = marketVipColumns(marketVipTurn(vip, n));
+          return _VipColumn(s: s, items: side == 'left' ? left : right, side: side);
+        },
+      );
 }
 
 /// Three VIP places one under the other (left or right of the ads).
