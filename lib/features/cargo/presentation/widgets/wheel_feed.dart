@@ -99,6 +99,8 @@ class _WheelScopeState extends ConsumerState<WheelScope> {
     }
     WheelSignals.offset = n.metrics.pixels;
     if (n is! ScrollUpdateNotification) return false;
+    // Nothing to feel (iPhone, haptic off): no per-frame measuring (owner, 06.12.2026).
+    if (!wheelDetentFelt(ref.read(wheelSettingsProvider))) return false;
     final scrollContext = n.context;
     if (scrollContext == null) return false;
     final center = _viewportCenter(n.metrics, scrollContext);

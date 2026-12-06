@@ -14,7 +14,7 @@ import '../../../core/widgets/page_hero.dart';
 import '../../auth/data/activities_repository.dart';
 import '../../auth/domain/activities.dart';
 import '../../auth/presentation/providers/auth_providers.dart' show currentUserIdProvider;
-import '../../cargo/domain/vip_rows.dart' show vipRotation;
+import '../../cargo/domain/vip_rows.dart' show VipTurnHold;
 import '../domain/market_catalog.dart';
 import '../domain/market_models.dart';
 import 'market_brand_picker.dart';
@@ -83,6 +83,10 @@ Future<void> openNewMarketAd(BuildContext context, WidgetRef ref, AppStrings s) 
 /// ads, on the computer in the VIP places. Kept only on the open page.
 int marketPageOpens = 0;
 
+/// TIR Bazarı cards are built this far ahead and kept when scrolled back
+/// (owner, 06.12.2026: smooth scrolling; as Profil, kProfileCacheExtent).
+const kMarketCacheExtent = 2000.0;
+
 class MarketHomeScreen extends ConsumerStatefulWidget {
   const MarketHomeScreen({super.key});
 
@@ -118,6 +122,9 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
     );
     if (away != _floatFilters) setState(() => _floatFilters = away);
   }
+
+  final _vipTurn = VipTurnHold();
+  bool _scrolling = false;
 
   @override
   void initState() {
@@ -160,12 +167,14 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
     // order moves on every few minutes so each VIP comes to the front.
     // Columns exactly as the grid below lays them out (2 on a phone).
     final columns = ((MediaQuery.sizeOf(context).width - 32) / (260 + 12)).ceil().clamp(1, 8);
+    // The VIP order stands still while the ads scroll (owner, 06.12.2026).
+    final turn = _vipTurn.value(scrolling: _scrolling);
     final entries = marketFeedWithPremium(
         premium,
         vipChessboard([for (final l in feed.items) if (!l.vipActive() && !premiumIds.contains(l.id)) l], vip,
-            columns: columns, rotation: vipRotation(DateTime.now()) + marketPageOpens),
+            columns: columns, rotation: turn + marketPageOpens),
         id: (l) => l.id,
-        rotation: vipRotation(DateTime.now()));
+        rotation: turn);
     // Filter changed elsewhere ("Hamısına bax", reset): show its text.
     ref.listen<MarketFilter>(marketFilterProvider, (_, next) {
       final label = _searchLabel(next);
@@ -178,6 +187,8 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
         bottom: false,
         child: NotificationListener<ScrollNotification>(
           onNotification: (n) {
+            if (n.depth == 0 && n is ScrollStartNotification) _scrolling = true;
+            if (n.depth == 0 && n is ScrollEndNotification) _scrolling = false;
             if (n.metrics.pixels > n.metrics.maxScrollExtent - 600) ref.read(marketFeedProvider.notifier).loadMore();
             if (n.metrics.axis == Axis.vertical && n.depth == 0) _checkFloatFilters(n.metrics);
             return false;
@@ -185,6 +196,8 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
           child: RefreshIndicator(
             onRefresh: _refresh,
             child: CustomScrollView(
+              // Cards built ahead and kept when scrolled back (owner, 06.12.2026).
+              cacheExtent: kMarketCacheExtent,
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 SliverPadding(

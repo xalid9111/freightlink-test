@@ -33,6 +33,19 @@ typedef LoadCell = ({int index, bool vip});
 /// How far the VIP order has moved at [now] (every [kVipRotateMinutes]).
 int vipRotation(DateTime now) => now.millisecondsSinceEpoch ~/ (kVipRotateMinutes * 60 * 1000);
 
+/// The VIP turn a list shows (owner, 06.12.2026: smooth scrolling): it moves
+/// on with [vipRotation] only while the list is NOT being scrolled, so the
+/// cards never change places — and are never rebuilt — under the finger;
+/// the next build after the scroll takes the new turn.
+class VipTurnHold {
+  int? _held;
+  int value({required bool scrolling, DateTime? now}) {
+    final t = vipRotation(now ?? DateTime.now());
+    if (_held == null || !scrolling) _held = t;
+    return _held!;
+  }
+}
+
 /// The cards in order, chessboard by rows of [columns].
 List<LoadCell> buildLoadFlow(List<CargoModel> loads, {int columns = 2, DateTime? now, int? rotation}) {
   final t = now ?? DateTime.now();

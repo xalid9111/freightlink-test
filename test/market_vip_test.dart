@@ -249,7 +249,7 @@ void main() {
     test('wired on the phone page, no VIP row under the banner', () {
       final home = File('lib/features/market/presentation/market_home_screen.dart').readAsStringSync();
       expect(home, contains('vipChessboard('));
-      expect(home, contains('rotation: vipRotation(DateTime.now())'));
+      expect(home, contains('rotation: turn + marketPageOpens'));
       expect(home.contains('vipTop'), isFalse);
     });
   });
