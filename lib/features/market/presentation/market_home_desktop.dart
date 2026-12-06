@@ -10,7 +10,6 @@ import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/router/safe_navigation.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/mouse_drag_scroll.dart';
 import '../../../core/widgets/page_hero.dart';
 import '../../auth/presentation/providers/auth_providers.dart';
 import '../../cargo/domain/vip_rows.dart' show vipRotation;
@@ -21,6 +20,7 @@ import 'market_card.dart';
 import 'market_promo.dart';
 import 'market_home_screen.dart' show marketCategoryIcon, openNewMarketAd;
 import 'market_providers.dart';
+import 'market_pickers.dart';
 
 const double _kMaxContent = 1640;
 const double _kPad = 40;
@@ -81,14 +81,6 @@ class _MarketHomeDesktopState extends ConsumerState<MarketHomeDesktop> {
               _setFilter(filter.copyWith(q: () => q.trim().isEmpty ? null : q.trim()));
               _toFeed();
             }))),
-            SliverToBoxAdapter(
-              child: _Body(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 18),
-                  child: _BrandChips(s: s, filter: filter, onChanged: _setFilter),
-                ),
-              ),
-            ),
             SliverToBoxAdapter(
               child: _Body(
                 child: Padding(
@@ -314,7 +306,16 @@ class _HeroSearch extends StatefulWidget {
 }
 
 class _HeroSearchState extends State<_HeroSearch> {
-  late final _text = TextEditingController(text: widget.initial);
+  late final _text = TextEditingController(text: widget.initial)..addListener(_changed);
+
+  /// ✕ shows only while something is written.
+  void _changed() => setState(() {});
+
+  /// ✕ (owner, 06.12.2026): the text goes and every ad shows again.
+  void _clear() {
+    _text.clear();
+    widget.onSearch('');
+  }
 
   @override
   void didUpdateWidget(covariant _HeroSearch old) {
@@ -345,11 +346,20 @@ class _HeroSearchState extends State<_HeroSearch> {
           hintText: widget.s.t('mk_desk_search_hint'),
           hintStyle: TextStyle(color: AppColors.textSoft, fontSize: 15.5),
           prefixIcon: Icon(Icons.search, color: AppColors.textSoft, size: 26),
-          suffixIcon: IconButton(
-            tooltip: widget.s.t('search_apply'),
-            icon: Icon(Icons.arrow_forward, color: AppColors.accent),
-            onPressed: () => widget.onSearch(_text.text),
-          ),
+          suffixIcon: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (_text.text.isNotEmpty)
+              IconButton(
+                key: const ValueKey('desk-market-search-clear'),
+                tooltip: widget.s.t('mk_reset'),
+                icon: Icon(Icons.close, color: AppColors.textSoft),
+                onPressed: _clear,
+              ),
+            IconButton(
+              tooltip: widget.s.t('search_apply'),
+              icon: Icon(Icons.arrow_forward, color: AppColors.accent),
+              onPressed: () => widget.onSearch(_text.text),
+            ),
+          ]),
           contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
           border: InputBorder.none,
           enabledBorder: InputBorder.none,
@@ -361,56 +371,6 @@ class _HeroSearchState extends State<_HeroSearch> {
 }
 
 // ---- brands + search ------------------------------------------------------------
-
-/// "Hamısı" + the truck brands of the catalogue (one tap = that brand).
-class _BrandChips extends StatelessWidget {
-  final AppStrings s;
-  final MarketFilter filter;
-  final ValueChanged<MarketFilter> onChanged;
-  const _BrandChips({required this.s, required this.filter, required this.onChanged});
-
-  @override
-  Widget build(BuildContext context) {
-    final brands = marketBrands(filter.category ?? MarketCategory.truck);
-    Widget chip(String label, IconData icon, bool on, VoidCallback tap, {Key? key}) => Padding(
-          padding: const EdgeInsets.only(right: 10),
-          child: Material(
-            color: on ? AppColors.accentFill.withValues(alpha: AppColors.isDay ? 0.12 : 0.16) : AppColors.card,
-            shape: StadiumBorder(side: BorderSide(color: on ? AppColors.accentFill : AppColors.line)),
-            child: InkWell(
-              key: key,
-              customBorder: const StadiumBorder(),
-              onTap: tap,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(icon, size: 20, color: on ? AppColors.accent : AppColors.textSoft),
-                  const SizedBox(width: 8),
-                  Text(label,
-                      style: TextStyle(
-                          fontSize: 15, fontWeight: on ? FontWeight.w500 : FontWeight.w400, color: on ? AppColors.accent : AppColors.text)),
-                ]),
-              ),
-            ),
-          ),
-        );
-    return SizedBox(
-      height: 48,
-      child: MouseDragScroll(child: ListView(
-        scrollDirection: Axis.horizontal,
-        children: [
-          chip(s.t('svc_all'), Icons.grid_view_rounded, filter.brand == null,
-              () => onChanged(filter.copyWith(brand: () => null, model: () => null)),
-              key: const ValueKey('desk-brand-all')),
-          for (final b in brands)
-            chip(b, Icons.local_shipping_outlined, filter.brand == b,
-                () => onChanged(filter.copyWith(brand: () => filter.brand == b ? null : b, model: () => null)),
-                key: ValueKey('desk-brand-$b')),
-        ],
-      )),
-    );
-  }
-}
 
 /// "TIR axtar": type, brand, model, year, price, city → the same filter as
 /// the phone's filter sheet.
@@ -428,15 +388,11 @@ class _SearchPanelState extends State<_SearchPanel> {
   late MarketCategory? _cat = widget.filter.category;
   late String? _brand = widget.filter.brand;
   late String? _model = widget.filter.model;
-  late final _yFrom = TextEditingController(text: widget.filter.yearFrom?.toString() ?? '');
-  late final _yTo = TextEditingController(text: widget.filter.yearTo?.toString() ?? '');
+  late int? _yFrom = widget.filter.yearFrom;
+  late int? _yTo = widget.filter.yearTo;
   late final _pMin = TextEditingController(text: widget.filter.minPrice?.round().toString() ?? '');
   late final _pMax = TextEditingController(text: widget.filter.maxPrice?.round().toString() ?? '');
-  late final _city = TextEditingController(text: widget.filter.city ?? '');
-  late String? _avail = widget.filter.availability;
-  late String? _axle = widget.filter.axleFormula;
-  late final _equip = {...widget.filter.equipment};
-  late bool? _damaged = widget.filter.damaged;
+  late String? _city = widget.filter.city;
 
   @override
   void didUpdateWidget(covariant _SearchPanel old) {
@@ -447,42 +403,33 @@ class _SearchPanelState extends State<_SearchPanel> {
       _brand = widget.filter.brand;
       _model = widget.filter.model;
     }
-    final f = widget.filter, o = old.filter;
-    if (f.availability != o.availability || f.axleFormula != o.axleFormula ||
-        f.equipment.join(',') != o.equipment.join(',') || f.damaged != o.damaged) {
-      _avail = f.availability;
-      _axle = f.axleFormula;
-      _equip
-        ..clear()
-        ..addAll(f.equipment);
-      _damaged = f.damaged;
-    }
   }
 
   @override
   void dispose() {
-    for (final c in [_yFrom, _yTo, _pMin, _pMax, _city]) {
+    for (final c in [_pMin, _pMax]) {
       c.dispose();
     }
     super.dispose();
   }
 
-  int? _int(TextEditingController c) => int.tryParse(c.text.trim());
   double? _num(TextEditingController c) => double.tryParse(c.text.trim().replaceAll(' ', '').replaceAll(',', '.'));
 
   void _go() => widget.onSearch(widget.filter.copyWith(
         category: () => _cat,
         brand: () => _brand,
         model: () => _model,
-        yearFrom: () => _int(_yFrom),
-        yearTo: () => _int(_yTo),
+        yearFrom: () => marketYearRange(_yFrom, _yTo).$1,
+        yearTo: () => marketYearRange(_yFrom, _yTo).$2,
         minPrice: () => _num(_pMin),
         maxPrice: () => _num(_pMax),
-        city: () => _city.text.trim().isEmpty ? null : _city.text.trim(),
-        availability: () => _avail,
-        axleFormula: () => marketHasAxleFormula(_cat) ? _axle : null,
-        equipment: () => [for (final e in kMarketEquipment) if (_equip.contains(e)) e],
-        damaged: () => _damaged,
+        city: () => (_city ?? '').trim().isEmpty ? null : _city!.trim(),
+        // The option chips left this panel (owner's picture, 06.12.2026): a
+        // choice made with them earlier never hides ads unseen.
+        availability: () => null,
+        axleFormula: () => null,
+        equipment: () => const [],
+        damaged: () => null,
       ));
 
   @override
@@ -576,13 +523,28 @@ class _SearchPanelState extends State<_SearchPanel> {
               ],
               onChanged: _brand == null ? null : (v) => setState(() => _model = v),
             )),
-            box(oneRow ? unit * 1.1 : top, TextField(
-              controller: _city,
-              onSubmitted: (_) => _go(),
+            // City and years are picked, never typed (owner, 06.12.2026).
+            box(oneRow ? unit * 1.1 : top, MarketCityField(
+              key: const ValueKey('desk-mk-city'),
+              s: s,
+              city: _city,
               decoration: deco('mk_city', icon: Icons.place_outlined),
+              onChanged: (v) => setState(() => _city = v),
             )),
-            box(oneRow ? unit * 0.9 : bottom, TextField(controller: _yFrom, keyboardType: TextInputType.number, decoration: deco('mk_year_from'))),
-            box(oneRow ? unit * 0.9 : bottom, TextField(controller: _yTo, keyboardType: TextInputType.number, decoration: deco('mk_year_to'))),
+            box(oneRow ? unit * 0.9 : bottom, MarketYearField(
+                key: const ValueKey('desk-mk-year-from'),
+                s: s,
+                label: s.t('mk_year_from'),
+                value: _yFrom,
+                decoration: deco('mk_year_from'),
+                onChanged: (v) => setState(() => _yFrom = v))),
+            box(oneRow ? unit * 0.9 : bottom, MarketYearField(
+                key: const ValueKey('desk-mk-year-to'),
+                s: s,
+                label: s.t('mk_year_to'),
+                value: _yTo,
+                decoration: deco('mk_year_to'),
+                onChanged: (v) => setState(() => _yTo = v))),
             box(oneRow ? unit * 1.1 : bottom, TextField(controller: _pMin, keyboardType: TextInputType.number, decoration: deco('mk_price_from'))),
             box(oneRow ? unit * 1.1 : bottom, TextField(controller: _pMax, keyboardType: TextInputType.number, decoration: deco('mk_price_to'))),
             SizedBox(
@@ -603,43 +565,10 @@ class _SearchPanelState extends State<_SearchPanel> {
             ),
           ]);
         }),
-        // Same choices as the phone's filter (owner, 25.10.2026, 0065): a
-        // second click on a chosen one clears it; applied with "Axtar".
-        const SizedBox(height: 12),
-        Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          for (final a in kMarketAvailability)
-            ChoiceChip(
-              key: ValueKey('desk-mk-avail-$a'),
-              label: Text(s.t('mk_avail_$a')),
-              selected: _avail == a,
-              onSelected: (on) => setState(() => _avail = on ? a : null),
-            ),
-          const SizedBox(width: 10),
-          if (marketHasAxleFormula(_cat))
-            for (final a in kMarketAxleFormulas)
-              ChoiceChip(
-                key: ValueKey('desk-mk-axle-$a'),
-                label: Text(a),
-                selected: _axle == a,
-                onSelected: (on) => setState(() => _axle = on ? a : null),
-              ),
-          const SizedBox(width: 10),
-          for (final e in kMarketEquipment)
-            FilterChip(
-              key: ValueKey('desk-mk-eq-$e'),
-              label: Text(s.t('mk_eq_$e')),
-              selected: _equip.contains(e),
-              onSelected: (on) => setState(() => on ? _equip.add(e) : _equip.remove(e)),
-            ),
-          const SizedBox(width: 10),
-          for (final d in const [false, true])
-            ChoiceChip(
-              key: ValueKey('desk-mk-damage-$d'),
-              label: Text(s.t(d ? 'mk_damage_yes' : 'mk_damage_no')),
-              selected: _damaged == d,
-              onSelected: (on) => setState(() => _damaged = on ? d : null),
-            ),
-        ]),
+        // "Elan sayı 6534" (owner's picture, 06.12.2026): every active ad,
+        // counted on the server; the option chips are no longer here.
+        const SizedBox(height: 14),
+        const MarketAdCount(),
       ]),
     );
   }
@@ -815,5 +744,20 @@ class _FreeVipPlace extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// "Elan sayı 6534" under "TIR axtar" (owner, 06.12.2026, option A): every
+/// active ad, an exact count from the server; nothing shown until it is known.
+class MarketAdCount extends ConsumerWidget {
+  const MarketAdCount({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(stringsProvider);
+    final n = ref.watch(marketActiveCountProvider).valueOrNull;
+    if (n == null) return const SizedBox(height: 18);
+    return Text(s.t('mk_ad_count', {'n': '$n'}),
+        key: const ValueKey('desk-mk-ad-count'), style: TextStyle(fontSize: 13.5, color: AppColors.textSoft));
   }
 }

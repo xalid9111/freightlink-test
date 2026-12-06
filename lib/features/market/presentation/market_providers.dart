@@ -93,6 +93,12 @@ final marketFavoriteIdsProvider = StateNotifierProvider<MarketFavoritesControlle
   return MarketFavoritesController(ref.watch(marketRepositoryProvider));
 });
 
+/// Every active ad's count ("Elan sayı", computer view, owner 06.12.2026).
+final marketActiveCountProvider = FutureProvider.autoDispose<int>((ref) {
+  ref.watch(currentUserIdProvider);
+  return ref.watch(marketRepositoryProvider).activeCount();
+});
+
 /// The admin's banner at the top of TIR Bazarı (computer view).
 final marketHeroProvider = FutureProvider.autoDispose<MarketHero?>((ref) {
   ref.watch(currentUserIdProvider);

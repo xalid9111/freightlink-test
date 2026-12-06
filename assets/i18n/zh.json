@@ -2719,5 +2719,6 @@
   "adb_bonus_unpay_body": "{name}：{sum} 将退回账户和收银箱。记录保留在历史中。",
   "adb_bonus_unpay_yes": "是，撤回",
   "adb_bonus_unpaid": "付款已撤回 ✓",
-  "adb_admin_opened_day": "管理员开启 · 不计入"
+  "adb_admin_opened_day": "管理员开启 · 不计入",
+  "mk_ad_count": "广告数 {n}"
 }

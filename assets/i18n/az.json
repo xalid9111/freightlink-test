@@ -2719,5 +2719,6 @@
   "adb_bonus_unpay_body": "{name}: {sum} yenidən hesabına və kassaya qayıdacaq. Əməliyyat tarixçədə qalır.",
   "adb_bonus_unpay_yes": "Bəli, geri qaytar",
   "adb_bonus_unpaid": "Ödəniş geri qaytarıldı ✓",
-  "adb_admin_opened_day": "Admin açıb · sayılmır"
+  "adb_admin_opened_day": "Admin açıb · sayılmır",
+  "mk_ad_count": "Elan sayı {n}"
 }
