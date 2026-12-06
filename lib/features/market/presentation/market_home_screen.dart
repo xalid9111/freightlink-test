@@ -78,6 +78,11 @@ Future<void> openNewMarketAd(BuildContext context, WidgetRef ref, AppStrings s) 
 /// TIR Bazarı (Şəkil 2): banner, "Satış elanı
 /// yerləşdir", categories, search + filters, all ads in two columns loaded
 /// page by page. Loaded as a separate part of the app (deferred).
+/// How many times TIR Bazarı was opened in this visit: every opening moves
+/// the VIP turn on (owner, 06.12.2026, option A) — on the phone among the
+/// ads, on the computer in the VIP places. Kept only on the open page.
+int marketPageOpens = 0;
+
 class MarketHomeScreen extends ConsumerStatefulWidget {
   const MarketHomeScreen({super.key});
 
@@ -117,6 +122,7 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
   @override
   void initState() {
     super.initState();
+    marketPageOpens++;
     _search = TextEditingController(text: _searchLabel(ref.read(marketFilterProvider)));
   }
 
@@ -157,7 +163,7 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
     final entries = marketFeedWithPremium(
         premium,
         vipChessboard([for (final l in feed.items) if (!l.vipActive() && !premiumIds.contains(l.id)) l], vip,
-            columns: columns, rotation: vipRotation(DateTime.now())),
+            columns: columns, rotation: vipRotation(DateTime.now()) + marketPageOpens),
         id: (l) => l.id,
         rotation: vipRotation(DateTime.now()));
     // Filter changed elsewhere ("Hamısına bax", reset): show its text.
