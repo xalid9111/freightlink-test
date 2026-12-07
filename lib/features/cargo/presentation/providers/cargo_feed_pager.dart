@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/autofix/autofix.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../models/cargo_model.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
@@ -64,6 +65,8 @@ class CargoFeedPager extends StateNotifier<CargoFeedState> {
     try {
       final page = await _repo.fetchFeedPage(after: s.normal.last);
       if (!mounted) return;
+      // For the speed meter: a new page came while the user scrolled.
+      AutoFix.instance.breadcrumb('↓ yeni yüklər +${page.length}');
       state = state.copyWith(normal: appendPage(state.normal, page), complete: page.length < kCargoPageSize, loadingMore: false);
     } catch (_) {
       if (!mounted) return;

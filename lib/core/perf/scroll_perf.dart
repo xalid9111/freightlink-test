@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -6,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../autofix/autofix.dart';
 import '../autofix/autofix_logic.dart';
 import 'display_prefs.dart';
+import 'perf_report.dart';
 import '../theme/app_theme.dart';
 
 // Scroll smoothness (owner, 16.11.2026: "sürüşdürəndə xırda tutmalarla
@@ -20,6 +24,13 @@ import '../theme/app_theme.dart';
 //    10 minutes and 6 times per visit. No personal data, nothing changed.
 //  * Admins: Ayarlar → "Sürətölçən" shows the numbers live in a small box,
 //    and test switches to compare on their own phone (kept on the device).
+//  * Speed meter 2 (owner, 07.12.2026, option A — perf_report.dart): a slow
+//    scroll's report also says WHY (the slowest frame's build / draw time:
+//    code, drawing or other work), where in the list (screen n of m), the
+//    speed, how many pictures were loading and what happened meanwhile (new
+//    pages of ads, connection drops); a tap the screen answered after more
+//    than 0.3 s is recorded too ("toxunuşda ilişmə": page, the tapped
+//    widget's key, place). Same limits: once per page per 10 min, 6 a visit.
 
 /// The numbers of one scroll (or of the part so far).
 class ScrollPerfStats {
@@ -159,6 +170,17 @@ class _ScrollPerfScopeState extends State<ScrollPerfScope> {
   final _shown = ValueNotifier<ScrollPerfStats?>(null);
   final _lastReport = <String, DateTime>{};
   int _reports = 0;
+  final _lastTapReport = <String, DateTime>{};
+  int _tapReports = 0;
+
+  // Speed meter 2: what the report adds (perf_report.dart).
+  final _timings = <(double, double)>[]; // build, raster ms of each frame
+  bool _collect = false;
+  int _crumbStart = 0;
+  int _maxPending = 0;
+  double _startPixels = 0;
+  ScrollMetrics? _metrics;
+  Timer? _reportTimer;
 
   @override
   void initState() {
@@ -167,22 +189,38 @@ class _ScrollPerfScopeState extends State<ScrollPerfScope> {
     if (!_frameHook) {
       _frameHook = true;
       SchedulerBinding.instance.addPersistentFrameCallback((ts) => _current?._onFrame(ts));
+      SchedulerBinding.instance.addTimingsCallback((t) => _current?._onTimings(t));
     }
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
     PerfFlags.load();
     DisplayPrefs.load();
   }
 
   @override
   void dispose() {
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
+    _reportTimer?.cancel();
     if (identical(_current, this)) _current = null;
     _shown.dispose();
     super.dispose();
+  }
+
+  void _onTimings(List<FrameTiming> list) {
+    if (!_collect) return;
+    for (final t in list) {
+      _timings.add((t.buildDuration.inMicroseconds / 1000, t.rasterDuration.inMicroseconds / 1000));
+    }
+    if (_timings.length > 2000) _timings.removeRange(0, 1000);
   }
 
   void _onFrame(Duration ts) {
     if (!_active) return;
     _frames.add(ts.inMicroseconds / 1000);
     if (_frames.length > 2000) _frames.removeRange(0, 1000);
+    try {
+      final pending = PaintingBinding.instance.imageCache.pendingImageCount;
+      if (pending > _maxPending) _maxPending = pending;
+    } catch (_) {}
     if (PerfFlags.meter.value && _frames.length % 15 == 0) {
       final s = ScrollPerfStats.fromFrameTimes(_frames);
       if (s != null) _shown.value = s;
@@ -197,6 +235,7 @@ class _ScrollPerfScopeState extends State<ScrollPerfScope> {
       PerfFlags.fingerScroll(false);
     }
     if (n.metrics.axis != Axis.vertical) return false;
+    if (n.depth == 0 || _metrics == null) _metrics = n.metrics;
     if (n is ScrollStartNotification) {
       // A scroll whose end never came (its page closed mid-scroll) never
       // keeps the meter busy: after 15 s a new start begins afresh.
@@ -205,6 +244,12 @@ class _ScrollPerfScopeState extends State<ScrollPerfScope> {
         _frames.clear();
         _active = true;
         _since = DateTime.now();
+        _timings.clear();
+        _collect = true;
+        _maxPending = 0;
+        _metrics = n.metrics;
+        _startPixels = n.metrics.pixels;
+        _crumbStart = AutoFix.instance.crumbTotal;
       }
     } else if (n is ScrollEndNotification) {
       if (_depth > 0 && --_depth == 0) _finish();
@@ -215,26 +260,93 @@ class _ScrollPerfScopeState extends State<ScrollPerfScope> {
   void _finish() {
     _active = false;
     final s = ScrollPerfStats.fromFrameTimes(_frames);
+    final seconds = _frames.length < 2 ? 0.0 : (_frames.last - _frames.first) / 1000;
     _frames.clear();
+    if (s == null || !s.poor) _collect = false;
     if (s == null) return;
     if (PerfFlags.meter.value) _shown.value = s;
-    if (s.poor) _report(s);
+    if (!s.poor) return;
+    final m = _metrics;
+    final speed = m == null || seconds <= 0 ? 0 : ((m.pixels - _startPixels).abs() / seconds).round();
+    final place = m == null ? '-' : perfPlace(m.pixels, m.maxScrollExtent, m.viewportDimension);
+    final events = perfEvents(AutoFix.instance.crumbsSince(_crumbStart));
+    final images = _maxPending;
+    // The frame timings of the last frames come a moment later (the web
+    // engine sends them in batches): report after 0.3 s.
+    _reportTimer?.cancel();
+    _reportTimer = Timer(const Duration(milliseconds: 300), () {
+      _collect = false;
+      if (!mounted) return;
+      _report(s, speed: speed, place: place, events: events, images: images);
+    });
   }
 
-  void _report(ScrollPerfStats s) {
+  /// "cause=build b=12ms r=40ms": the slowest frame's code / drawing time.
+  String _causeText(double worstMs) {
+    if (_timings.isEmpty) return 'cause=? b=? r=?';
+    var b = 0.0, r = 0.0;
+    for (final t in _timings) {
+      if (t.$1 + t.$2 > b + r) (b, r) = t;
+    }
+    return 'cause=${perfCause(worstGapMs: worstMs, buildMs: b, rasterMs: r)} b=${b.round()}ms r=${r.round()}ms';
+  }
+
+  String _screen() {
+    final mq = MediaQuery.maybeOf(context);
+    return mq == null ? '?' : '${mq.size.width.round()}x${mq.size.height.round()}@${mq.devicePixelRatio}';
+  }
+
+  void _report(ScrollPerfStats s, {required int speed, required String place, required String events, required int images}) {
     final route = AutoFix.instance.currentRoute;
     final now = DateTime.now();
     final last = _lastReport[route];
     if (_reports >= 6 || (last != null && now.difference(last) < const Duration(minutes: 10))) return;
     _lastReport[route] = now;
     _reports++;
-    final mq = MediaQuery.maybeOf(context);
-    final size = mq == null ? '?' : '${mq.size.width.round()}x${mq.size.height.round()}@${mq.devicePixelRatio}';
-    AutoFix.instance.capture('Scroll not smooth (sürüşmə axıcı deyil)', null,
+    AutoFix.instance.capture(kScrollReportTitle, null,
         source: 'perf',
         forceKind: AutoFixKind.freeze,
         detail: 'fps=${s.fps.toStringAsFixed(1)} worst=${s.worstMs.round()}ms missed=${s.missed} frames=${s.frames} '
-            'screen=$size ${DisplayPrefs.current.summary} switches=${PerfFlags.summary.isEmpty ? '-' : PerfFlags.summary}');
+            'screen=${_screen()} ${DisplayPrefs.current.summary} switches=${PerfFlags.summary.isEmpty ? '-' : PerfFlags.summary} '
+            '${_causeText(s.worstMs)} pos=$place speed=${speed}px/s img=$images events=$events');
+  }
+
+  // ---- taps: "toxunuşda ilişmə" ---------------------------------------------
+
+  void _onPointer(PointerEvent e) {
+    if (e is! PointerUpEvent || _depth > 0 || _active) return;
+    final sw = Stopwatch()..start();
+    final at = e.position;
+    final view = e.viewId;
+    _timings.clear();
+    _collect = true;
+    // The next frame shows the tap's answer; its end = how long it took.
+    SchedulerBinding.instance.scheduleFrame();
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      final ms = sw.elapsedMilliseconds;
+      _collect = false;
+      // > 10 s: the app went to the background meanwhile, not a hitch.
+      if (!mounted || ms <= kTapSlowMs || ms > 10000) return;
+      _reportTap(ms, at, view);
+    });
+  }
+
+  void _reportTap(int ms, Offset at, int view) {
+    final route = AutoFix.instance.currentRoute;
+    final now = DateTime.now();
+    final last = _lastTapReport[route];
+    if (_tapReports >= 6 || (last != null && now.difference(last) < const Duration(minutes: 10))) return;
+    _lastTapReport[route] = now;
+    _tapReports++;
+    var images = 0;
+    try {
+      images = PaintingBinding.instance.imageCache.pendingImageCount;
+    } catch (_) {}
+    AutoFix.instance.capture(kTapReportTitle, null,
+        source: 'perf',
+        forceKind: AutoFixKind.freeze,
+        detail: 'delay=${ms}ms target=${tappedKey(at, view)} at=${at.dx.round()},${at.dy.round()} '
+            '${_causeText(ms.toDouble())} screen=${_screen()} img=$images');
   }
 
   @override
@@ -255,6 +367,31 @@ class _ScrollPerfScopeState extends State<ScrollPerfScope> {
         ),
       ]),
     );
+  }
+}
+
+/// The key of the deepest widget the tap hit ("cargo-row-…", "row-heart"),
+/// found through the real hit test (hidden pages are never hit); "-" when
+/// none has a key.
+String tappedKey(Offset at, int viewId) {
+  try {
+    final result = HitTestResult();
+    WidgetsBinding.instance.hitTestInView(result, at, viewId);
+    final hit = <Object>{for (final e in result.path) e.target};
+    String? found;
+    void visit(Element e) {
+      final ro = e.renderObject;
+      if (ro != null && !hit.contains(ro)) return;
+      final k = e.widget.key;
+      if (k is ValueKey<String>) found = k.value;
+      e.visitChildElements(visit);
+    }
+
+    WidgetsBinding.instance.rootElement?.visitChildElements(visit);
+    final k = (found ?? '-').replaceAll(RegExp(r'\s+'), '_');
+    return k.length > 60 ? k.substring(0, 60) : k;
+  } catch (_) {
+    return '-';
   }
 }
 

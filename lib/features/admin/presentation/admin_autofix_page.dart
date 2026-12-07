@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/autofix/autofix_logic.dart';
 import '../../../core/config/supabase_config.dart';
+import '../../../core/perf/perf_report.dart';
 import '../../../core/theme/app_theme.dart';
 import '../data/admin_repository.dart';
 import 'admin_widgets.dart';
@@ -135,6 +136,11 @@ class AdminAutoFixPage extends ConsumerWidget {
           const SizedBox(height: 14),
           _CiCard(async: ci, onChanged: () => ref.invalidate(_autofixCiProvider)),
           const SizedBox(height: 14),
+          // Speed meter 2 (owner, 07.12.2026): the slow pages, from the rows below.
+          if (errors.valueOrNull case final list?) ...[
+            PerfSummaryCard(pages: perfSummary(list)),
+            const SizedBox(height: 14),
+          ],
           Row(
             children: [
               const Expanded(child: Text('Problemlər', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600))),
@@ -478,6 +484,85 @@ class _CiCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// "Sürətölçən": the pages where scrolling or a tap was slow, the worst
+/// first, each with its numbers, likely cause, place, tapped widget and
+/// phone (owner, 07.12.2026, option A — built from the AutoFix rows).
+class PerfSummaryCard extends StatelessWidget {
+  final List<PerfPage> pages;
+  const PerfSummaryCard({super.key, required this.pages});
+
+  @override
+  Widget build(BuildContext context) {
+    final soft = TextStyle(color: AppColors.textSoft, fontSize: 12.5, height: 1.35);
+    return Container(
+      key: const ValueKey('perf-summary'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(Icons.speed, color: AppColors.accent, size: 20),
+          const SizedBox(width: 8),
+          const Expanded(child: Text('Sürətölçən', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600))),
+        ]),
+        const SizedBox(height: 4),
+        Text('Sürüşmənin ilişdiyi və toxunuşa gec cavab verilən səhifələr. Ən problemli səhifə yuxarıdadır.',
+            style: soft),
+        const SizedBox(height: 10),
+        if (pages.isEmpty)
+          Text('İlişmə qeydi yoxdur 👍', key: const ValueKey('perf-summary-empty'), style: soft)
+        else
+          for (final p in pages) ...[
+            _PerfPageTile(page: p, soft: soft),
+            if (p != pages.last) Divider(height: 18, color: AppColors.line),
+          ],
+      ]),
+    );
+  }
+}
+
+class _PerfPageTile extends StatelessWidget {
+  final PerfPage page;
+  final TextStyle soft;
+  const _PerfPageTile({required this.page, required this.soft});
+
+  @override
+  Widget build(BuildContext context) {
+    final line = TextStyle(color: AppColors.text, fontSize: 13.5, height: 1.35);
+    return Column(
+      key: ValueKey('perf-page-${page.route}'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(children: [
+          Expanded(
+            child: Text(page.route, style: TextStyle(color: AppColors.text, fontSize: 15, fontWeight: FontWeight.w600)),
+          ),
+          Text('${page.count} dəfə · ${page.users} istifadəçi', style: soft),
+        ]),
+        for (final r in page.rows) ...[
+          const SizedBox(height: 4),
+          Text(
+            r.tap
+                ? 'Toxunuş: ${r.worstMs ?? '?'} ms gec cavab · düymə: ${r.target ?? '-'}'
+                : 'Sürüşmə: ${r.fps?.toStringAsFixed(0) ?? '?'} fps · ən uzun ilişmə ${r.worstMs ?? '?'} ms'
+                    '${r.place == null ? '' : ' · ekran ${r.place}'}',
+            style: line,
+          ),
+          Text(
+            'Səbəb: ${perfCauseLabel(r.cause)}'
+            '${r.cause == null ? ' (köhnə qeyd)' : ''} · ${r.device ?? '-'} · ${r.count} dəfə'
+            '${r.lastSeen == null ? '' : ' · son: ${fmtDateTime(r.lastSeen)}'}',
+            style: soft,
+          ),
+        ],
+      ],
     );
   }
 }
