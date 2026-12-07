@@ -82,12 +82,18 @@ void main() {
   });
 
   group('guards', () {
-    test('the push worker: only push + notificationclick, no fetch, no cache', () {
+    // Owner, 07.12.2026 ("A təsdiq"): the worker also keeps main.dart.js of
+    // the published version on the device — that ONE file, nothing else.
+    test('the push worker: push + notificationclick + only main.dart.js kept', () {
       final sw = src('web/push_sw.js');
       expect(sw.contains("addEventListener('push'"), isTrue);
       expect(sw.contains("addEventListener('notificationclick'"), isTrue);
-      expect(sw.contains("'fetch'"), isFalse);
-      expect(RegExp(r'caches\.|cache\.(put|add)').hasMatch(sw), isFalse);
+      expect("addEventListener('fetch'".allMatches(sw).length, 1);
+      expect(sw, contains("var APP_FILE = '/main.dart.js';"));
+      expect(sw, contains('url.pathname !== APP_FILE || url.search) return;'));
+      expect(sw, contains("if (req.method !== 'GET') return;"));
+      expect(RegExp(r'cache\.(put|add)').allMatches(sw).length, 1, reason: 'one put: the verified app file');
+      expect(sw, contains('cache.put(APP_FILE'));
       expect(src('web/flutter_service_worker.js'), contains('unregister'), reason: 'the old Flutter worker stays a kill switch');
     });
 

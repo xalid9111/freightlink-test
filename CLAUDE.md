@@ -1153,7 +1153,13 @@ files to the owner separately (they are run by hand in the SQL editor).
   Client: web/push.js (the tap arms the request; iPhone asks only inside the
   same tap's real touchend / click, like the sound unlock; armed 15 s, else
   "düyməyə bir daha basın") +
-  web/push_sw.js (push + notificationclick only, no fetch, no cache);
+  web/push_sw.js (push + notificationclick; since 07.12.2026, owner "A
+  təsdiq": also keeps ONE file, main.dart.js of the published version —
+  app_build.txt = the commit, written by deploy.yml, read fresh on every
+  open; the copy is kept only when the file carries that commit, a new
+  version is fetched at once; no app_build.txt / 3 s / a reload request =
+  the network; APP_CACHE_ON = false is the kill switch; pwa_guard.js
+  registers it for everybody 4 s after load, asking for nothing);
   pwa_guard.js still removes every other service worker and
   flutter_service_worker.js stays the kill switch. Ayarlar → Bildirişlər →
   "Proqram bağlı olanda da bildiriş" (Aktiv et / Söndür, Mesajlar, Vacib
