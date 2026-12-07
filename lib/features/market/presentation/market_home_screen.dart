@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/layout/desktop_layout.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_controller.dart';
+import '../../../core/perf/feed_scroll_prefs.dart';
 import '../../../core/router/safe_navigation.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/vip_chessboard.dart';
@@ -198,7 +199,8 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
             child: CustomScrollView(
               // Cards built ahead and kept when scrolled back (owner, 06.12.2026).
               cacheExtent: kMarketCacheExtent,
-              physics: const AlwaysScrollableScrollPhysics(),
+              // The admin's glide speed test (this device only, Admin → Dizayn).
+              physics: const FeedScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
               slivers: [
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),

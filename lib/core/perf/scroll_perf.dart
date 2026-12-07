@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../autofix/autofix.dart';
 import '../autofix/autofix_logic.dart';
 import 'display_prefs.dart';
+import 'feed_scroll_prefs.dart';
 import 'net_log.dart';
 import 'perf_report.dart';
 import '../theme/app_theme.dart';
@@ -200,6 +201,7 @@ class _ScrollPerfScopeState extends State<ScrollPerfScope> {
     GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
     PerfFlags.load();
     DisplayPrefs.load();
+    FeedScrollPrefs.load();
   }
 
   @override

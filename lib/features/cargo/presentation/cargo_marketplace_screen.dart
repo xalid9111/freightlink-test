@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../auth/presentation/providers/auth_providers.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/perf/feed_scroll_prefs.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_controller.dart';
 import 'providers/cargo_providers.dart';
@@ -198,7 +199,8 @@ class CargoMarketplaceScreen extends ConsumerWidget {
           child: CustomScrollView(
           cacheExtent: kFeedCacheExtent,
           // iOS-style momentum everywhere: long, soft glide and no hard stop.
-          physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+          // The admin's glide speed test (this device only, Admin → Dizayn).
+          physics: const FeedScrollPhysics(parent: BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics())),
           slivers: [
             SliverToBoxAdapter(
                 child: _Hero(
