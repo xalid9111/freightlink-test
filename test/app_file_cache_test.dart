@@ -27,6 +27,19 @@ void main() {
     expect(sw, contains("if (!APP_CACHE_ON) return;"));
   });
 
+  // Owner, 07.12.2026: "Versiya nişanını da sürətləndir".
+  test('the version is asked for at the page open, used once, at most 10 s old', () {
+    final sw = src('web/push_sw.js');
+    expect(sw, contains("if (req.mode === 'navigate') {"));
+    expect(sw, contains('early = { at: Date.now(), promise: currentBuild() };'));
+    expect(sw, contains('if (early && now - early.at < 10000) {'));
+    expect(sw, contains('early = null;'));
+    expect(sw, contains('var build = await buildFor(Date.now());'));
+    // The page itself is never answered by the worker.
+    final nav = sw.substring(sw.indexOf("if (req.mode === 'navigate') {"));
+    expect(nav.substring(0, nav.indexOf('}')).contains('respondWith'), isFalse);
+  });
+
   test('deploy writes the version; deploy still runs only on main', () {
     final d = src('.github/workflows/deploy.yml');
     expect(d, contains("printf '%s' \"\${{ github.sha }}\" > build/web/app_build.txt"));
