@@ -76,6 +76,22 @@
   <link rel="preconnect" href="https://www.gstatic.com">
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Supabase too (owner, 07.12.2026, "A təsdiq"; the startup meter on the
+       owner's iPhone: the first server answers took 1.0–1.35 s): the
+       connection to the project's public address (fl-supabase above) is
+       opened while main.dart.js downloads. Placeholders = nothing added. -->
+  <script id="supabase-preconnect">
+    (function () {
+      var meta = document.querySelector('meta[name="fl-supabase"]');
+      var base = meta && meta.getAttribute('data-url');
+      if (!base || !/^https:[/][/][a-z0-9.-]+$/.test(base)) return;
+      var l = document.createElement('link');
+      l.rel = 'preconnect';
+      l.href = base;
+      l.crossOrigin = 'anonymous';
+      document.head.appendChild(l);
+    })();
+  </script>
   <link rel="preload" href="assets/assets/fonts/FreightLinkSans-Regular.ttf" as="fetch" crossorigin>
   <link rel="preload" href="assets/assets/fonts/FreightLinkSans-Bold.ttf" as="fetch" crossorigin>
   <link rel="preload" href="assets/assets/fonts/FreightLinkSans-Italic.ttf" as="fetch" crossorigin>
