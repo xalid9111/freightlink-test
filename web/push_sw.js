@@ -59,10 +59,25 @@ async function keep(build, res) {
   } catch (e) {}
 }
 
+// Faster (owner, 07.12.2026: "Versiya nişanını da sürətləndir"): the
+// version is asked for already when the page itself is opened (its
+// navigation), so its answer is here by the time main.dart.js is asked for
+// (~1 s later) instead of costing one more round trip then. The early answer
+// is used only for that open (at most 10 s old); otherwise asked again.
+var early = null;
+function buildFor(now) {
+  if (early && now - early.at < 10000) {
+    var p = early.promise;
+    early = null;
+    return p;
+  }
+  return currentBuild();
+}
+
 async function appFile(event) {
   var req = event.request;
   if (req.cache === 'reload' || req.cache === 'no-store') return fetch(req);
-  var build = await currentBuild();
+  var build = await buildFor(Date.now());
   if (!build) return fetch(req);
   try {
     var cache = await caches.open(APP_CACHE);
@@ -78,6 +93,11 @@ self.addEventListener('fetch', function (event) {
   if (!APP_CACHE_ON) return;
   var req = event.request;
   if (req.method !== 'GET') return;
+  if (req.mode === 'navigate') {
+    // Only starts the version question; the page itself is not touched.
+    early = { at: Date.now(), promise: currentBuild() };
+    return;
+  }
   var url;
   try { url = new URL(req.url); } catch (e) { return; }
   if (url.origin !== self.location.origin || url.pathname !== APP_FILE || url.search) return;
