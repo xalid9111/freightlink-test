@@ -1,11 +1,7 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/feedback/wheel_feedback.dart';
-import '../../../../core/perf/feed_scroll_prefs.dart';
-import '../../../../core/theme/app_theme.dart';
 
 /// Open Loads feed scrolling.
 ///
@@ -187,60 +183,7 @@ class _WheelItemState extends State<WheelItem> {
     return (center: box.localToGlobal(Offset(0, box.size.height / 2)).dy, height: box.size.height);
   }
 
-  /// The card as it is — no scroll animation (owner, 22.10.2026). The
-  /// admin's "3D sürüşdürmə" switch (this device only, Admin → Dizayn,
-  /// owner 07.12.2026) brings the old 3D wheel look back while it is on.
+  /// The card as it is — no scroll animation (owner, 22.10.2026).
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
-        valueListenable: FeedScrollPrefs.tilt3d,
-        builder: (context, on, _) {
-          final cached = RepaintBoundary(child: widget.child);
-          final scrollable = Scrollable.maybeOf(context);
-          if (!on || scrollable == null) return cached;
-          final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-          return AnimatedBuilder(
-            animation: scrollable.position,
-            child: cached,
-            builder: (context, child) {
-              double d = 0;
-              final me = _measure();
-              final vp = scrollable.context.findRenderObject();
-              if (me != null && vp is RenderBox && wheelBoxReady(vp)) {
-                final vpCenter = vp.localToGlobal(Offset(0, vp.size.height / 2)).dy;
-                d = ((me.center - vpCenter) / (vp.size.height / 2)).clamp(-1.3, 1.3);
-              }
-              final t = wheelTilt(d, reduceMotion: reduceMotion);
-              final m = Matrix4.identity();
-              if (t.tilt != 0) {
-                m
-                  ..setEntry(3, 2, 0.0008)
-                  ..rotateX(t.tilt);
-              }
-              m.multiply(Matrix4.diagonal3Values(t.scale, t.scale, 1));
-              return Transform(
-                alignment: Alignment.center,
-                transform: m,
-                child: DecoratedBox(
-                  position: DecorationPosition.foreground,
-                  decoration: BoxDecoration(color: AppColors.background.withValues(alpha: t.veil)),
-                  child: child,
-                ),
-              );
-            },
-          );
-        },
-      );
-}
-
-/// The old 3D wheel (removed 22.10.2026, back behind the admin's switch):
-/// [d] = distance from the screen's centre (0 centre, ±1 edge) → a little
-/// smaller, darker and tilted towards the edges; flat around the centre.
-({double scale, double veil, double tilt}) wheelTilt(double d, {bool reduceMotion = false}) {
-  final a = math.min(d.abs(), 1.0);
-  final e = a * a * (3 - 2 * a);
-  return (
-    scale: 1.0 - 0.07 * e,
-    veil: 0.50 * e,
-    tilt: reduceMotion ? 0.0 : -d.clamp(-1.0, 1.0) * 0.16,
-  );
+  Widget build(BuildContext context) => RepaintBoundary(child: widget.child);
 }
