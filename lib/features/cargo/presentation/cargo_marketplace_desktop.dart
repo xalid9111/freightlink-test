@@ -330,6 +330,9 @@ class _DeskHero extends ConsumerWidget {
                 top: 36,
                 width: mapW,
                 height: mapBoxH,
+                // Clip: rings near the map's edge were drawn outside the
+                // fade mask and cut on a straight vertical line (owner, 07.12.2026).
+                child: ClipRect(
                 child: ShaderMask(
                   blendMode: BlendMode.dstIn,
                   shaderCallback: (r) => const LinearGradient(
@@ -347,6 +350,7 @@ class _DeskHero extends ConsumerWidget {
                     ).createShader(r),
                     child: Align(alignment: Alignment.topCenter, child: LiveMap(liveLabel: strings.t('map_live_badge'))),
                   ),
+                ),
                 ),
               ),
               // Soft fade into the page below (no line where the hero ends).

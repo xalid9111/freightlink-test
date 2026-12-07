@@ -5,7 +5,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freightlink/core/autofix/autofix.dart';
+import 'package:freightlink/core/perf/net_log.dart';
 import 'package:freightlink/core/perf/perf_report.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:freightlink/core/perf/scroll_perf.dart';
 import 'package:freightlink/features/admin/presentation/admin_autofix_page.dart';
 
@@ -134,5 +137,40 @@ void main() {
     expect(src('lib/features/market/presentation/market_providers.dart'), contains("breadcrumb('↓ yeni elanlar"));
     expect(src('lib/features/admin/presentation/admin_autofix_page.dart'),
         contains('PerfSummaryCard(pages: perfSummary(list))'));
+  });
+
+  test('"other work" by name: server answers — name, size, time only', () async {
+    expect(netName(Uri.parse('https://x.supabase.co/rest/v1/user_profiles?id=eq.1&select=*')), 'user_profiles');
+    expect(netName(Uri.parse('https://x.supabase.co/rest/v1/rpc/cargo_feed_page')), 'rpc/cargo_feed_page');
+    expect(netName(Uri.parse('https://x.supabase.co/storage/v1/object/public/a.png')), 'storage');
+    expect(netName(Uri.parse('https://x.supabase.co/auth/v1/token')), 'auth');
+    NetLog.clear();
+    final from = DateTime.now();
+    final client = PerfHttpClient(MockClient((req) async => http.Response('x' * 4096, 200)));
+    final res = await client.get(Uri.parse('https://x.supabase.co/rest/v1/user_profiles?id=eq.7'));
+    expect(res.body.length, 4096, reason: 'the answer is passed on unchanged');
+    final got = NetLog.since(from);
+    expect(got.single.name, 'user_profiles');
+    expect(got.single.bytes, 4096);
+    expect(netText(got), startsWith('user_profiles:4KB:'));
+    expect(netText(const []), '-');
+  });
+
+  test('admin words for answers and pictures', () {
+    expect(perfNetLabel('user_profiles:380KB:420ms|rpc/x:12KB:90ms'), 'user_profiles 380 KB (420 ms), rpc/x 12 KB (90 ms)');
+    expect(perfNetLabel('-'), isNull);
+    expect(perfImgsLabel('+3/+12.0MB'), '+3 şəkil açıldı (12.0 MB)');
+    expect(perfImgsLabel('+0/+0.0MB'), isNull);
+    final row = PerfRow.from({
+      'message': '$kScrollReportTitle\nfps=22 worst=1281ms cause=other b=2ms r=2ms net=user_profiles:380KB:420ms imgs=+2/+48.0MB',
+      'route': '/profile',
+    })!;
+    expect(row.net, 'user_profiles:380KB:420ms');
+    expect(row.imgs, '+2/+48.0MB');
+  });
+
+  test('wired: the Supabase client counts its answers', () {
+    expect(File('lib/core/config/supabase_config.dart').readAsStringSync(), contains('httpClient: PerfHttpClient()'));
+    expect(File('lib/core/perf/scroll_perf.dart').readAsStringSync(), contains("'net=\$net imgs="));
   });
 }

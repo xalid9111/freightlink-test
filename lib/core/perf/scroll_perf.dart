@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../autofix/autofix.dart';
 import '../autofix/autofix_logic.dart';
 import 'display_prefs.dart';
+import 'net_log.dart';
 import 'perf_report.dart';
 import '../theme/app_theme.dart';
 
@@ -31,6 +32,9 @@ import '../theme/app_theme.dart';
 //    pages of ads, connection drops); a tap the screen answered after more
 //    than 0.3 s is recorded too ("toxunuşda ilişmə": page, the tapped
 //    widget's key, place). Same limits: once per page per 10 min, 6 a visit.
+//    "Other work" by name (owner, 07.12.2026): the server answers that came
+//    in meanwhile (net=table:KB:ms, net_log.dart) and the pictures decoded
+//    (imgs=+n/+MB).
 
 /// The numbers of one scroll (or of the part so far).
 class ScrollPerfStats {
@@ -181,6 +185,8 @@ class _ScrollPerfScopeState extends State<ScrollPerfScope> {
   double _startPixels = 0;
   ScrollMetrics? _metrics;
   Timer? _reportTimer;
+  DateTime _startedAt = DateTime.now();
+  (int, int) _imgStart = (0, 0);
 
   @override
   void initState() {
@@ -250,6 +256,8 @@ class _ScrollPerfScopeState extends State<ScrollPerfScope> {
         _metrics = n.metrics;
         _startPixels = n.metrics.pixels;
         _crumbStart = AutoFix.instance.crumbTotal;
+        _startedAt = DateTime.now();
+        _imgStart = _images();
       }
     } else if (n is ScrollEndNotification) {
       if (_depth > 0 && --_depth == 0) _finish();
@@ -271,13 +279,14 @@ class _ScrollPerfScopeState extends State<ScrollPerfScope> {
     final place = m == null ? '-' : perfPlace(m.pixels, m.maxScrollExtent, m.viewportDimension);
     final events = perfEvents(AutoFix.instance.crumbsSince(_crumbStart));
     final images = _maxPending;
+    final other = _otherWork(_startedAt, _imgStart);
     // The frame timings of the last frames come a moment later (the web
     // engine sends them in batches): report after 0.3 s.
     _reportTimer?.cancel();
     _reportTimer = Timer(const Duration(milliseconds: 300), () {
       _collect = false;
       if (!mounted) return;
-      _report(s, speed: speed, place: place, events: events, images: images);
+      _report(s, speed: speed, place: place, events: events, images: images, other: other);
     });
   }
 
@@ -296,7 +305,28 @@ class _ScrollPerfScopeState extends State<ScrollPerfScope> {
     return mq == null ? '?' : '${mq.size.width.round()}x${mq.size.height.round()}@${mq.devicePixelRatio}';
   }
 
-  void _report(ScrollPerfStats s, {required int speed, required String place, required String events, required int images}) {
+  /// Decoded pictures in memory: how many, how many bytes.
+  (int, int) _images() {
+    try {
+      final c = PaintingBinding.instance.imageCache;
+      return (c.currentSize, c.currentSizeBytes);
+    } catch (_) {
+      return (0, 0);
+    }
+  }
+
+  /// "Other work" by name (owner, 07.12.2026): the server answers that came
+  /// in and the pictures decoded since [from] (net_log.dart).
+  String _otherWork(DateTime from, (int, int) imgFrom) {
+    final now = _images();
+    final n = now.$1 - imgFrom.$1;
+    final mb = (now.$2 - imgFrom.$2) / (1024 * 1024);
+    final net = netText(NetLog.since(from.subtract(const Duration(milliseconds: 500))));
+    return 'net=$net imgs=${n >= 0 ? '+' : ''}$n/${mb >= 0 ? '+' : ''}${mb.toStringAsFixed(1)}MB';
+  }
+
+  void _report(ScrollPerfStats s,
+      {required int speed, required String place, required String events, required int images, required String other}) {
     final route = AutoFix.instance.currentRoute;
     final now = DateTime.now();
     final last = _lastReport[route];
@@ -308,7 +338,7 @@ class _ScrollPerfScopeState extends State<ScrollPerfScope> {
         forceKind: AutoFixKind.freeze,
         detail: 'fps=${s.fps.toStringAsFixed(1)} worst=${s.worstMs.round()}ms missed=${s.missed} frames=${s.frames} '
             'screen=${_screen()} ${DisplayPrefs.current.summary} switches=${PerfFlags.summary.isEmpty ? '-' : PerfFlags.summary} '
-            '${_causeText(s.worstMs)} pos=$place speed=${speed}px/s img=$images events=$events');
+            '${_causeText(s.worstMs)} pos=$place speed=${speed}px/s img=$images events=$events $other');
   }
 
   // ---- taps: "toxunuşda ilişmə" ---------------------------------------------
@@ -316,6 +346,8 @@ class _ScrollPerfScopeState extends State<ScrollPerfScope> {
   void _onPointer(PointerEvent e) {
     if (e is! PointerUpEvent || _depth > 0 || _active) return;
     final sw = Stopwatch()..start();
+    final tappedAt = DateTime.now();
+    final img0 = _images();
     final at = e.position;
     final view = e.viewId;
     _timings.clear();
@@ -327,11 +359,11 @@ class _ScrollPerfScopeState extends State<ScrollPerfScope> {
       _collect = false;
       // > 10 s: the app went to the background meanwhile, not a hitch.
       if (!mounted || ms <= kTapSlowMs || ms > 10000) return;
-      _reportTap(ms, at, view);
+      _reportTap(ms, at, view, _otherWork(tappedAt, img0));
     });
   }
 
-  void _reportTap(int ms, Offset at, int view) {
+  void _reportTap(int ms, Offset at, int view, String other) {
     final route = AutoFix.instance.currentRoute;
     final now = DateTime.now();
     final last = _lastTapReport[route];
@@ -346,7 +378,7 @@ class _ScrollPerfScopeState extends State<ScrollPerfScope> {
         source: 'perf',
         forceKind: AutoFixKind.freeze,
         detail: 'delay=${ms}ms target=${tappedKey(at, view)} at=${at.dx.round()},${at.dy.round()} '
-            '${_causeText(ms.toDouble())} screen=${_screen()} img=$images');
+            '${_causeText(ms.toDouble())} screen=${_screen()} img=$images $other');
   }
 
   @override

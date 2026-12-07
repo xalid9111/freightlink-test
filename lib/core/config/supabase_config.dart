@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../perf/net_log.dart';
 import 'env.dart';
 
 /// Initializes the Supabase client once at app startup (see main.dart).
@@ -18,6 +19,8 @@ class SupabaseConfig {
       // supabase_flutter 2.18.0.
       publishableKey: Env.supabaseAnonKey,
       debug: !Env.isProduction,
+      // Speed meter: answers counted (name, size, time) and passed on unchanged.
+      httpClient: PerfHttpClient(),
     );
   }
 
