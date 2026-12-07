@@ -109,6 +109,18 @@ class AutoFix {
   void breadcrumb(String s) {
     _crumbs.add('${DateTime.now().toIso8601String().substring(11, 19)} $s');
     if (_crumbs.length > 15) _crumbs.removeAt(0);
+    _crumbTotal++;
+  }
+
+  /// How many steps were ever written (the speed meter's "what happened
+  /// during this scroll", scroll_perf.dart).
+  int get crumbTotal => _crumbTotal;
+  int _crumbTotal = 0;
+
+  /// The steps written after [total] (at most the last 15), without times.
+  List<String> crumbsSince(int total) {
+    final n = (_crumbTotal - total).clamp(0, _crumbs.length);
+    return [for (final c in _crumbs.sublist(_crumbs.length - n)) c.length > 9 ? c.substring(9) : c];
   }
 
   /// Unknown route / broken link.

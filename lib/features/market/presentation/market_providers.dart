@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/autofix/autofix.dart';
 import '../../../core/utils/keep_for.dart';
 import '../../auth/presentation/providers/auth_providers.dart';
 import '../data/market_repository.dart';
@@ -32,6 +33,8 @@ class MarketFeedController extends StateNotifier<MarketFeedState> {
     try {
       final page = await _repo.search(_filter, offset: state.items.length);
       if (!mounted) return;
+      // For the speed meter: a new page came while the user scrolled.
+      AutoFix.instance.breadcrumb('↓ yeni elanlar +${page.length}');
       state = MarketFeedState(items: [...state.items, ...page], hasMore: page.length >= kMarketPageSize);
     } catch (e) {
       if (!mounted) return;
