@@ -64,6 +64,8 @@ class PerfRow {
   final String? target;
   final String? device;
   final String? lastSeen;
+  final String? net;
+  final String? imgs;
   const PerfRow({
     required this.tap,
     required this.route,
@@ -76,6 +78,8 @@ class PerfRow {
     this.target,
     this.device,
     this.lastSeen,
+    this.net,
+    this.imgs,
   });
 
   /// The speed meter's rows only (null for every other AutoFix row).
@@ -97,6 +101,8 @@ class PerfRow {
       target: field('target'),
       device: perfDevice('${r['user_agent'] ?? ''}'),
       lastSeen: r['last_seen_at'] as String?,
+      net: field('net'),
+      imgs: field('imgs'),
     );
   }
 }
@@ -136,4 +142,22 @@ List<PerfPage> perfSummary(List<Map<String, dynamic>> rows) {
     return c != 0 ? c : worst(b).compareTo(worst(a));
   });
   return pages;
+}
+
+/// "user_profiles 380 KB (420 ms), rpc/x 12 KB (90 ms)" for the admin.
+String? perfNetLabel(String? net) {
+  if (net == null || net == '-') return null;
+  return net.split('|').map((e) {
+    final p = e.split(':');
+    return p.length == 3 ? '${p[0]} ${p[1].replaceAll('KB', ' KB')} (${p[2].replaceAll('ms', ' ms')})' : e;
+  }).join(', ');
+}
+
+/// "+3 şəkil açıldı (12.0 MB)" for the admin; null when none.
+String? perfImgsLabel(String? imgs) {
+  final m = RegExp(r'^\+?(-?\d+)/\+?(-?[\d.]+)MB$').firstMatch(imgs ?? '');
+  if (m == null) return null;
+  final n = int.parse(m.group(1)!);
+  if (n <= 0) return null;
+  return '+$n şəkil açıldı (${m.group(2)} MB)';
 }

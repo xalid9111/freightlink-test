@@ -561,6 +561,9 @@ class _PerfPageTile extends StatelessWidget {
             '${r.lastSeen == null ? '' : ' · son: ${fmtDateTime(r.lastSeen)}'}',
             style: soft,
           ),
+          // "Other work" by name (owner, 07.12.2026).
+          if (perfNetLabel(r.net) case final net?) Text('Server cavabları: $net', style: soft),
+          if (perfImgsLabel(r.imgs) case final img?) Text('Şəkillər: $img', style: soft),
         ],
       ],
     );
