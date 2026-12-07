@@ -54,6 +54,9 @@ class LiveMap extends StatefulWidget {
   /// How often the lights-only map moves on (about 15 a second).
   static const kLightsEvery = Duration(milliseconds: 66);
 
+  /// From this scroll offset on the map (and "CANLI") is out of view and rests.
+  static const kRestBelow = 420.0;
+
   @override
   State<LiveMap> createState() => _LiveMapState();
 }
@@ -528,7 +531,7 @@ class _LiveMapState extends State<LiveMap> with TickerProviderStateMixin {
       _move();
     } else {
       StartupSteps.reached(2).then((_) {
-        if (mounted && !WheelSignals.scrolling.value && WheelSignals.offset < 420) _move();
+        if (mounted && !WheelSignals.scrolling.value && WheelSignals.offset < LiveMap.kRestBelow) _move();
       });
     }
     WheelSignals.scrolling.addListener(_onScrolling);
@@ -594,7 +597,7 @@ class _LiveMapState extends State<LiveMap> with TickerProviderStateMixin {
     if (!mounted) return;
     if (WheelSignals.scrolling.value) {
       _stand();
-    } else if (WheelSignals.offset < 420) {
+    } else if (WheelSignals.offset < LiveMap.kRestBelow) {
       if (StartupSteps.isFree(2)) _move();
     } else {
       _stand();
@@ -994,6 +997,11 @@ class LiveMapSpeed {
 /// "CANLI" as a capsule on the counters' line (owner's picture, 23.11.2026):
 /// the StatCapsule look — dark ground, a full green border, the same height
 /// — with the breathing green light; a still light for less motion.
+/// "CANLI" breathes only at the top of a standing feed (the map's rule).
+@visibleForTesting
+bool liveCapsuleBreathes({required bool still, required bool scrolling, required double offset}) =>
+    !still && !scrolling && offset < LiveMap.kRestBelow;
+
 class LiveCapsule extends StatefulWidget {
   final String label;
   final double height;
@@ -1011,20 +1019,38 @@ class _LiveCapsuleState extends State<LiveCapsule> with SingleTickerProviderStat
   late final AnimationController _c =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 1100), value: 1);
 
+  bool _still = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WheelSignals.scrolling.addListener(_sync);
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.of(context).disableAnimations) {
+    _still = MediaQuery.of(context).disableAnimations;
+    _sync();
+  }
+
+  /// Breathes only while it can be seen and the feed stands (owner,
+  /// 06.12.2026: smooth scrolling — the light kept the whole page redrawing
+  /// while scrolling and out of view); otherwise lit and still, like the map.
+  void _sync() {
+    if (!mounted) return;
+    if (liveCapsuleBreathes(still: _still, scrolling: WheelSignals.scrolling.value, offset: WheelSignals.offset)) {
+      if (!_c.isAnimating) _c.repeat(reverse: true);
+    } else {
       _c
         ..stop()
         ..value = 1;
-    } else if (!_c.isAnimating) {
-      _c.repeat(reverse: true);
     }
   }
 
   @override
   void dispose() {
+    WheelSignals.scrolling.removeListener(_sync);
     _c.dispose();
     super.dispose();
   }

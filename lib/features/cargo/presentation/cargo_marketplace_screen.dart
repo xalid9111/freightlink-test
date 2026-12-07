@@ -45,6 +45,14 @@ part 'cargo_marketplace_desktop.dart';
 /// The "Home" tab body (bottom-nav branch 0) — the real, live cargo
 /// marketplace, connected to Supabase via marketplaceProvider. No
 /// demo/mock data anywhere in this file.
+/// The VIP order stands still while the feed scrolls (owner, 06.12.2026).
+final _vipTurnHold = VipTurnHold();
+int _vipTurn() => _vipTurnHold.value(scrolling: WheelSignals.scrolling.value);
+
+/// Cards are built this far ahead and kept when scrolled back (owner,
+/// 06.12.2026: smooth scrolling; as Profil, kProfileCacheExtent).
+const kFeedCacheExtent = 2000.0;
+
 class CargoMarketplaceScreen extends ConsumerWidget {
   const CargoMarketplaceScreen({super.key});
 
@@ -168,7 +176,7 @@ class CargoMarketplaceScreen extends ConsumerWidget {
         ];
       }
       if (feed.loads.isEmpty) return [SliverToBoxAdapter(child: _EmptyMarketplace(strings: strings))];
-      return tiles(feed.loads, pagedRows(feed.loads, complete: feed.complete, columns: kPhoneLoadColumns),
+      return tiles(feed.loads, pagedRows(feed.loads, complete: feed.complete, columns: kPhoneLoadColumns, rotation: _vipTurn()),
           more: !feed.complete, onMore: () => ref.read(cargoFeedPagerProvider.notifier).loadMore());
     }
 
@@ -188,6 +196,7 @@ class CargoMarketplaceScreen extends ConsumerWidget {
         // 22.10.2026); only the detent haptic stays.
         child: WheelScope(
           child: CustomScrollView(
+          cacheExtent: kFeedCacheExtent,
           // iOS-style momentum everywhere: long, soft glide and no hard stop.
           physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
           slivers: [
@@ -247,7 +256,7 @@ class CargoMarketplaceScreen extends ConsumerWidget {
               loading: () => [
                 if (firstPart != null && firstPart.loads.isNotEmpty) ...[
                   // The first rows at once; the rest of the feed follows.
-                  ...tiles(firstPart.loads, stableFirstRows(firstPart, columns: kPhoneLoadColumns), more: !firstPart.complete),
+                  ...tiles(firstPart.loads, stableFirstRows(firstPart, columns: kPhoneLoadColumns, rotation: _vipTurn()), more: !firstPart.complete),
                 ] else
                   const SliverToBoxAdapter(
                     child: Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),
@@ -289,7 +298,7 @@ class CargoMarketplaceScreen extends ConsumerWidget {
                 // One load per row (owner's picture, 17.11.2026; was two
                 // tiles, 22–24.10.2026): load, VIP, load, VIP …; the VIP
                 // order moves on every few minutes.
-                return tiles(list, buildLoadRows(list, columns: kPhoneLoadColumns));
+                return tiles(list, buildLoadRows(list, columns: kPhoneLoadColumns, rotation: _vipTurn()));
               },
             ),
           ],

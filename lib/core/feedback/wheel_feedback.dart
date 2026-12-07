@@ -35,6 +35,11 @@ class WheelSettingsController extends StateNotifier<WheelSettings> {
 final wheelSettingsProvider =
     StateNotifierProvider<WheelSettingsController, WheelSettings>((ref) => WheelSettingsController());
 
+/// Whether a detent can be felt here: the haptic is on and the device can
+/// vibrate (never on iPhone Safari). Without it the feed measures nothing.
+bool wheelDetentFelt(WheelSettings s) => s.haptic && _canVibrate;
+final bool _canVibrate = platform.platformCanVibrate();
+
 /// One "detent" of the wheel: a light haptic if enabled. Never throws.
 void wheelDetent(WheelSettings s, {required bool isAd}) {
   if (s.haptic) platform.platformHaptic(isAd);

@@ -5,6 +5,19 @@ import 'dart:js_interop';
 @JS('flWheelHaptic')
 external void _haptic(int kind);
 
+@JS('navigator.vibrate')
+external JSAny? get _vibrate;
+
+/// iPhone Safari has no vibration API (owner, 06.12.2026: the feed then
+/// does no per-frame work for a haptic that cannot be felt).
+bool platformCanVibrate() {
+  try {
+    return _vibrate != null;
+  } catch (_) {
+    return false;
+  }
+}
+
 void platformHaptic(bool isAd) {
   try {
     _haptic(isAd ? 1 : 0);
