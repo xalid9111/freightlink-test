@@ -30,6 +30,12 @@ class NetLog {
     return l.take(max).toList();
   }
 
+  /// The slowest answers finished since [from], at most [max] (açılış ölçən).
+  static List<NetEntry> slowestSince(DateTime from, {int max = 4}) {
+    final l = [for (final e in _all) if (!e.at.isBefore(from)) e]..sort((a, b) => b.ms.compareTo(a.ms));
+    return l.take(max).toList();
+  }
+
   static void clear() => _all.clear();
 }
 

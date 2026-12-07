@@ -95,6 +95,12 @@ void main() {
       expect(_n('tirpark_worker_request').opensInTab, isTrue);
       expect(_n('cargo_offer_new', data: {'cargo_id': 'c'}).opensInTab, isFalse);
       expect(_n('job_application').opensInTab, isFalse);
+      // UTEP notices open the panel inside the Profil tab (owner, 07.12.2026: black page, Profil tab dead).
+      for (final t in ['adbiz_entry_new', 'adbiz_debt_paid']) {
+        final n = _n(t, data: {'company_id': 'c1'});
+        expect(n.route, '/profile/adbiz/company/c1');
+        expect(n.opensInTab, isTrue, reason: t);
+      }
       final src = _read('lib/features/notices/notices.dart');
       expect(src, contains('if (n.opensInTab) {\n                    context.go(r);'));
       // /tirpark/manage lives inside the TIRPark tab; /load and /jobs are full-screen pages.
