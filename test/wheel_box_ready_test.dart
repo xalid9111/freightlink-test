@@ -33,10 +33,13 @@ void main() {
   });
 
   test('Loads feed scrolls plainly: no 3D tilt, shrinking or veil on the cards (owner, 22.10.2026)', () {
+    // Since 07.12.2026 (owner) the 3D look may come back ONLY behind the
+    // admin's own device switch, off by default; off = the plain card.
     final src = File('lib/features/cargo/presentation/widgets/wheel_feed.dart').readAsStringSync();
-    for (final banned in ['rotateX', 'Matrix4', 'AnimatedBuilder', 'Transform(', 'withValues(alpha']) {
-      expect(src.contains(banned), isFalse, reason: banned);
-    }
-    expect(src.contains('Widget build(BuildContext context) => RepaintBoundary(child: widget.child);'), isTrue);
+    final prefs = File('lib/core/perf/feed_scroll_prefs.dart').readAsStringSync();
+    expect(prefs.contains('static final tilt3d = ValueNotifier<bool>(false);'), isTrue);
+    expect(src.contains('valueListenable: FeedScrollPrefs.tilt3d'), isTrue);
+    expect(src.contains('if (!on || scrollable == null) return cached;'), isTrue);
+    expect(src.contains('final cached = RepaintBoundary(child: widget.child);'), isTrue);
   });
 }

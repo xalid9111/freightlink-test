@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/perf/feed_scroll_prefs.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/night_theme.dart';
 import '../../../core/theme/theme_mode.dart';
@@ -285,9 +286,77 @@ class _AdminDesignPageState extends ConsumerState<AdminDesignPage> {
             label: const Text('Sıfırla (Klassik)'),
           ),
         ]),
+        const SizedBox(height: 24),
+        const FeedScrollTestCard(),
       ],
     );
   }
+}
+
+/// Sürüşmə testi (owner, 07.12.2026): the glide speed 1–100 of the Yüklər
+/// and TIR Bazarı feeds and the 3D look of Yüklər — on THIS device only.
+class FeedScrollTestCard extends StatelessWidget {
+  const FeedScrollTestCard({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        key: const ValueKey('feed-scroll-card'),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.line),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Sürüşmə testi · yalnız bu cihaz', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.text)),
+          const SizedBox(height: 4),
+          Text('Yüklər və TIR Bazarı elanları. Başqa istifadəçilərə təsir etmir. Hamı üçün yayım ayrıca təsdiqlə (SQL) əlavə olunacaq.',
+              style: TextStyle(color: AppColors.textSoft, fontSize: 13)),
+          const SizedBox(height: 12),
+          ValueListenableBuilder<int>(
+            valueListenable: FeedScrollPrefs.speed,
+            builder: (context, v, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(child: Text('Sürüşmə sürəti', style: TextStyle(color: AppColors.text, fontSize: 14.5))),
+                Text('$v', key: const ValueKey('feed-speed-value'), style: TextStyle(color: AppColors.accent, fontSize: 16, fontWeight: FontWeight.w600)),
+              ]),
+              Slider(
+                key: const ValueKey('feed-speed-slider'),
+                min: 1,
+                max: 100,
+                divisions: 99,
+                value: v.toDouble(),
+                label: '$v',
+                onChanged: (x) => FeedScrollPrefs.setSpeed(x.round()),
+              ),
+              Row(children: [
+                Expanded(
+                  child: Text('1 = ən yavaş · 50 = normal · 100 = ən sürətli. Barmaq siyahını həmişə 1:1 aparır; sürət barmağı buraxandan sonrakı sürüşməyə aiddir.',
+                      style: TextStyle(color: AppColors.textSoft, fontSize: 12.5)),
+                ),
+                TextButton(
+                  key: const ValueKey('feed-speed-normal'),
+                  onPressed: v == FeedScrollPrefs.normal ? null : () => FeedScrollPrefs.setSpeed(FeedScrollPrefs.normal),
+                  child: const Text('Normal (50)'),
+                ),
+              ]),
+            ]),
+          ),
+          const SizedBox(height: 8),
+          ValueListenableBuilder<bool>(
+            valueListenable: FeedScrollPrefs.tilt3d,
+            builder: (context, on, _) => SwitchListTile(
+              key: const ValueKey('feed-3d-switch'),
+              contentPadding: EdgeInsets.zero,
+              value: on,
+              onChanged: FeedScrollPrefs.setTilt,
+              title: Text('3D sürüşdürmə (Yüklər)', style: TextStyle(color: AppColors.text, fontSize: 14.5)),
+              subtitle: Text('Kartlar mərkəzdən uzaqlaşdıqca azca kiçilir, tutqunlaşır və əyilir.',
+                  style: TextStyle(color: AppColors.textSoft, fontSize: 12.5)),
+            ),
+          ),
+        ]),
+      );
 }
 
 /// One colour: swatch (opens the picker) + HEX field.
