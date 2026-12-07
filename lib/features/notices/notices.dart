@@ -132,8 +132,11 @@ class AppNotice {
 
   /// The route lives inside a bottom-bar tab (TIRPark): it is opened with
   /// go — pushed over the full-screen /notifications page it stayed black
-  /// (owner, 18.11.2026).
-  bool get opensInTab => (route?.startsWith('/tirpark') ?? false) || (route?.startsWith('/fleet') ?? false);
+  /// (owner, 18.11.2026). The UTEP panel (/profile/adbiz/…) lives inside the
+  /// Profil tab: pushed, the page went black and the Profil tab stopped
+  /// answering (owner, 07.12.2026).
+  bool get opensInTab =>
+      (route?.startsWith('/tirpark') ?? false) || (route?.startsWith('/fleet') ?? false) || (route?.startsWith('/profile/') ?? false);
 
   /// An "act on it" notice whose matter may be settled later.
   bool get isAction =>

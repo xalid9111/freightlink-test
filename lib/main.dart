@@ -33,10 +33,13 @@ import 'features/cargo/data/cargo_feed_prefetch.dart';
 import 'features/cargo/data/cargo_repository_impl.dart';
 import 'core/startup/startup_steps.dart';
 import 'core/perf/scroll_perf.dart';
+import 'core/perf/startup_meter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Açılış ölçən (owner, 07.12.2026): every step of the start is timed.
+  StartupMeter.mark('dart');
   // AutoFix: error tracking + safe recovery (lib/core/autofix).
   AutoFix.instance.install();
   // iPhone Safari / Home Screen apps have a small memory budget: keep the
@@ -99,6 +102,7 @@ Future<void> main() async {
   // first screen, one group at a time (core/startup/startup_steps.dart).
   StartupSteps.start(stagger: CargoFeedPrefetch.opensOnLoads(Uri.base));
 
+  StartupMeter.mark('runApp');
   runApp(
     ProviderScope(
       observers: [AutoFixObserver()],
@@ -116,6 +120,7 @@ Future<void> main() async {
   WidgetsBinding.instance.addPostFrameCallback((_) {
     // The logo of index.html goes away only now: the first screen is drawn.
     hideStartupSplash();
+    StartupMeter.mark('frame');
     if (kIsWeb) unawaited(StartupAnimations.load());
     // Flags font: in the background, after the first screen.
     loadFlagFont();

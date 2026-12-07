@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../auth/presentation/providers/auth_providers.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/perf/startup_meter.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_controller.dart';
 import 'providers/cargo_providers.dart';
@@ -123,6 +124,8 @@ class CargoMarketplaceScreen extends ConsumerWidget {
           itemCount: rows.length,
           itemBuilder: (context, i) {
             final row = rows[i];
+            // Açılış ölçən: the first load card is built (owner, 07.12.2026).
+            if (i == 0) StartupMeter.mark('cards');
             // One load per row (owner's picture, 17.11.2026); the rows are
             // as wide as the Premium places card above them.
             return WheelItem(
