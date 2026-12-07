@@ -1,9 +1,88 @@
 // TırLink Web Push service worker (SQL 0121, owner 14.11.2026).
-// It handles ONLY: push (show the notification) and notificationclick (open
-// the right page). No fetch handler and no cache: the site's files always
-// come straight from the network, as before (pwa_guard.js keeps removing
-// every other, old service worker).
+// It handles push (show the notification) and notificationclick (open the
+// right page) — and, since the owner's "A təsdiq" (07.12.2026: the iPhone
+// Home Screen app downloaded the 1.9 MB main.dart.js on EVERY open, 1.8–3.4 s
+// of the start), it keeps ONE file on the device: main.dart.js of the
+// published version. Every other file (index.html, parts, pictures, texts,
+// the server) still comes straight from the network.
+// The version is read on every open from app_build.txt (the commit, written
+// by deploy.yml); the kept copy is used only when it is of that version
+// (main.dart.js carries the same commit), otherwise the new file is fetched
+// and kept — so a new version reaches the phone at once. No app_build.txt
+// (e.g. a local build), no answer within 3 s or a "reload" request = the
+// network, as before. Kill switch: APP_CACHE_ON = false removes the copy.
+// pwa_guard.js keeps removing every other, old service worker.
+var APP_CACHE_ON = true;
+var APP_CACHE = 'tirlink-app-v1';
+var APP_FILE = '/main.dart.js';
+
 self.addEventListener('install', function () { self.skipWaiting(); });
+
+self.addEventListener('activate', function (event) {
+  event.waitUntil((async function () {
+    try {
+      var keys = await caches.keys();
+      await Promise.all(keys.filter(function (k) {
+        return /^tirlink-app-/.test(k) && (!APP_CACHE_ON || k !== APP_CACHE);
+      }).map(function (k) { return caches.delete(k); }));
+    } catch (e) {}
+  })());
+});
+
+// The published version (the commit) or null: from the network, never older
+// than this open; null after 3 s or on any error.
+function currentBuild() {
+  var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+  var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 3000);
+  var opts = { cache: 'no-store' };
+  if (ctrl) opts.signal = ctrl.signal;
+  return fetch('/app_build.txt?t=' + Date.now(), opts).then(function (r) {
+    clearTimeout(timer);
+    if (!r.ok) return null;
+    return r.text().then(function (t) {
+      t = (t || '').trim();
+      return /^[0-9a-f]{7,40}$/.test(t) ? t : null;
+    });
+  }).catch(function () { clearTimeout(timer); return null; });
+}
+
+// Keeps [res] (main.dart.js) as the copy of [build] — only when the file
+// really is that version (it carries the commit as a string).
+async function keep(build, res) {
+  try {
+    var text = await res.text();
+    if (text.indexOf('"' + build + '"') < 0) return;
+    var cache = await caches.open(APP_CACHE);
+    await cache.put(APP_FILE, new Response(text, {
+      headers: { 'Content-Type': 'text/javascript', 'X-TirLink-Build': build }
+    }));
+  } catch (e) {}
+}
+
+async function appFile(event) {
+  var req = event.request;
+  if (req.cache === 'reload' || req.cache === 'no-store') return fetch(req);
+  var build = await currentBuild();
+  if (!build) return fetch(req);
+  try {
+    var cache = await caches.open(APP_CACHE);
+    var hit = await cache.match(APP_FILE);
+    if (hit && hit.headers.get('X-TirLink-Build') === build) return hit;
+  } catch (e) {}
+  var res = await fetch(APP_FILE, { cache: 'no-store' });
+  if (res.ok) event.waitUntil(keep(build, res.clone()));
+  return res;
+}
+
+self.addEventListener('fetch', function (event) {
+  if (!APP_CACHE_ON) return;
+  var req = event.request;
+  if (req.method !== 'GET') return;
+  var url;
+  try { url = new URL(req.url); } catch (e) { return; }
+  if (url.origin !== self.location.origin || url.pathname !== APP_FILE || url.search) return;
+  event.respondWith(appFile(event).catch(function () { return fetch(req); }));
+});
 
 self.addEventListener('push', function (event) {
   var d = {};

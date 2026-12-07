@@ -37,6 +37,9 @@ jobs:
             --dart-define=APP_ENV=production \
             --dart-define=BUILD_ID=${{ github.sha }}
           touch build/web/.nojekyll
+          # The published version for push_sw.js (owner, 07.12.2026): the
+          # device keeps main.dart.js only while it is of this commit.
+          printf '%s' "${{ github.sha }}" > build/web/app_build.txt
 
       # The start-up animation setting on a device's first open (owner,
       # 30.11.2026): index.html reads it with the same public URL + anon key

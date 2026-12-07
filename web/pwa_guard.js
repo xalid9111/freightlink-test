@@ -71,7 +71,7 @@
   try {
     if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
       navigator.serviceWorker.getRegistrations().then(function (all) {
-        // The Web Push worker (push_sw.js, 0121: no fetch, no cache) stays.
+        // The site's own worker (push_sw.js: push, 0121 + the app file, 07.12.2026) stays.
         var isPush = function (url) { return /\/push_sw\.js(\?|$)/.test(url || ''); };
         var regs = (all || []).filter(function (r) {
           var w = r.active || r.waiting || r.installing;
@@ -220,4 +220,31 @@
     }, true);
   });
   window.flHomeBarGuard = true;
+
+  // 7) Keep the app file on the device (owner, 07.12.2026, "A təsdiq": the
+  //    iPhone Home Screen app downloaded main.dart.js on every open). The one
+  //    worker of the site (push_sw.js, scope /) keeps main.dart.js of the
+  //    published version; register it for everybody, 4 s after the page has
+  //    loaded (never during the start), asking for nothing — a push
+  //    subscription still needs the user's own tap in Ayarlar. From the
+  //    next open on the file comes from the device.
+  try {
+    if ('serviceWorker' in navigator && navigator.serviceWorker.register && window.isSecureContext) {
+      var keepApp = function () {
+        setTimeout(function () {
+          try {
+            navigator.serviceWorker.getRegistrations().then(function (all) {
+              var has = (all || []).some(function (r) {
+                var w = r.active || r.waiting || r.installing;
+                return !!(w && /\/push_sw\.js(\?|$)/.test(w.scriptURL));
+              });
+              if (!has) return navigator.serviceWorker.register('/push_sw.js', { scope: '/' });
+            }).catch(function () {});
+          } catch (e) {}
+        }, 4000);
+      };
+      if (document.readyState === 'complete') keepApp();
+      else window.addEventListener('load', keepApp);
+    }
+  } catch (e) {}
 })();
