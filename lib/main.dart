@@ -27,7 +27,6 @@ import 'core/localization/localization_service.dart';
 import 'core/site/site_access.dart';
 import 'features/cargo/presentation/providers/category_providers.dart';
 import 'core/config/env.dart';
-import 'core/startup/first_screen_shot.dart';
 import 'core/startup/splash.dart';
 import 'core/widgets/page_hero.dart';
 import 'features/cargo/data/cargo_feed_prefetch.dart';
@@ -183,17 +182,12 @@ class FreightLinkApp extends ConsumerWidget {
       scaffoldMessengerKey: appMessengerKey,
       // Scroll smoothness meter + poor-scroll reports (owner, 16.11.2026).
       builder: (context, child) => ScrollPerfScope(
-          // The first screen's picture for the next open (owner, 08.12.2026,
-          // core/startup/first_screen_shot.dart): only a boundary around the app.
-          child: FirstScreenShotScope(
-          locale: locale.toLanguageTag(),
-          uiScale: uiScale.factor,
           // No edge strips any more (owner, 03.12.2026: "o əlavələri götür …
           // arxa fon tək rəng"): the app runs to the bottom edge instead.
           child: StatusRoom(child: AuthLinkNotice(
           router: router,
           child: NightPreviewBadge(
-              child: SiteGate(child: applyDesktopPreview(context, desktopPreview, applyUiScale(context, uiScale, child)))))))),
+              child: SiteGate(child: applyDesktopPreview(context, desktopPreview, applyUiScale(context, uiScale, child))))))),
       locale: locale,
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
