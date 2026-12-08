@@ -215,7 +215,10 @@ void main() {
     expect(html, contains('<link rel="preload" href="main.dart.js" as="script">'));
     final boot = src('web/flutter_bootstrap.js');
     expect(boot.contains("getElementById('app-loading')"), isFalse, reason: 'not removed before the app draws');
-    expect(boot, contains('setTimeout(function () { if (window.flHideSplash) window.flHideSplash(); }, 30000);'));
+    expect(boot, isNot(contains('window.flStarted = true')));
+    expect(html, contains('clearTimeout(bootWatchdog);'));
+    expect(html, contains('var bootWatchdog = setTimeout(function () {'));
+    expect(html, contains('}, 30000);'));
     final m = src('lib/main.dart');
     expect(m.indexOf('    hideStartupSplash();') > m.indexOf('WidgetsBinding.instance.addPostFrameCallback((_) {'), isTrue);
   });

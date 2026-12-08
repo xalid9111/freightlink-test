@@ -10,6 +10,7 @@ import '../domain/cargo_repository.dart';
 /// At most this many open loads are read for the feed (newest first): the
 /// phone never downloads an unbounded table on start (iPhone PWA memory).
 const kCargoFeedMax = 1000;
+const _feedTimeout = Duration(seconds: 20);
 
 class CargoRepositoryImpl implements CargoRepository {
   final SupabaseClient _client = SupabaseConfig.client;
@@ -25,7 +26,7 @@ class CargoRepositoryImpl implements CargoRepository {
   @override
   Future<List<CargoModel>> fetchFeedPromoted() async {
     try {
-      return _listed(await _client.rpc('cargo_feed_promoted'));
+      return _listed(await _client.rpc('cargo_feed_promoted').timeout(_feedTimeout));
     } on PostgrestException catch (e) {
       throw AppException(e.message, code: e.code);
     }
@@ -44,7 +45,7 @@ class CargoRepositoryImpl implements CargoRepository {
           'p_after_lifted': after.liftedAt(now).toUtc().toIso8601String(),
           if (after.createdAt != null) 'p_after_created': after.createdAt!.toUtc().toIso8601String(),
         },
-      }));
+      }).timeout(_feedTimeout));
     } on PostgrestException catch (e) {
       throw AppException(e.message, code: e.code);
     }
@@ -53,7 +54,7 @@ class CargoRepositoryImpl implements CargoRepository {
   @override
   Future<int> fetchFeedCount() async {
     try {
-      final n = await _client.rpc('cargo_feed_count');
+      final n = await _client.rpc('cargo_feed_count').timeout(_feedTimeout);
       return (n as num).toInt();
     } on PostgrestException catch (e) {
       throw AppException(e.message, code: e.code);
@@ -74,7 +75,7 @@ class CargoRepositoryImpl implements CargoRepository {
             .or(kCargoPromotedFilter)
             .order('created_at', ascending: false)
             .limit(kCargoFeedMax),
-      ]);
+      ], eagerError: true).timeout(_feedTimeout);
       List<CargoModel> map(Object rows) => [for (final r in rows as List) CargoModel.fromJson(r)];
       return mergeFirstPart(newest: map(both[0]), promoted: map(both[1]), now: DateTime.now(), pageSize: newest);
     } on PostgrestException catch (e) {
@@ -102,7 +103,7 @@ class CargoRepositoryImpl implements CargoRepository {
       if (maxPrice != null) query = query.lte('offered_price', maxPrice);
       if (maxWeightKg != null) query = query.lte('weight_kg', maxWeightKg);
 
-      final rows = await query.order('created_at', ascending: false).limit(kCargoFeedMax);
+      final rows = await query.order('created_at', ascending: false).limit(kCargoFeedMax).timeout(_feedTimeout);
       // Loads hidden by an admin are filtered by RLS (0012) for everyone
       // else; this also keeps the owner's own hidden loads out of the feed.
       // Switched off by the owner or past the loading date: not listed.

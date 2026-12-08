@@ -997,16 +997,15 @@
     }
 
     window.flHideSplash = function () {
+      clearTimeout(bootWatchdog);
+      window.flStarted = true;
       startupState.appReady = true;
       maybeLeaveStartup();
     };
     function flShowBootError(msg) {
       var el = document.getElementById('app-loading');
-      if (!el) {
-        el = document.createElement('div');
-        el.id = 'app-loading';
-        document.body.appendChild(el);
-      }
+      if (!el || window.flStarted || el.dataset.bootError) return;
+      clearTimeout(bootWatchdog);
       el.dataset.bootError = 'true';
       releaseStartupVideo(el);
       var box = document.createElement('pre');
@@ -1016,18 +1015,25 @@
       el.appendChild(box);
     }
     // Only for errors DURING startup. Once the app is running
-    // (window.flStarted, set in flutter_bootstrap.js) later errors must
+    // (window.flStarted, set after Flutter's first frame) later errors must
     // never cover the app — e.g. iOS Safari fires a detail-less
     // cross-origin "Script error." when the share sheet opens.
     window.addEventListener('error', function (e) {
       if (window.flStarted) return;
-      if (!e || !e.message || e.message === 'Script error.') return;
-      flShowBootError(e.message);
-    });
+      if (e.target instanceof HTMLScriptElement &&
+          e.target.getAttribute('src') === 'flutter_bootstrap.js') {
+        flShowBootError('flutter_bootstrap.js yüklənmədi.');
+      } else if (e.message && e.message !== 'Script error.') {
+        flShowBootError(e.message);
+      }
+    }, true);
     window.addEventListener('unhandledrejection', function (e) {
       if (window.flStarted) return;
       flShowBootError(String(e.reason));
     });
+    var bootWatchdog = setTimeout(function () {
+      flShowBootError('İlk ekran yüklənmədi. Səhifəni yeniləyin.');
+    }, 30000);
   </script>
 
   <!-- Flutter 3.22+ bootstrap. The build turns web/flutter_bootstrap.js

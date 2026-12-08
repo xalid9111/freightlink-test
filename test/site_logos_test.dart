@@ -80,7 +80,8 @@ void main() {
     // Rounded like the app icon, never a hard square (owner, 25.11.2026).
     final imgRule = html.substring(html.indexOf('#app-loading img {'), html.indexOf('#app-loading .spinner {'));
     expect(imgRule, contains('border-radius: 16px;'));
-    expect(script, lessThan(html.indexOf('flutter_bootstrap.js')), reason: 'before the app');
+    final bootstrap = html.indexOf('<script src="flutter_bootstrap.js"');
+    expect(bootstrap, greaterThan(script), reason: 'before the Flutter script executes');
     expect(html, contains("var KEY = 'fl_site_logos';"));
     expect(html, contains('window.flLogos = {'));
     expect(html, contains('link[rel="apple-touch-icon"], link[rel="icon"]'));

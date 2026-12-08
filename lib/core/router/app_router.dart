@@ -27,7 +27,7 @@ import '../../features/chat/presentation/conversations_screen.dart';
 import '../../features/chat/presentation/conversation_thread_screen.dart';
 import '../../features/chat/presentation/group_thread_screen.dart';
 import '../../features/chat/presentation/new_group_screen.dart';
-import '../../features/admin/presentation/admin_shell.dart';
+import '../../features/admin/presentation/admin_shell.dart' deferred as admin;
 import '../../features/ads/presentation/advertise_screen.dart';
 import '../../features/ads/presentation/ad_create_screen.dart';
 import '../../features/ads/presentation/ad_order_screen.dart';
@@ -58,11 +58,7 @@ import '../../features/tirpark/presentation/tir_park_screen.dart';
 import '../widgets/deferred_page.dart';
 import '../../features/market/presentation/market_module.dart' deferred as market;
 import 'guest_access.dart';
-import '../../features/adbiz/presentation/adbiz_admin_screen.dart';
-import '../../features/adbiz/presentation/adbiz_company_screen.dart';
-import '../../features/adbiz/presentation/adbiz_notebook_screen.dart';
-import '../../features/adbiz/presentation/adbiz_kassa.dart';
-import '../../features/adbiz/presentation/adbiz_salary.dart';
+import '../../features/adbiz/presentation/adbiz_module.dart' deferred as adbiz;
 import '../../features/support/support.dart';
 
 /// Phase 1 shipped `appRouter` as a bare top-level GoRouter. Phase 3
@@ -298,12 +294,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/admin',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const AdminShell(section: 'dashboard'),
+        builder: (context, state) => DeferredPage(
+          load: admin.loadLibrary,
+          builder: (_) => admin.AdminShell(section: 'dashboard'),
+        ),
       ),
       GoRoute(
         path: '/admin/:section',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => AdminShell(section: state.pathParameters['section']!),
+        builder: (context, state) => DeferredPage(
+          load: admin.loadLibrary,
+          builder: (_) => admin.AdminShell(section: state.pathParameters['section']!),
+        ),
       ),
       // Full-screen copies of detail/chat pages, opened from pages that
       // themselves sit above the tab shell (My loads, profiles, new group):
@@ -500,25 +502,35 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 // server decides who sees what (Baş admin / owner / worker).
                 GoRoute(
                   path: 'adbiz',
-                  builder: (context, state) => const NavRoom(child: AdbizNotebookScreen()),
+                  builder: (context, state) => NavRoom(child: DeferredPage(
+                    load: adbiz.loadLibrary,
+                    builder: (_) => adbiz.AdbizNotebookScreen(),
+                  )),
                   routes: [
-                    GoRoute(path: 'admin', builder: (context, state) => const NavRoom(child: AdbizAdminScreen())),
-                    GoRoute(
-                        path: 'company/:id',
-                        builder: (context, state) => NavRoom(child: AdbizCompanyScreen(companyId: state.pathParameters['id']!))),
+                    GoRoute(path: 'admin', builder: (context, state) => NavRoom(child: DeferredPage(
+                      load: adbiz.loadLibrary,
+                      builder: (_) => adbiz.AdbizAdminScreen(),
+                    ))),
+                    GoRoute(path: 'company/:id', builder: (context, state) => NavRoom(child: DeferredPage(
+                      load: adbiz.loadLibrary,
+                      builder: (_) => adbiz.AdbizCompanyScreen(companyId: state.pathParameters['id']!),
+                    ))),
                     // Kassa page of one worker (owner's picture, 05.12.2026; 0145).
-                    GoRoute(
-                        path: 'kassa/:uid',
-                        builder: (context, state) => NavRoom(
-                            child: AdbizKassaScreen(
-                                userId: state.pathParameters['uid']!, userName: state.uri.queryParameters['name']))),
+                    GoRoute(path: 'kassa/:uid', builder: (context, state) => NavRoom(child: DeferredPage(
+                      load: adbiz.loadLibrary,
+                      builder: (_) => adbiz.AdbizKassaScreen(
+                        userId: state.pathParameters['uid']!, userName: state.uri.queryParameters['name']),
+                    ))),
                     // "Mənim hesabım" (owner, 05.12.2026, 0150): the worker's account.
-                    GoRoute(path: 'account', builder: (context, state) => const NavRoom(child: AdbizAccountScreen())),
-                    GoRoute(
-                        path: 'worker/:uid',
-                        builder: (context, state) => NavRoom(
-                            child: AdbizNotebookScreen(
-                                userId: state.pathParameters['uid']!, userName: state.uri.queryParameters['name']))),
+                    GoRoute(path: 'account', builder: (context, state) => NavRoom(child: DeferredPage(
+                      load: adbiz.loadLibrary,
+                      builder: (_) => adbiz.AdbizAccountScreen(),
+                    ))),
+                    GoRoute(path: 'worker/:uid', builder: (context, state) => NavRoom(child: DeferredPage(
+                      load: adbiz.loadLibrary,
+                      builder: (_) => adbiz.AdbizNotebookScreen(
+                        userId: state.pathParameters['uid']!, userName: state.uri.queryParameters['name']),
+                    ))),
                   ],
                 ),
               ],

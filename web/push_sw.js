@@ -10,7 +10,7 @@
 // (main.dart.js carries the same commit), otherwise the new file is fetched
 // and kept — so a new version reaches the phone at once. No app_build.txt
 // (e.g. a local build), no answer within 3 s or a "reload" request = the
-// network, as before. Kill switch: APP_CACHE_ON = false removes the copy.
+// network. Kill switch: APP_CACHE_ON = false removes the copy.
 // pwa_guard.js keeps removing every other, old service worker.
 var APP_CACHE_ON = true;
 var APP_CACHE = 'tirlink-app-v1';
@@ -31,21 +31,32 @@ self.addEventListener('activate', function (event) {
 
 // The published version (the commit) or null: from the network, never older
 // than this open; null after 3 s or on any error.
-function currentBuild() {
+async function currentBuild() {
   var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-  var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 3000);
+  var timer;
+  var deadline = new Promise(function (resolve) {
+    timer = setTimeout(function () {
+      resolve(null);
+      if (ctrl) ctrl.abort();
+    }, 3000);
+  });
   var opts = { cache: 'no-store' };
   if (ctrl) opts.signal = ctrl.signal;
-  return fetch('/app_build.txt?t=' + Date.now(), opts).then(function (r) {
-    clearTimeout(timer);
-    if (!r.ok) return null;
-    return r.text().then(function (t) {
-      t = (t || '').trim();
-      return /^[0-9a-f]{7,40}$/.test(t) ? t : null;
+  try {
+    var version = fetch('/app_build.txt?t=' + Date.now(), opts).then(function (r) {
+      if (!r.ok) return null;
+      return r.text().then(function (t) {
+        t = (t || '').trim();
+        return /^[0-9a-f]{7,40}$/.test(t) ? t : null;
+      });
     });
-  }).catch(function () { clearTimeout(timer); return null; });
+    return await Promise.race([version, deadline]);
+  } catch (e) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
-
 // Keeps [res] (main.dart.js) as the copy of [build] — only when the file
 // really is that version (it carries the commit as a string).
 async function keep(build, res) {
@@ -77,15 +88,24 @@ function buildFor(now) {
 async function appFile(event) {
   var req = event.request;
   if (req.cache === 'reload' || req.cache === 'no-store') return fetch(req);
-  var build = await buildFor(Date.now());
-  if (!build) return fetch(req);
+  var pendingBuild = buildFor(Date.now());
+  var hit;
   try {
-    var cache = await caches.open(APP_CACHE);
-    var hit = await cache.match(APP_FILE);
-    if (hit && hit.headers.get('X-TirLink-Build') === build) return hit;
+    hit = await caches.match(APP_FILE, { cacheName: APP_CACHE });
   } catch (e) {}
-  var res = await fetch(APP_FILE, { cache: 'no-store' });
-  if (res.ok) event.waitUntil(keep(build, res.clone()));
+  if (hit) {
+    var build = await pendingBuild;
+    if (build && hit.headers.get('X-TirLink-Build') === build) return hit;
+  }
+  // A cache miss cannot use the version to answer this request. Start the
+  // download now and validate its contents before storing it for next time.
+  var res = await fetch(req, { cache: 'no-store' });
+  if (res.ok) {
+    var copy = res.clone();
+    event.waitUntil(pendingBuild.then(function (build) {
+      return build ? keep(build, copy) : copy.body && copy.body.cancel();
+    }));
+  }
   return res;
 }
 

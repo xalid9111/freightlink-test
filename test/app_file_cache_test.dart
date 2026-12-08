@@ -18,9 +18,10 @@ void main() {
     // Kept only when the file carries the commit (no old file under a new tag).
     expect(sw, contains("text.indexOf('\"' + build + '\"') < 0) return;"));
     // Unknown version / a reload request: the network, as before.
-    expect(sw, contains('if (!build) return fetch(req);'));
+    expect(sw, contains('if (build && hit.headers.get'));
     expect(sw, contains("if (req.cache === 'reload' || req.cache === 'no-store') return fetch(req);"));
-    expect(sw, contains('setTimeout(function () { if (ctrl) ctrl.abort(); }, 3000);'));
+    expect(sw, contains('return await Promise.race([version, deadline]);'));
+    expect(sw, contains('}, 3000);'));
     // Kill switch removes the copy.
     expect(sw, contains('var APP_CACHE_ON = true;'));
     expect(sw, contains("(!APP_CACHE_ON || k !== APP_CACHE)"));
@@ -34,7 +35,8 @@ void main() {
     expect(sw, contains('early = { at: Date.now(), promise: currentBuild() };'));
     expect(sw, contains('if (early && now - early.at < 10000) {'));
     expect(sw, contains('early = null;'));
-    expect(sw, contains('var build = await buildFor(Date.now());'));
+    expect(sw, contains('var pendingBuild = buildFor(Date.now());'));
+    expect(sw, contains('if (hit) {\n    var build = await pendingBuild;'));
     // The page itself is never answered by the worker.
     final nav = sw.substring(sw.indexOf("if (req.mode === 'navigate') {"));
     expect(nav.substring(0, nav.indexOf('}')).contains('respondWith'), isFalse);
