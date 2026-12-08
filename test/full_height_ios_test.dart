@@ -20,16 +20,23 @@ void main() {
     expect(File('lib/core/widgets/screen_edge_fade.dart').existsSync(), isFalse);
   });
 
-  test('the height is given back only in the standalone app, portrait, gap = the status bar', () {
-    final i = html.indexOf('window.flStatusBarRoom = function');
-    final j = html.indexOf('window.flBottomRoom = function');
-    expect(i, greaterThan(0));
-    expect(j, greaterThan(i), reason: 'inside the see-through bar branch only');
-    expect(html, contains('if (!navigator.standalone || window.innerWidth > window.innerHeight) return 0;'));
-    expect(html, contains('if (gap >= 18 && gap <= 64) gapCache = gap;'));
-    expect(html.contains('Math.abs(gap - room) <= 2'), isFalse, reason: 'the inset can still be 0 at the first read');
-    expect(html, contains("Object.defineProperty(document.documentElement, 'clientHeight'"));
-    expect(html, contains('get: function () { checkGap(); return nativeVV.get.call(this) + gapCache; }'));
+  // Owner, 08.12.2026 ("A təsdiq"): the see-through bar test switch moved
+  // the whole page ~44 pt down on the iPhone (gap on top, the floating bar
+  // on the bottom edge) — it is gone; the solid black bar is the only one.
+  test('no see-through bar left: no switch, no height tricks, old saved key ignored', () {
+    expect(html.contains("content', 'black-translucent'"), isFalse);
+    expect(html.contains('perf_translucent_bar_v2'), isTrue, reason: 'only named in the comment');
+    expect(html.contains("localStorage.getItem('flutter.perf_translucent_bar_v2')"), isFalse);
+    expect(html.contains('window.flStatusBarRoom'), isFalse);
+    expect(html.contains('window.flBottomRoom'), isFalse);
+    expect(html.contains("Object.defineProperty(document.documentElement, 'clientHeight'"), isFalse);
+    expect(html.contains('html.fl-full body'), isFalse);
+    expect(html, contains('<meta name="apple-mobile-web-app-status-bar-style" content="black">'));
+    final settings = File('lib/features/auth/presentation/settings_screen.dart').readAsStringSync();
+    expect(settings.contains('Saat zolağı şəffaf'), isFalse);
+    final perf = File('lib/core/perf/scroll_perf.dart').readAsStringSync();
+    expect(perf.contains('translucentBar'), isFalse);
+    expect(perf.contains('perf_translucent_bar'), isFalse);
   });
 
   test('the room given back is the bottom safe area (fields stay where they were)', () {
@@ -46,36 +53,18 @@ void main() {
     expect(html, contains("meta.setAttribute('content', document.documentElement.classList.contains('day') ? '#FFFFFF' : '#01050B');"));
   });
 
-  test('a first read that came too early is put right: Flutter measures again', () {
-    expect(html, contains('if (gapCache !== before) remeasure();'));
-    expect(html, contains("window.dispatchEvent(new Event('resize'))"));
-    expect(html, contains('[300, 1000, 2500].forEach(function (ms) { setTimeout(checkGap, ms); });'));
-    expect(html, contains('return probe.getBoundingClientRect().height || gapCache || 0;'));
-  });
-
-  test('the body takes the full height while the gap is given back', () {
-    final html = File('web/index.html').readAsStringSync();
-    expect(html, contains('html.fl-full body{bottom:auto!important;height:var(--fl-full-h)!important;}'));
-    expect(html, contains("de.style.setProperty('--fl-full-h', (native + gapCache) + 'px')"));
-    expect(html, contains('fullBody(native);'));
-  });
-
   test('the floating bar sits ~19 pt from the edge with the 44 pt room', () {
     expect(FloatingNav.bottomGap(0), 19);
     expect(FloatingNav.bottomGap(44), 19);
     expect(FloatingNav.bottomGap(47), 22);
   });
 
-  test('the classic night: the see-through bar with its own ground, no Neumorf left', () {
+  test('the classic night: no Neumorf left; StatusRoom stays harmless without the bar', () {
     // Not tied to a look any more: only day keeps the light default bar and
     // the admin's switch turned off keeps the solid bar on a device.
     // Owner, 04.12.2026 (option A): the solid black bar for everybody; the
     // see-through one only by the admin's switch on his device.
-    expect(html, contains("if (!isDay && localStorage.getItem('flutter.perf_translucent_bar_v2') === 'true') {"));
     expect(html.contains("perf_translucent_bar') !== 'false'"), isFalse);
-    final perf = File('lib/core/perf/scroll_perf.dart').readAsStringSync();
-    expect(perf, contains('static final translucentBar = ValueNotifier<bool>(false);'));
-    expect(perf, contains("'bar': 'perf_translucent_bar_v2'"));
     expect(html.contains('ui_neumorph'), isFalse);
     expect(html.contains('html.neu'), isFalse);
     expect(File('lib/core/widgets/neu_surface.dart').existsSync(), isFalse);

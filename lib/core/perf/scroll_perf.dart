@@ -88,23 +88,16 @@ class PerfFlags {
   static bool resampleByDefault([TargetPlatform? platform]) => false;
   static final mapStill = ValueNotifier<bool>(false);
   static final noImages = ValueNotifier<bool>(false);
-  /// The iPhone's status bar see-through at night, the page's own ground
-  /// under the clock (owner, 24.11.2026: "proqramlar arasında o kəsik"; on
-  /// for everybody since 30.11.2026, the classic look since 03.12.2026;
-  /// index.html applies it at the next start).
-  /// OFF for everybody since 04.12.2026 (owner, option A: on a real iPhone
-  /// the see-through bar cut the app ~44 pt above the bottom; the solid
-  /// black bar keeps it whole). Only the admin's switch turns it on on his
-  /// device; perf_translucent_bar_v2 so an old saved "on" is not carried.
-  static final translucentBar = ValueNotifier<bool>(false);
+  // The "Saat zolağı şəffaf" test switch is gone (owner, 08.12.2026, "A
+  // təsdiq": it moved the page ~44 pt down in the iPhone's Home Screen app).
 
 
   // perf_resample_v2: a choice saved under the old key (when it was on by
   // default) is not carried over — every device starts with it off.
-  static const _keys = {'meter': 'perf_meter', 'resample': 'perf_resample_v2', 'map': 'perf_map_still', 'img': 'perf_no_img', 'bar': 'perf_translucent_bar_v2'};
+  static const _keys = {'meter': 'perf_meter', 'resample': 'perf_resample_v2', 'map': 'perf_map_still', 'img': 'perf_no_img'};
 
   static Map<String, ValueNotifier<bool>> get all =>
-      {'meter': meter, 'resample': resample, 'map': mapStill, 'img': noImages, 'bar': translucentBar};
+      {'meter': meter, 'resample': resample, 'map': mapStill, 'img': noImages};
 
   static Future<void> load() async {
     try {

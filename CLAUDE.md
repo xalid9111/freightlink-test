@@ -277,6 +277,12 @@ files to the owner separately (they are run by hand in the SQL editor).
   app runs whole to the bottom; the see-through bar only with the admin's
   switch "Saat zolağı şəffaf" turned on on his device (new key
   perf_translucent_bar_v2, an old saved "on" not carried over).
+  The switch is GONE (owner, 08.12.2026, "A təsdiq": turned on on his
+  iPhone it moved the whole page ~44 pt down — a gap on top, the floating
+  bar pressed to the bottom edge): no "Saat zolağı şəffaf" in Ayarlar, no
+  see-through block in index.html (flStatusBarRoom / flBottomRoom / fl-full
+  removed); an old saved perf_translucent_bar_v2 is ignored. StatusRoom and
+  status_bar_* stay and simply give no room.
 - Night (dark) theme is the default and its look never changes; Day
   mode (owner, 18.10.2026) is chosen in Settings and kept on the device.
   Night colours (owner, 29.10.2026, 0076): only the admin changes them,
