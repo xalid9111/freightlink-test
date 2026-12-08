@@ -22,6 +22,9 @@ void main() {
     );
     expect(d, 'frame=2900ms cards=4100ms | dart=1500ms runApp=2600ms | html=200ms/9KB js=900ms/0KB wasm=1300ms/0KB standalone=1 | net=rpc/cargo_feed_page:3KB:900ms');
     expect(startupDetail(const {}, const {}, '-'), 'frame=- cards=- | dart=- runApp=- | - | net=-');
+    // The kept first-screen picture, when it showed (owner, 08.12.2026).
+    expect(startupDetail(const {'frame': 2600, 'cards': 2900, 'shot': 600}, const {}, '-'),
+        'frame=2600ms cards=2900ms shot=600ms | dart=- runApp=- | - | net=-');
   });
 
   test('the slowest server answers first', () {
@@ -41,6 +44,7 @@ void main() {
     expect(main.indexOf("StartupMeter.mark('runApp');"), lessThan(main.indexOf('runApp(\n')));
     expect(main, contains("hideStartupSplash();\n    StartupMeter.mark('frame');"));
     final loads = File('lib/features/cargo/presentation/cargo_marketplace_screen.dart').readAsStringSync();
-    expect(loads, contains("if (i == 0) StartupMeter.mark('cards');"));
+    // The first card also tells the start-up picture to go (owner, 08.12.2026).
+    expect(loads, contains("if (i == 0) {\n              StartupMeter.mark('cards');"));
   });
 }

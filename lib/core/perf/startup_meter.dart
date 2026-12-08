@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../autofix/autofix.dart';
 import '../autofix/autofix_logic.dart';
+import '../startup/first_screen_shot.dart';
 import 'net_log.dart';
 import 'startup_timing_stub.dart' if (dart.library.js_interop) 'startup_timing_web.dart' as timing;
 
@@ -49,6 +50,9 @@ class StartupMeter {
     if (_done) return;
     _done = true;
     _timeout?.cancel();
+    // When the kept first-screen picture appeared (owner, 08.12.2026), if it did.
+    final shot = FirstScreenShot.shownAt();
+    if (shot != null) _marks['shot'] = shot;
     final frame = _marks['frame'];
     final cards = _marks['cards'];
     if (!startupSlow(frame: frame, cards: cards)) return;
@@ -68,11 +72,12 @@ class StartupMeter {
 bool startupSlow({int? frame, int? cards}) =>
     (frame != null && frame > kStartupSlowFrameMs) || (cards != null && cards > kStartupSlowCardsMs);
 
-/// "frame=2900ms cards=4100ms | dart=1500 runApp=2600 | html=… js=… wasm=…
+/// "frame=2900ms cards=4100ms [shot=600ms] | dart=1500 runApp=2600 | html=… js=… wasm=…
 /// standalone=1 | net=…" — every step in ms since the page started loading.
 String startupDetail(Map<String, int> marks, Map<String, Object> page, String net) {
   String m(String k) => marks[k] == null ? '-' : '${marks[k]}ms';
   final pageText = [for (final k in ['html', 'dom', 'js', 'wasm', 'standalone']) if (page[k] != null) '$k=${page[k]}'].join(' ');
-  return 'frame=${m('frame')} cards=${m('cards')} | dart=${m('dart')} runApp=${m('runApp')} | '
+  final shot = marks['shot'] == null ? '' : ' shot=${marks['shot']}ms';
+  return 'frame=${m('frame')} cards=${m('cards')}$shot | dart=${m('dart')} runApp=${m('runApp')} | '
       '${pageText.isEmpty ? '-' : pageText} | net=$net';
 }

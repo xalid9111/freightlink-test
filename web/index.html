@@ -194,6 +194,22 @@
     html:has(#app-loading.startup-playing), html:has(#app-loading.startup-playing) body { background: #01050B !important; }
     html.day:has(#app-loading.startup-pending), html.day:has(#app-loading.startup-pending) body,
     html.day:has(#app-loading.startup-playing), html.day:has(#app-loading.startup-playing) body { background: #FFF !important; }
+    /* "Dərhal görünən ilk ekran" (owner, 08.12.2026): the kept picture of the
+       Yüklər page's first screen covers the whole page, no logo / spinner
+       under it; while it is being read (≤ 0.8 s) neither shows either. */
+    #app-loading.shot-pending picture,
+    #app-loading.shot-pending .spinner,
+    #app-loading.shot-on picture,
+    #app-loading.shot-on .spinner { visibility: hidden; }
+    #app-loading #first-shot {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      border-radius: 0;
+      pointer-events: none;
+    }
   </style>
   <script>
     // The app keeps the choice in localStorage (SharedPreferences key
@@ -996,10 +1012,145 @@
       });
     }
 
+    // "Dərhal görünən ilk ekran" (owner, 08.12.2026, "B təsdiq"): a phone
+    // keeps a picture of the Yüklər page's first screen as the app drew it
+    // (lib/core/startup/first_screen_shot.dart) — logo, map, load types,
+    // search, the bar — and the next open shows it at once instead of the
+    // logo + spinner. The app loads behind it; the picture goes when the page
+    // is really drawn (its first load cards: flFirstScreenReady), at most
+    // FIRST_SHOT_HOLD_MS after the app's first frame. The same pixels, so
+    // nothing jumps. Shown only on a phone, on the Yüklər address, with no
+    // start-up animation, for the same account (the stored session's user),
+    // day / night and screen size, at most 7 days old; anything else = the
+    // logo as before. Kept in this browser only (Cache Storage + one small
+    // localStorage row); the app drops it on sign-out / any look change.
+    var FIRST_SHOT_KEY = 'fl_first_screen_v1';
+    var FIRST_SHOT_CACHE = 'tirlink-shot-v1';
+    var FIRST_SHOT_URL = '/__tirlink_first_screen.jpg';
+    var FIRST_SHOT_HOLD_MS = 1500;
+    var FIRST_SHOT_READ_MS = 800;
+    var FIRST_SHOT_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
+    var firstShot = { on: false, frame: false, ready: false, timer: null, shownAt: -1 };
+
+    // The signed-in user of this browser (Supabase keeps the session in
+    // localStorage "sb-<project>-auth-token"); '' = a visitor.
+    function firstShotUid() {
+      try {
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (!/^sb-[a-z0-9]+-auth-token$/.test(k || '')) continue;
+          var s = JSON.parse(localStorage.getItem(k) || 'null');
+          return (s && s.user && typeof s.user.id === 'string') ? s.user.id : '';
+        }
+      } catch (_) {}
+      return '';
+    }
+
+    // The app's first frame came while the picture is on: it stays until
+    // the page is ready, never longer than FIRST_SHOT_HOLD_MS.
+    function firstShotHolds() {
+      if (!firstShot.on || firstShot.ready) return false;
+      if (!firstShot.timer) {
+        firstShot.timer = setTimeout(function () {
+          firstShot.ready = true;
+          window.flHideSplash();
+        }, FIRST_SHOT_HOLD_MS);
+      }
+      return true;
+    }
+
     window.flHideSplash = function () {
+      firstShot.frame = true;
+      if (firstShotHolds()) return;
       startupState.appReady = true;
       maybeLeaveStartup();
     };
+
+    // From the app: the Yüklər page drew its first load cards.
+    window.flFirstScreenReady = function () {
+      firstShot.ready = true;
+      if (firstShot.timer) clearTimeout(firstShot.timer);
+      if (firstShot.frame) window.flHideSplash();
+    };
+    window.flFirstScreenShownAt = function () { return firstShot.shownAt; };
+    window.flFirstScreenMeta = function () {
+      try { return localStorage.getItem(FIRST_SHOT_KEY) || ''; } catch (_) { return ''; }
+    };
+    window.flDropFirstScreen = function () {
+      try { localStorage.removeItem(FIRST_SHOT_KEY); } catch (_) {}
+      try {
+        if (window.caches) caches.open(FIRST_SHOT_CACHE).then(function (c) { return c.delete(FIRST_SHOT_URL); }).catch(function () {});
+      } catch (_) {}
+    };
+    // From the app: the picture's pixels (RGBA) → a JPEG in Cache Storage,
+    // then its facts (written last, so facts never point at a missing picture).
+    window.flSaveFirstScreen = function (rgba, width, height, metaJson) {
+      try {
+        if (!window.caches || !width || !height) return;
+        var c = document.createElement('canvas');
+        c.width = width;
+        c.height = height;
+        var bytes = new Uint8ClampedArray(rgba.buffer, rgba.byteOffset, rgba.byteLength);
+        c.getContext('2d').putImageData(new ImageData(bytes, width, height), 0, 0);
+        c.toBlob(function (blob) {
+          if (!blob) return;
+          caches.open(FIRST_SHOT_CACHE).then(function (cache) {
+            return cache.put(FIRST_SHOT_URL, new Response(blob, { headers: { 'Content-Type': 'image/jpeg' } }));
+          }).then(function () {
+            var m = JSON.parse(metaJson) || {};
+            m.v = 1;
+            m.w = window.innerWidth;
+            m.h = window.innerHeight;
+            m.at = Date.now();
+            m.uid = firstShotUid();
+            localStorage.setItem(FIRST_SHOT_KEY, JSON.stringify(m));
+          }).catch(function () {});
+        }, 'image/jpeg', 0.82);
+      } catch (_) {}
+    };
+
+    (function () {
+      try {
+        var el = document.getElementById('app-loading');
+        if (!el || el.dataset.bootError || startupState.active) return;
+        if (startupDevice() !== 'phone' || !window.caches || !caches.open) return;
+        var route = (location.hash || '').replace(/^#/, '').split('?')[0];
+        if (!(route === '' || route === '/' || route === '/cargo')) return;
+        var m = JSON.parse(localStorage.getItem(FIRST_SHOT_KEY) || 'null');
+        if (!m || m.v !== 1 || typeof m.at !== 'number' || !(Date.now() - m.at < FIRST_SHOT_MAX_AGE_MS)) return;
+        if (m.theme !== (document.documentElement.classList.contains('day') ? 'day' : 'night')) return;
+        if (m.uid !== firstShotUid()) return;
+        if (Math.abs(m.w - window.innerWidth) > 2 || Math.abs(m.h - window.innerHeight) > 2) return;
+        el.classList.add('shot-pending');
+        var giveUp = setTimeout(function () { el.classList.remove('shot-pending'); }, FIRST_SHOT_READ_MS);
+        caches.open(FIRST_SHOT_CACHE).then(function (cache) {
+          return cache.match(FIRST_SHOT_URL);
+        }).then(function (r) {
+          if (!r) throw new Error('no picture');
+          return r.blob();
+        }).then(function (blob) {
+          var img = new Image();
+          img.onload = function () {
+            // Too late (the app is already there / the wait ran out): nothing.
+            if (!el.classList.contains('shot-pending') || el.classList.contains('is-leaving') || firstShot.frame) return;
+            clearTimeout(giveUp);
+            el.appendChild(img);
+            el.classList.add('shot-on');
+            el.classList.remove('shot-pending');
+            firstShot.on = true;
+            firstShot.shownAt = Math.round(performance.now());
+          };
+          img.onerror = function () { clearTimeout(giveUp); el.classList.remove('shot-pending'); };
+          img.id = 'first-shot';
+          img.alt = '';
+          img.decoding = 'sync';
+          img.src = URL.createObjectURL(blob);
+        }).catch(function () {
+          clearTimeout(giveUp);
+          el.classList.remove('shot-pending');
+        });
+      } catch (_) {}
+    })();
     function flShowBootError(msg) {
       var el = document.getElementById('app-loading');
       if (!el) {
