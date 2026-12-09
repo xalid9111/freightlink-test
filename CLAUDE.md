@@ -823,18 +823,6 @@ files to the owner separately (they are run by hand in the SQL editor).
   are shown (pagedRows, random-feed test). With a route / type filter, on
   the computer, and until 0109 is run (CargoFeedPager legacy) the full feed
   is used as before. The functions only read, with the caller's rights.
-  The first screen at once (owner, 08.12.2026, "B təsdiq"): a phone keeps a
-  picture of the Yüklər page's first screen as the app drew it (logo, map,
-  load types, search, the bar; core/startup/first_screen_shot.dart, taken
-  2.5 s after the first load cards when nothing was touched, at most 2x,
-  again after 6 h or any change) in Cache Storage (tirlink-shot-v1) +
-  localStorage fl_first_screen_v1; web/index.html shows it at once instead
-  of the logo + spinner and it goes when the page has its first cards
-  (flFirstScreenReady), at most 1.5 s after the first frame — the same
-  pixels, no jump. Only phone, Yüklər address, no start-up animation, the
-  same account / day-night / screen size, ≤ 7 days; else the logo as before;
-  dropped on sign-out and any look change (language, colours, text size);
-  never sent anywhere. The start meter adds "shot=…ms" (first_screen_shot_test).
 - Service / shop pages (owner, 07.11.2026): the list card opens the profile
   (its buttons keep their own work); no mini map on the profile (address +
   "Marşrut" stay); a shop shows "Mağaza" as title and kind. "Mesaj yaz" on a
