@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'core/auth/session_guard.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'core/autofix/autofix.dart';
@@ -22,6 +21,7 @@ import 'core/theme/theme_mode.dart';
 import 'core/theme/ui_scale.dart';
 import 'core/layout/desktop_preview.dart';
 import 'core/constants/app_constants.dart';
+import 'core/localization/app_localization_delegates.dart';
 import 'core/localization/locale_controller.dart';
 import 'core/localization/localization_service.dart';
 import 'core/site/site_access.dart';
@@ -189,11 +189,9 @@ class FreightLinkApp extends ConsumerWidget {
           child: NightPreviewBadge(
               child: SiteGate(child: applyDesktopPreview(context, desktopPreview, applyUiScale(context, uiScale, child))))))),
       locale: locale,
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
+      // Only the app's six languages (owner, 10.12.2026): the same texts and
+      // formats as Flutter's Global*Localizations, without its ~80 others.
+      localizationsDelegates: AppLocalizationDelegates.delegates,
       supportedLocales: LocalizationService.supportedLocales,
     );
   }
