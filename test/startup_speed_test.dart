@@ -239,15 +239,21 @@ void main() {
     expect(html, contains('transition: opacity 240ms ease-out;'));
   });
 
-  test('start-up animation hotfix (owner, 30.11.2026): plays to its end, one layer, never an endless wait', () {
+  test('start-up animation hotfix (owner, 30.11.2026): one layer, cut when the app is ready, never an endless wait', () {
     final html = src('web/index.html');
-    // The app being ready (first frame) no longer cuts the clip: leave only
-    // when BOTH the app is ready and the animation is over.
+    // Owner, 10.12.2026, "X": the app being ready (first frame) cuts the clip
+    // — leave as soon as the app is ready, never wait for the clip's end.
     final hide = html.substring(html.indexOf('window.flHideSplash = function () {'));
     expect(hide.substring(0, hide.indexOf('};')), contains('startupState.appReady = true;'));
-    expect(hide.substring(0, hide.indexOf('};')), isNot(contains('is-leaving')));
-    expect(html, contains('if (!startupState.appReady || !startupState.videoDone) return;'));
-    // Ended → the last frame stays (no loop, no restart) until the app is ready.
+    expect(hide.substring(0, hide.indexOf('};')), contains('maybeLeaveStartup();'));
+    final leave = html.substring(html.indexOf('function maybeLeaveStartup() {'));
+    final guard = leave.substring(0, leave.indexOf("el.classList.add('is-leaving');"));
+    expect(guard, contains('if (!startupState.appReady) return;'));
+    expect(guard, isNot(contains('videoDone')), reason: 'the clip never holds a ready app');
+    expect(html, isNot(contains('if (!startupState.appReady || !startupState.videoDone) return;')));
+    // A clip still playing fades out over 240 ms (no hard cut).
+    expect(leave, contains("el.addEventListener('transitionend', finish, { once: true });"));
+    // Ended first → the last frame stays (no loop, no restart) until the app is ready.
     expect(html, contains("video.addEventListener('ended', done, { once: true });"));
     expect(RegExp(r'<video id="startup-video"[^>]*>').firstMatch(html)!.group(0)!, isNot(contains('loop')));
     // One layer: while the clip loads or plays, no old logo / spinner.

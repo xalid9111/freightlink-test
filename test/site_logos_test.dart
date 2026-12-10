@@ -104,7 +104,10 @@ void main() {
     // Android: maskable from the upload, its logo's visual centre, inside the
     // safe circle, its own ground; splash ground = that ground.
     expect(js, contains('iconFit(image, ground)'));
-    expect(js, contains('Math.min(1, 0.38 / fit.reach)'));
+    // Small on Android's launch screen like the iPhone's (owner, 10.12.2026, A).
+    expect(js, contains('Math.min(1, 0.155 / fit.reach)'));
+    // The fade ends inside the smaller picture's own edge: no tile square.
+    expect(js, contains('var edge = Math.min(size / 2, size / 2 - x, x + w - size / 2, size / 2 - y, y + h - size / 2);'));
     expect(js, contains('if (ground) m.background_color = ground.hex;'));
     expect(js, contains("purpose: 'maskable'"));
     // A device that never ran the app reads the public row itself.
