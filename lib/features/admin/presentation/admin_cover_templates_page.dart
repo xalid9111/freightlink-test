@@ -48,7 +48,13 @@ class AdminCoverTemplatesPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(adminCoverTemplatesProvider);
     final list = async.valueOrNull ?? const <CoverTemplate>[];
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 40), children: [
+    // A plain scrolled column, not a ListView (AutoFix, 10.12.2026): in a
+    // sliver list a keyed card that moves to another index loses its layout
+    // offset for a frame, and an open "Redaktə et" / "Sil" tooltip then threw
+    // "Null check operator used on a null value". The look is unchanged.
+    return SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Wrap(spacing: 12, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, alignment: WrapAlignment.spaceBetween, children: [
         Text('Fon şablonları', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.text)),
         FilledButton.icon(
@@ -107,7 +113,7 @@ class AdminCoverTemplatesPage extends ConsumerWidget {
             ]),
           ),
         ),
-    ]);
+    ]));
   }
 }
 
