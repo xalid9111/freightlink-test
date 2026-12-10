@@ -443,7 +443,8 @@ void main() {
       }
       final r = _read('lib/core/router/app_router.dart');
       expect(r.indexOf("path: '/fleet'"), greaterThan(r.indexOf("path: '/tirpark',")));
-      expect(r, contains("GoRoute(path: 't/:id', builder: (context, state) => NavRoom(child: FleetTruckScreen(id: state.pathParameters['id']!))),"));
+      // The truck page is a deferred part since 10.12.2026 (smaller app file).
+      expect(r, contains("GoRoute(path: 't/:id', builder: (context, state) => NavRoom(child: DeferredPage(load: fl_truck.loadLibrary, builder: (_) => fl_truck.FleetTruckScreen(id: state.pathParameters['id']!)))),"));
       expect(_read('lib/core/router/guest_access.dart').contains('/fleet'), isFalse, reason: 'a visitor signs in first');
       expect(_read('lib/features/tirpark/presentation/tir_park_screen.dart'), contains('FleetTodayCard(s: s),'), reason: '"Bugünkü plan" on the map');
     });

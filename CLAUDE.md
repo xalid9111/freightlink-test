@@ -1458,6 +1458,21 @@ files to the owner separately (they are run by hand in the SQL editor).
   card (AppColors.card, grey edge), the white title with the icon on its
   line, "3 AZN-dən" in AppColors.blue under it (no ".00" on whole amounts,
   promoFromPrice); tested for 6 languages × 320–390 pt × text size.
+- Smaller app file (owner, 10.12.2026, "A + B + C"): main.dart.js 6.93 →
+  5.58 MB (gzip 1.91 → 1.59 MB). A — Admin panel (/admin, AdminShell) and
+  UTEP Reklam (/profile/adbiz …) are `deferred as` part files opened through
+  DeferredPage (like the TIR Bazarı module); C — İş Mərkəzi (/jobs …),
+  Maşınlarım's truck page (/fleet/t/:id) and TIR Park management / work
+  (/tirpark/manage, /tirpark/work) the same; their first open may show the
+  short spinner while the part arrives, later opens none
+  (deferred_sections_test.dart: no direct import pulls them back). B — the
+  app's own Material / Cupertino / Widgets delegates for ONLY az · tr · ru ·
+  en · ka · zh (core/localization/app_localization_delegates.dart, the same
+  classes Flutter's switch returns) with Flutter's own date tables of those
+  languages + en_US (app_date_tables.dart, copied unchanged), so every date,
+  label and number reads as before (app_localization_delegates_test.dart
+  compares them with Flutter's Global*Localizations). No design, text or SQL
+  change.
 - Promote anybody's ad (owner, 16.11.2026, SQL 0125: "dostuma deyə bilərəm
   ki, gir elanı aktiv elə"): every ACTIVE TIR Bazarı ad page shows the three
   "Önə çıxar" cards to every signed-in user (non-owners with the hint

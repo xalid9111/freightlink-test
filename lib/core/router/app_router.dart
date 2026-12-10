@@ -1,7 +1,7 @@
 import '../../features/empty_trucks/presentation/empty_truck_detail_screen.dart';
 import '../../features/empty_trucks/presentation/empty_truck_form_screen.dart';
 import '../../features/fleet/presentation/fleet_screen.dart' show FleetScreen;
-import '../../features/fleet/presentation/fleet_truck_screen.dart' show FleetTruckScreen;
+import '../../features/fleet/presentation/fleet_truck_screen.dart' deferred as fl_truck show FleetTruckScreen;
 import '../../features/notices/notices.dart' show NoticesScreen;
 import '../../features/favorites/favorites.dart' show FavoritesScreen, favTabOf;
 import 'package:flutter/widgets.dart' show GlobalKey, Listenable, NavigatorState;
@@ -27,7 +27,7 @@ import '../../features/chat/presentation/conversations_screen.dart';
 import '../../features/chat/presentation/conversation_thread_screen.dart';
 import '../../features/chat/presentation/group_thread_screen.dart';
 import '../../features/chat/presentation/new_group_screen.dart';
-import '../../features/admin/presentation/admin_shell.dart';
+import '../../features/admin/presentation/admin_shell.dart' deferred as adm;
 import '../../features/ads/presentation/advertise_screen.dart';
 import '../../features/ads/presentation/ad_create_screen.dart';
 import '../../features/ads/presentation/ad_order_screen.dart';
@@ -42,27 +42,27 @@ import '../config/supabase_config.dart';
 import 'go_router_refresh_stream.dart';
 import 'floating_nav.dart';
 import 'main_shell.dart';
-import '../../features/jobs/presentation/job_applications_screen.dart';
-import '../../features/jobs/presentation/job_center_screen.dart';
-import '../../features/jobs/presentation/job_item_screen.dart';
-import '../../features/jobs/presentation/job_results_screen.dart';
-import '../../features/jobs/presentation/job_seeker_form.dart';
-import '../../features/jobs/presentation/job_vacancy_form.dart';
+import '../../features/jobs/presentation/job_applications_screen.dart' deferred as jb_apps;
+import '../../features/jobs/presentation/job_center_screen.dart' deferred as jb_center;
+import '../../features/jobs/presentation/job_item_screen.dart' deferred as jb_item;
+import '../../features/jobs/presentation/job_results_screen.dart' deferred as jb_results;
+import '../../features/jobs/presentation/job_seeker_form.dart' deferred as jb_seeker;
+import '../../features/jobs/presentation/job_vacancy_form.dart' deferred as jb_vacancy;
 import 'password_recovery.dart';
 import '../../features/finance/presentation/finance_screen.dart';
 import '../../features/tirpark/presentation/tir_park_booking.dart';
 import '../../features/tirpark/presentation/tir_park_detail_screen.dart';
-import '../../features/tirpark/presentation/tir_park_manage.dart';
-import '../../features/tirpark/presentation/tir_park_work.dart';
+import '../../features/tirpark/presentation/tir_park_manage.dart' deferred as tp_manage;
+import '../../features/tirpark/presentation/tir_park_work.dart' deferred as tp_work;
 import '../../features/tirpark/presentation/tir_park_screen.dart';
 import '../widgets/deferred_page.dart';
 import '../../features/market/presentation/market_module.dart' deferred as market;
 import 'guest_access.dart';
-import '../../features/adbiz/presentation/adbiz_admin_screen.dart';
-import '../../features/adbiz/presentation/adbiz_company_screen.dart';
-import '../../features/adbiz/presentation/adbiz_notebook_screen.dart';
-import '../../features/adbiz/presentation/adbiz_kassa.dart';
-import '../../features/adbiz/presentation/adbiz_salary.dart';
+import '../../features/adbiz/presentation/adbiz_admin_screen.dart' deferred as ab_admin_screen;
+import '../../features/adbiz/presentation/adbiz_company_screen.dart' deferred as ab_company_screen;
+import '../../features/adbiz/presentation/adbiz_notebook_screen.dart' deferred as ab_notebook_screen;
+import '../../features/adbiz/presentation/adbiz_kassa.dart' deferred as ab_kassa;
+import '../../features/adbiz/presentation/adbiz_salary.dart' deferred as ab_salary;
 import '../../features/support/support.dart';
 
 /// Phase 1 shipped `appRouter` as a bare top-level GoRouter. Phase 3
@@ -233,60 +233,60 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/jobs',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const DeskFrame(section: 0, child: JobCenterScreen()),
+        builder: (context, state) => DeskFrame(section: 0, child: DeferredPage(load: jb_center.loadLibrary, builder: (_) => jb_center.JobCenterScreen())),
       ),
       GoRoute(
         path: '/jobs/mine',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const DeskFrame(section: 0, child: JobMyAdsScreen()),
+        builder: (context, state) => DeskFrame(section: 0, child: DeferredPage(load: jb_center.loadLibrary, builder: (_) => jb_center.JobMyAdsScreen())),
       ),
       GoRoute(
         path: '/jobs/profile',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const DeskFrame(section: 0, child: JobSeekerFormScreen()),
+        builder: (context, state) => DeskFrame(section: 0, child: DeferredPage(load: jb_seeker.loadLibrary, builder: (_) => jb_seeker.JobSeekerFormScreen())),
       ),
       GoRoute(
         path: '/jobs/vacancy/new',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const DeskFrame(section: 0, child: JobVacancyFormScreen()),
+        builder: (context, state) => DeskFrame(section: 0, child: DeferredPage(load: jb_vacancy.loadLibrary, builder: (_) => jb_vacancy.JobVacancyFormScreen())),
       ),
       GoRoute(
         path: '/jobs/vacancy/:id',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => DeskFrame(section: 0, child: JobVacancyFormScreen(id: state.pathParameters['id'])),
+        builder: (context, state) => DeskFrame(section: 0, child: DeferredPage(load: jb_vacancy.loadLibrary, builder: (_) => jb_vacancy.JobVacancyFormScreen(id: state.pathParameters['id']))),
       ),
       // PR 2: applications / offers and job notices (owner, 28.10.2026).
       GoRoute(
         path: '/jobs/applications',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const DeskFrame(section: 0, child: JobApplicationsScreen()),
+        builder: (context, state) => DeskFrame(section: 0, child: DeferredPage(load: jb_apps.loadLibrary, builder: (_) => jb_apps.JobApplicationsScreen())),
       ),
       GoRoute(
         path: '/jobs/notifications',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const DeskFrame(section: 0, child: JobNoticesScreen()),
+        builder: (context, state) => DeskFrame(section: 0, child: DeferredPage(load: jb_apps.loadLibrary, builder: (_) => jb_apps.JobNoticesScreen())),
       ),
       // The page of one ad from "Aktiv elanlar" (owner, 28.10.2026).
       GoRoute(
         path: '/jobs/v/:id',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => DeskFrame(section: 0, child: JobItemScreen(vacancy: true, id: state.pathParameters['id']!)),
+        builder: (context, state) => DeskFrame(section: 0, child: DeferredPage(load: jb_item.loadLibrary, builder: (_) => jb_item.JobItemScreen(vacancy: true, id: state.pathParameters['id']!))),
       ),
       GoRoute(
         path: '/jobs/d/:id',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => DeskFrame(section: 0, child: JobItemScreen(vacancy: false, id: state.pathParameters['id']!)),
+        builder: (context, state) => DeskFrame(section: 0, child: DeferredPage(load: jb_item.loadLibrary, builder: (_) => jb_item.JobItemScreen(vacancy: false, id: state.pathParameters['id']!))),
       ),
       GoRoute(
         path: '/jobs/work',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const DeskFrame(section: 0, child: JobResultsScreen(employer: false)),
+        builder: (context, state) => DeskFrame(section: 0, child: DeferredPage(load: jb_results.loadLibrary, builder: (_) => jb_results.JobResultsScreen(employer: false))),
       ),
       GoRoute(
         path: '/jobs/drivers',
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) =>
-            DeskFrame(section: 0, child: JobResultsScreen(employer: true, vacancyId: state.uri.queryParameters['vacancy'])),
+            DeskFrame(section: 0, child: DeferredPage(load: jb_results.loadLibrary, builder: (_) => jb_results.JobResultsScreen(employer: true, vacancyId: state.uri.queryParameters['vacancy']))),
       ),
       GoRoute(
         path: '/cargo-edit/:id',
@@ -298,12 +298,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/admin',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const AdminShell(section: 'dashboard'),
+        builder: (context, state) => DeferredPage(load: adm.loadLibrary, builder: (_) => adm.AdminShell(section: 'dashboard')),
       ),
       GoRoute(
         path: '/admin/:section',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => AdminShell(section: state.pathParameters['section']!),
+        builder: (context, state) => DeferredPage(load: adm.loadLibrary, builder: (_) => adm.AdminShell(section: state.pathParameters['section']!)),
       ),
       // Full-screen copies of detail/chat pages, opened from pages that
       // themselves sit above the tab shell (My loads, profiles, new group):
@@ -500,25 +500,25 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 // server decides who sees what (Baş admin / owner / worker).
                 GoRoute(
                   path: 'adbiz',
-                  builder: (context, state) => const NavRoom(child: AdbizNotebookScreen()),
+                  builder: (context, state) => NavRoom(child: DeferredPage(load: ab_notebook_screen.loadLibrary, builder: (_) => ab_notebook_screen.AdbizNotebookScreen())),
                   routes: [
-                    GoRoute(path: 'admin', builder: (context, state) => const NavRoom(child: AdbizAdminScreen())),
+                    GoRoute(path: 'admin', builder: (context, state) => NavRoom(child: DeferredPage(load: ab_admin_screen.loadLibrary, builder: (_) => ab_admin_screen.AdbizAdminScreen()))),
                     GoRoute(
                         path: 'company/:id',
-                        builder: (context, state) => NavRoom(child: AdbizCompanyScreen(companyId: state.pathParameters['id']!))),
+                        builder: (context, state) => NavRoom(child: DeferredPage(load: ab_company_screen.loadLibrary, builder: (_) => ab_company_screen.AdbizCompanyScreen(companyId: state.pathParameters['id']!)))),
                     // Kassa page of one worker (owner's picture, 05.12.2026; 0145).
                     GoRoute(
                         path: 'kassa/:uid',
                         builder: (context, state) => NavRoom(
-                            child: AdbizKassaScreen(
-                                userId: state.pathParameters['uid']!, userName: state.uri.queryParameters['name']))),
+                            child: DeferredPage(load: ab_kassa.loadLibrary, builder: (_) => ab_kassa.AdbizKassaScreen(
+                                userId: state.pathParameters['uid']!, userName: state.uri.queryParameters['name'])))),
                     // "Mənim hesabım" (owner, 05.12.2026, 0150): the worker's account.
-                    GoRoute(path: 'account', builder: (context, state) => const NavRoom(child: AdbizAccountScreen())),
+                    GoRoute(path: 'account', builder: (context, state) => NavRoom(child: DeferredPage(load: ab_salary.loadLibrary, builder: (_) => ab_salary.AdbizAccountScreen()))),
                     GoRoute(
                         path: 'worker/:uid',
                         builder: (context, state) => NavRoom(
-                            child: AdbizNotebookScreen(
-                                userId: state.pathParameters['uid']!, userName: state.uri.queryParameters['name']))),
+                            child: DeferredPage(load: ab_notebook_screen.loadLibrary, builder: (_) => ab_notebook_screen.AdbizNotebookScreen(
+                                userId: state.pathParameters['uid']!, userName: state.uri.queryParameters['name'])))),
                   ],
                 ),
               ],
@@ -544,12 +544,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 // Managing a park and bookings (owner, 01.11.2026, 0079).
                 GoRoute(
                   path: 'manage',
-                  builder: (context, state) => const NavRoom(child: TirParkManageScreen()),
-                  routes: [GoRoute(path: 'new', builder: (context, state) => const NavRoom(child: TirParkManageFormScreen()))],
+                  builder: (context, state) => NavRoom(child: DeferredPage(load: tp_manage.loadLibrary, builder: (_) => tp_manage.TirParkManageScreen())),
+                  routes: [GoRoute(path: 'new', builder: (context, state) => NavRoom(child: DeferredPage(load: tp_manage.loadLibrary, builder: (_) => tp_manage.TirParkManageFormScreen())))],
                 ),
                 GoRoute(path: 'bookings', builder: (context, state) => const NavRoom(child: MyParkBookingsScreen())),
                 // A park's worker (owner, 03.11.2026, 0087).
-                GoRoute(path: 'work', builder: (context, state) => const NavRoom(child: TirParkWorkScreen())),
+                GoRoute(path: 'work', builder: (context, state) => NavRoom(child: DeferredPage(load: tp_work.loadLibrary, builder: (_) => tp_work.TirParkWorkScreen()))),
               ],
             ),
             GoRoute(path: '/services', builder: (context, state) => NavRoom(child: ServicesMapScreen(shops: state.uri.queryParameters['shops'] == '1'))),
@@ -558,7 +558,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               path: '/fleet',
               builder: (context, state) => NavRoom(child: FleetScreen(tab: state.uri.queryParameters['tab'])),
               routes: [
-                GoRoute(path: 't/:id', builder: (context, state) => NavRoom(child: FleetTruckScreen(id: state.pathParameters['id']!))),
+                GoRoute(path: 't/:id', builder: (context, state) => NavRoom(child: DeferredPage(load: fl_truck.loadLibrary, builder: (_) => fl_truck.FleetTruckScreen(id: state.pathParameters['id']!)))),
               ],
             ),
           ]),
