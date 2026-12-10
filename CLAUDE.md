@@ -1339,6 +1339,12 @@ files to the owner separately (they are run by hand in the SQL editor).
   e-mail link (otp_expired, code verifier) is "auth_link", the auth stream
   goes on, and the user sees "Bu link artıq işləmir … Şifrəni unutdum"
   with "Giriş" (AuthLinkNotice, appMessengerKey; 6 languages).
+  Recovered realtime drops are not reported (owner, 10.12.2026, "A
+  təsdiq": 78 records, every one auto-recovered): a realtime drop that
+  AutoFix reconnects is held on the device (RealtimeHold); only when the
+  reconnect does not help (the limiter allows no more) does it go to Admin →
+  AutoFix with every held count; 5 quiet minutes = recovered, forgotten
+  (autofix_realtime_hold_test.dart).
 - Back swipe order (owner, 15.11.2026, Home Screen app): a swipe always goes
   ONE STEP BACK through the pages in the order they were opened (Şifrəni
   dəyiş → Şəxsi məlumatlarım → Profil → …), never forward: web/pwa_guard.js
