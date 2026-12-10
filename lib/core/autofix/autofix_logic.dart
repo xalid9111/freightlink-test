@@ -253,3 +253,49 @@ Duration backoffFor(int attempt) => switch (attempt) {
 /// while the app is visible means the UI thread was blocked.
 bool isFreeze(Duration expected, Duration actual, {Duration threshold = const Duration(seconds: 4)}) =>
     actual - expected >= threshold;
+
+/// A realtime drop AutoFix reconnects by itself is not a problem to report
+/// (owner, 10.12.2026, "A təsdiq": 78 records, every one "Avtomatik bərpa").
+/// Such a report is held on the device: when the reconnect did not help —
+/// the next drop finds no reconnect allowed any more — everything held goes
+/// to Admin → AutoFix with its counts; a quiet [window] after the last drop
+/// (= the reconnect limiter's window) means it recovered: forgotten.
+class RealtimeHold {
+  RealtimeHold({this.window = const Duration(minutes: 5), DateTime Function()? now}) : _now = now ?? DateTime.now;
+  final Duration window;
+  final DateTime Function() _now;
+  final Map<String, Map<String, dynamic>> _held = {};
+  DateTime? _last;
+
+  int get length {
+    _forgetIfQuiet();
+    return _held.length;
+  }
+
+  /// Holds one recovered drop ([make] builds the report the first time).
+  void hold(String fp, Map<String, dynamic> Function() make) {
+    _forgetIfQuiet();
+    final e = _held[fp];
+    if (e != null) {
+      e['count'] = (e['count'] as int) + 1;
+      e['auto_fixed'] = (e['auto_fixed'] as int) + 1;
+    } else {
+      if (_held.length >= 30) _held.remove(_held.keys.first);
+      _held[fp] = make();
+    }
+    _last = _now();
+  }
+
+  /// Everything still held (the reconnect did not help); emptied.
+  List<Map<String, dynamic>> release() {
+    _forgetIfQuiet();
+    final out = _held.values.toList();
+    _held.clear();
+    return out;
+  }
+
+  void _forgetIfQuiet() {
+    final last = _last;
+    if (last != null && _now().difference(last) > window) _held.clear();
+  }
+}

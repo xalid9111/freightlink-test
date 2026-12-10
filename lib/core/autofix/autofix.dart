@@ -51,6 +51,7 @@ class AutoFix {
   final RetryLimiter _reconnect = RetryLimiter(max: 3, window: const Duration(minutes: 5));
   final RetryLimiter _session = RetryLimiter(max: 1, window: const Duration(minutes: 2));
   final RetryLimiter _freezeRelief = RetryLimiter(max: 1, window: const Duration(minutes: 5));
+  final RealtimeHold _realtimeHold = RealtimeHold();
   final List<DateTime> _recentFreezes = [];
   Timer? _flushTimer;
   Timer? _watchdog;
@@ -160,13 +161,7 @@ class AutoFix {
       }
       breadcrumb('✖ $kind ${classified.code}${source == null ? '' : ' ($source)'}');
       final fp = fingerprintFor(kind, classified.code, classified.message, route: _route, file: loc?.file, line: loc?.line);
-      final existing = _queue[fp];
-      if (existing != null) {
-        existing['count'] = (existing['count'] as int) + 1;
-        if (fixed) existing['auto_fixed'] = (existing['auto_fixed'] as int) + 1;
-      } else {
-        if (_queue.length >= 30) _queue.remove(_queue.keys.first);
-        _queue[fp] = {
+      Map<String, dynamic> report() => {
           'fingerprint': fp,
           'kind': kind,
           'code': classified.code,
@@ -181,6 +176,25 @@ class AutoFix {
           'count': 1,
           'auto_fixed': fixed ? 1 : 0,
         };
+      // A realtime drop being reconnected: held, reported only if the
+      // reconnect does not help (owner, 10.12.2026, RealtimeHold).
+      final realtime = kind == AutoFixKind.messaging && classified.code == 'realtime';
+      if (realtime && fixed) {
+        _realtimeHold.hold(fp, report);
+        return;
+      }
+      if (realtime) {
+        for (final held in _realtimeHold.release()) {
+          _enqueue(held['fingerprint'] as String, held);
+        }
+      }
+      final existing = _queue[fp];
+      if (existing != null) {
+        existing['count'] = (existing['count'] as int) + 1;
+        if (fixed) existing['auto_fixed'] = (existing['auto_fixed'] as int) + 1;
+      } else {
+        if (_queue.length >= 30) _queue.remove(_queue.keys.first);
+        _queue[fp] = report();
       }
       if (_queue.length >= 10) unawaited(flush());
     } catch (_) {
@@ -188,6 +202,18 @@ class AutoFix {
     } finally {
       _inCapture = false;
     }
+  }
+
+  /// Adds a held report to the queue, joining the counts of the same problem.
+  void _enqueue(String fp, Map<String, dynamic> e) {
+    final existing = _queue[fp];
+    if (existing != null) {
+      existing['count'] = (existing['count'] as int) + (e['count'] as int);
+      existing['auto_fixed'] = (existing['auto_fixed'] as int) + (e['auto_fixed'] as int);
+      return;
+    }
+    if (_queue.length >= 30) _queue.remove(_queue.keys.first);
+    _queue[fp] = e;
   }
 
   // ---- automatic, pre-tested recovery -------------------------------------
