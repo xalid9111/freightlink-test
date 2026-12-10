@@ -624,7 +624,13 @@ class _CloudScene extends StatelessWidget {
     final outerTop = alignment == Alignment.bottomCenter;
     return Stack(
       children: [
-        Positioned.fill(
+        // The top scene reaches the very top of the page (owner, 10.12.2026,
+        // "A"): the picture is only ~74 pt tall at the screen width, the
+        // title area taller, so a band of the page colour stood above it;
+        // now the picture's own sky continues up (CloudSceneUpward). The
+        // picture itself stays where it was, touching the map.
+        if (outerTop) Positioned.fill(child: CloudSceneUpward(asset: asset)),
+        if (!outerTop) Positioned.fill(
           child: DecoratedBox(
             decoration: BoxDecoration(
               image: DecorationImage(image: AssetImage(asset), fit: BoxFit.fitWidth, alignment: alignment),
@@ -649,6 +655,30 @@ class _CloudScene extends StatelessWidget {
         ),
         child,
       ],
+    );
+  }
+}
+
+/// The top cloud picture at the screen width, its lower edge at the bottom
+/// of the box (where the map starts, as before), and above it the
+/// picture's own sky — the ground of the palette it was drawn for
+/// (night #02050C, day white: its top row) — up to the top of the page, so
+/// no band of another colour stands over it (owner, 10.12.2026, "A").
+class CloudSceneUpward extends StatelessWidget {
+  final String asset;
+  const CloudSceneUpward({super.key, required this.asset});
+
+  /// The colour of the picture's top row (its sky).
+  static Color skyOf({required bool day}) => day ? AppPalette.light.hero : AppPalette.dark.hero;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      key: const ValueKey('cloud-scene-upward'),
+      decoration: BoxDecoration(
+        color: skyOf(day: AppColors.isDay),
+        image: DecorationImage(image: AssetImage(asset), fit: BoxFit.fitWidth, alignment: Alignment.bottomCenter),
+      ),
     );
   }
 }

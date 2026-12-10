@@ -376,6 +376,14 @@ files to the owner separately (they are run by hand in the SQL editor).
   end ("Yüklər dünya üzrə hərəkətdədir"; statRowMaxWidth = the slogan's
   drawn width, text size included — a longer row only shrinks) and "CANLI"
   is exactly a counter's size (StatCapsule.minWidth × height).
+  The top cloud scene reaches the top of the page (owner, 10.12.2026, "A"):
+  the top picture is only ~74 pt tall at the screen width, the title area
+  taller, so a band of the page colour (the published night palette's grey)
+  stood over it with a straight line; now the picture's own sky (the colour
+  of its top row = AppPalette.dark / light hero, CloudSceneUpward) fills the
+  area up to the top; the picture stays where it was, on the map; the
+  bottom scene, the top 36 pt fade and the computer are unchanged
+  (cloud_scene_upward_test.dart).
   Daşıyıcılar cards (owner's picture 1, 17.11.2026 — replaces the rows
   there; the Loads rows unchanged): EmptyTruckCarrierCard — the carrier's
   own picture (profile photo / company logo via UserAvatar, else the
