@@ -39,7 +39,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="icons/tirlink-apple-touch-v5.png">
 
   <!-- Android / general PWA install support -->
-  <link rel="manifest" href="manifest.json?v=6">
+  <link rel="manifest" href="manifest.json?v=7">
   <meta name="mobile-web-app-capable" content="yes">
 
   <!-- Favicon from the new T logo (owner, 22.11.2026; Google wants a square,
@@ -388,11 +388,13 @@
       return canvas.toDataURL('image/png');
     }
     // Maskable (Android Home Screen): the uploaded picture, its logo's visual
-    // centre in the middle, only as small as needed so the whole logo stays
-    // inside Android's safe circle (radius 40 %); the picture fades softly
-    // into its own ground colour towards the edge, so circle / rounded masks
-    // never cut the logo and no square edge shows.
-    var scale = Math.min(1, 0.38 / fit.reach);
+    // centre in the middle, on its own ground colour; the picture fades softly
+    // into that ground towards the edge, so circle / rounded masks never cut
+    // the logo and no square edge shows. The logo reaches 15.5 % of the side
+    // from the centre (owner, 10.12.2026, "A"): Android draws its launch
+    // screen from this icon (the whole picture ~240 dp), so the logo there
+    // is ~57 dp like the iPhone's 72 pt start-up icon, not ~180 dp.
+    var scale = Math.min(1, 0.155 / fit.reach);
     var w = size * scale, h = size * scale * ih / iw;
     var x = size / 2 - fit.cx * w, y = size / 2 - fit.cy * h;
     ctx.fillStyle = ground.hex;
@@ -402,7 +404,12 @@
     var tc = t.getContext('2d');
     tc.drawImage(image, x, y, w, h);
     tc.globalCompositeOperation = 'destination-in';
-    var g = tc.createRadialGradient(size / 2, size / 2, size * 0.41, size / 2, size / 2, size * 0.5);
+    // The fade ends inside the (now smaller) picture's own nearest edge, so
+    // an upload with a tile of its own shows no square on the ground; it
+    // starts just outside the logo (reach 15.5 %), so the logo is never cut.
+    var edge = Math.min(size / 2, size / 2 - x, x + w - size / 2, size / 2 - y, y + h - size / 2);
+    var outer = Math.max(edge, size * 0.17), inner = Math.min(size * 0.41, Math.max(size * 0.16, outer * 0.82));
+    var g = tc.createRadialGradient(size / 2, size / 2, inner, size / 2, size / 2, outer);
     g.addColorStop(0, 'rgba(0,0,0,1)');
     g.addColorStop(1, 'rgba(0,0,0,0)');
     tc.fillStyle = g;
@@ -687,9 +694,11 @@
     var startupVideoRequest = null;
     var startupVideoUrl = null;
     // Start-up animation (owner, 30.11.2026, hotfix of PR #279): ONE layer.
-    // Animation on → no old logo / spinner, the clip plays to its end while
-    // the app loads behind it, the last frame stays until the app is ready,
-    // then a 240 ms fade. Off, reduced motion, an error or no playback within
+    // Animation on → no old logo / spinner, the clip plays while the app
+    // loads behind it; the moment the app is ready the clip gives way with a
+    // 240 ms fade, even mid-clip (owner, 10.12.2026, "X": a phone no longer
+    // waits for the 3 s clip to end); a clip that ends first keeps its last
+    // frame until the app is ready. Off, reduced motion, an error or no playback within
     // STARTUP_VIDEO_WAIT_MS → the static logo (never an endless wait).
     var STARTUP_VIDEO_WAIT_MS = 2500;
     // An uploaded clip (Supabase Storage, another server) may need longer on
@@ -828,12 +837,13 @@
       return day ? 'startup/tirlink_gunduz_v2.mp4' : 'startup/tirlink_gece_v2.mp4';
     }
 
-    // Leave only when BOTH are true: the app drew its first frame
-    // (flHideSplash) and the animation is over (ended, failed or never on).
+    // Leave as soon as the app drew its first frame (flHideSplash): a clip
+    // still loading or playing is cut there (owner, 10.12.2026, "X" — before,
+    // the app also waited for the clip's end).
     function maybeLeaveStartup() {
       var el = document.getElementById('app-loading');
       if (!el || el.classList.contains('is-leaving')) return;
-      if (!startupState.appReady || !startupState.videoDone) return;
+      if (!startupState.appReady) return;
       el.classList.add('is-leaving');
       clearStartupTimers();
       if (startupVideoRequest) startupVideoRequest.abort();
@@ -848,7 +858,7 @@
       if (!el.classList.contains('startup-playing') || matchMedia('(prefers-reduced-motion: reduce)').matches) {
         finish();
       } else {
-        // The last frame stays on screen during the 240 ms fade.
+        // The current frame stays on screen during the 240 ms fade.
         el.addEventListener('transitionend', finish, { once: true });
         setTimeout(finish, 280);
       }

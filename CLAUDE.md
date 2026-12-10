@@ -1337,6 +1337,18 @@ files to the owner separately (they are run by hand in the SQL editor).
   placeholders in the repo), waits at most 1.5 s, builds and keeps the same
   config the app writes; a failure = the old behaviour ("no-setting" in Admin
   → Açılış animasiyaları, which also says "ilk açılış").
+  Android's launch screen and no wait for the clip (owner, 10.12.2026, "A ve
+  x"): Android draws its own first screen from the maskable icon (~240 dp),
+  so the logo stood ~180 dp tall; the maskable icons now hold the logo small
+  (reach 15.5 % of the side: built-in tirlink-icon-v8-maskable-*, manifest
+  ?v=7; the Baş admin's upload the same in index.html iconPng, the fade
+  ending inside the picture's own edge) — ~57 dp there like the iPhone's
+  72 pt start-up icon; the Home Screen icon's logo is smaller too (accepted);
+  the "any" / iPhone icons are unchanged. An installed Android app takes it
+  when Chrome refreshes its icon (days) or after adding it again. The
+  start-up clip no longer holds a ready app: maybeLeaveStartup waits only for
+  flHideSplash and fades the clip out mid-play (240 ms); a clip that ends
+  first keeps its last frame (startup_speed_test, tirlink_icons_test).
 - AutoFix self-healing (owner, 15.11.2026: "bunları həll et və avtomatik
   həll yolunu tap"): a realtime / socket drop fails several chat streams at
   once — ONE reconnect covers them all and each is counted as recovered

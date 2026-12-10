@@ -79,8 +79,8 @@ void main() {
     expect(icons.map((i) => i['src']), [
       'icons/tirlink-icon-v7-192.png',
       'icons/tirlink-icon-v7-512.png',
-      'icons/tirlink-icon-v7-maskable-192.png',
-      'icons/tirlink-icon-v7-maskable-512.png',
+      'icons/tirlink-icon-v8-maskable-192.png',
+      'icons/tirlink-icon-v8-maskable-512.png',
     ]);
     for (final i in icons) {
       final (w, h, type) = png('web/${i['src']}');
@@ -174,7 +174,7 @@ void main() {
       for (final p in [
         'web/icons/tirlink-apple-touch-v5.png',
         'web/icons/tirlink-icon-v7-512.png',
-        'web/icons/tirlink-icon-v7-maskable-512.png'
+        'web/icons/tirlink-icon-v8-maskable-512.png'
       ]) {
         final codec = await ui.instantiateImageCodec(File(p).readAsBytesSync());
         final img = (await codec.getNextFrame()).image;
@@ -220,8 +220,8 @@ void main() {
       for (final p in [
         'web/icons/tirlink-icon-v7-192.png',
         'web/icons/tirlink-icon-v7-512.png',
-        'web/icons/tirlink-icon-v7-maskable-192.png',
-        'web/icons/tirlink-icon-v7-maskable-512.png',
+        'web/icons/tirlink-icon-v8-maskable-192.png',
+        'web/icons/tirlink-icon-v8-maskable-512.png',
       ]) {
         final codec = await ui.instantiateImageCodec(File(p).readAsBytesSync());
         final img = (await codec.getNextFrame()).image;
@@ -253,6 +253,13 @@ void main() {
           expect([px.getUint8(i), px.getUint8(i + 1), px.getUint8(i + 2)], [2, 5, 12], reason: '$p ground');
         }
         if (maskable) expect(far, lessThan(0.4 * 0.4), reason: '$p logo inside the safe circle');
+        // Android's launch screen is drawn from the maskable icon (the whole
+        // picture ~240 dp): the logo small like the iPhone's 72 pt start-up
+        // icon (owner, 10.12.2026, "A") — reach ≈ 15.5 % of the side.
+        if (maskable) {
+          expect(far, lessThan(0.17 * 0.17), reason: '$p small logo for the launch screen');
+          expect(far, greaterThan(0.14 * 0.14), reason: '$p logo still readable');
+        }
         // Optical centre: between the box centre and the mass centre.
         expect((sx / sw / n - 0.5).abs(), lessThan(0.08), reason: '$p x');
         expect((sy / sw / n - 0.5).abs(), lessThan(0.06), reason: '$p y');
