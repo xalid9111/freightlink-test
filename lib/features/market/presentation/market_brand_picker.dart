@@ -40,6 +40,93 @@ Future<List<String>?> openMarketModels(BuildContext context, {required AppString
       builder: (_) => _ModelPage(s: s, filter: filter, brand: brand),
     ));
 
+/// What the sale form's Marka page returns for its "Digər" row.
+const kMarketBrandOtherPick = '__other__';
+
+/// The sale form's Marka (owner, 12.12.2026: "marka seçimində həm axtarış,
+/// həm də marka loqoları olsun … yarımçıq səhifə açılmasın, tam açılsın"):
+/// the same full-screen page as the search's Marka — ✕, title, "Marka
+/// axtar" (every letter, other spellings too), Populyar with logos, then
+/// every brand of [brands] A–Z, and "Digər" last. One tap picks and goes
+/// back; ✕ = null (nothing changes).
+Future<String?> openMarketBrandChoice(BuildContext context,
+        {required AppStrings s, required List<String> brands, String? current}) =>
+    Navigator.of(context, rootNavigator: true).push<String>(MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => _BrandChoicePage(s: s, brands: brands, current: current),
+    ));
+
+class _BrandChoicePage extends StatefulWidget {
+  final AppStrings s;
+  final List<String> brands;
+  final String? current;
+  const _BrandChoicePage({required this.s, required this.brands, this.current});
+
+  @override
+  State<_BrandChoicePage> createState() => _BrandChoicePageState();
+}
+
+class _BrandChoicePageState extends State<_BrandChoicePage> {
+  String _q = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.s;
+    final typing = _q.trim().isNotEmpty;
+    final popular = typing ? const <String>[] : [for (final b in kMarketPopularBrands) if (widget.brands.contains(b)) b];
+    final all = [
+      for (final b in widget.brands)
+        if (marketBrandMatch(b, _q) case final rank?) (rank, b),
+    ]..sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.toLowerCase().compareTo(b.$2.toLowerCase()));
+    final current = widget.current?.toLowerCase();
+    Widget row(String b, String keyPrefix) => _PickRow(
+          key: ValueKey('$keyPrefix-$b'),
+          leading: BrandBadge(b),
+          name: b,
+          count: 0,
+          selected: current == b.toLowerCase(),
+          onTap: () => Navigator.of(context).pop(b),
+        );
+    return _PickFrame(
+      title: s.t('mk_brand'),
+      hint: s.t('mk_pick_brand_search'),
+      fieldKey: const ValueKey('mk-form-brand-field'),
+      onQuery: (v) => setState(() => _q = v),
+      children: [
+        if (popular.isNotEmpty) ...[
+          _section(s.t('mk_popular')),
+          for (final b in popular) row(b, 'mk-form-pop'),
+        ],
+        if (all.isEmpty)
+          Padding(
+            key: const ValueKey('mk-form-brand-none'),
+            padding: const EdgeInsets.only(top: 24, bottom: 8),
+            child: Center(child: Text(s.t('mk_brand_not_found'), style: TextStyle(fontSize: 16, color: AppColors.textSoft))),
+          )
+        else ...[
+          _section(s.t('mk_all_brands')),
+          for (final (_, b) in all) row(b, 'mk-form-brand'),
+        ],
+        // A brand not in the list is typed by hand, as before.
+        _PickRow(
+          key: const ValueKey('mk-form-brand-other'),
+          leading: Container(
+            width: 44,
+            height: 44,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: AppColors.tileBg, borderRadius: BorderRadius.circular(8)),
+            child: Icon(Icons.edit_outlined, color: AppColors.textSoft),
+          ),
+          name: s.t('mk_other'),
+          count: 0,
+          selected: false,
+          onTap: () => Navigator.of(context).pop(kMarketBrandOtherPick),
+        ),
+      ],
+    );
+  }
+}
+
 List<String> _catalogueBrands(MarketCategory? c) => c == null
     ? ({for (final x in MarketCategory.values) ...marketBrands(x)}.toList()..sort())
     : marketBrands(c);

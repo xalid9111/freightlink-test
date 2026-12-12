@@ -23,12 +23,13 @@ import '../domain/market_kinds.dart';
 import '../domain/market_models.dart';
 import '../../../core/widgets/published_notice.dart';
 import '../../../core/router/after_save.dart';
+import 'market_brand_picker.dart' show BrandBadge, kMarketBrandOtherPick, openMarketBrandChoice;
 import 'market_card.dart';
 import 'market_kind_picker.dart';
 import 'market_providers.dart';
 import 'market_pickers.dart';
 
-const _other = '__other__';
+const _other = kMarketBrandOtherPick;
 
 /// "Satış elanı yerləşdir" (Şəkil 3): 1 category · 2 brand / model / year ·
 /// 3 technical data · 4 price + currency · 5 location (+ phone) · 6 up to 20
@@ -434,11 +435,16 @@ class _MarketEditScreenState extends ConsumerState<MarketEditScreen> {
                       Expanded(
                         child: _brandOther || brands.isEmpty
                             ? TextField(controller: _brand, decoration: InputDecoration(labelText: s.t('mk_brand')))
-                            : _Drop<String>(
+                            // A full page with search + logos (owner,
+                            // 12.12.2026), not a half-screen menu.
+                            : _BrandField(
                                 label: s.t('mk_brand'),
                                 value: brands.contains(_d.brand) ? _d.brand : null,
-                                items: {for (final b in brands) b: b, _other: s.t('mk_other')},
-                                onChanged: (v) => setState(() {
+                                onTap: () async {
+                                  final v = await openMarketBrandChoice(context,
+                                      s: s, brands: brands, current: _d.brand);
+                                  if (v == null || !mounted) return;
+                                  setState(() {
                                   if (v == _other) {
                                     _brandOther = true;
                                     _modelOther = true;
@@ -449,7 +455,8 @@ class _MarketEditScreenState extends ConsumerState<MarketEditScreen> {
                                       ..model = null;
                                     _modelOther = marketModels(_d.category, v).isEmpty;
                                   }
-                                }),
+                                  });
+                                },
                               ),
                       ),
                       const SizedBox(width: 8),
@@ -982,6 +989,35 @@ class _DealSwitch extends StatelessWidget {
           Expanded(child: Text(label, style: const TextStyle(fontSize: 15))),
           Switch(value: value, onChanged: onChanged),
         ]),
+      ),
+    );
+  }
+}
+
+/// The sale form's Marka field: closed, a tap opens the full Marka page;
+/// the chosen brand with its logo.
+class _BrandField extends StatelessWidget {
+  final String label;
+  final String? value;
+  final VoidCallback onTap;
+  const _BrandField({required this.label, required this.value, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      key: const ValueKey('mk-form-brand'),
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: InputDecorator(
+        isEmpty: value == null,
+        decoration: InputDecoration(labelText: label, suffixIcon: const Icon(Icons.expand_more)),
+        child: value == null
+            ? null
+            : Row(children: [
+                BrandBadge(value!, size: 24),
+                const SizedBox(width: 8),
+                Expanded(child: Text(value!, maxLines: 1, overflow: TextOverflow.ellipsis)),
+              ]),
       ),
     );
   }
