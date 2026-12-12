@@ -1278,6 +1278,12 @@ files to the owner separately (they are run by hand in the SQL editor).
   (mk-filter-all-brands, mk_show_all_brands, 6 languages) opens the same
   full-screen Marka page — typed search ("Marka axtar", every letter),
   Populyar, all brands with counts → Model → "Hazırdır" → back to the sheet.
+  Drawn once (owner, 12.12.2026: "1 saniyə içində iki dəfə yüklənir"): the
+  page read the brand counts afresh on every open (autoDispose) and first
+  drew the list without Populyar / counts, then redrew it; now a spinner
+  stands until the counts come (mk-brand-loading) and they stay 5 minutes
+  after the page closes (kMarketBrandIndexKeep), so a reopen is instant
+  (market_brand_page_once_test.dart).
   MarketFilter.models holds several ticked models (model = the first);
   the search sends every spelling of each in p_models (no SQL change).
   The filter sheet like Turbo.az (owner's pictures, 30.11.2026: "Elanları
