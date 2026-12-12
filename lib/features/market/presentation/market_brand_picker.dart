@@ -233,7 +233,12 @@ class _BrandPageState extends ConsumerState<_BrandPage> {
   Widget build(BuildContext context) {
     final s = widget.s;
     final f = widget.filter;
-    final index = ref.watch(marketBrandIndexProvider(f.category)).valueOrNull ?? MarketBrandIndex.empty;
+    final indexAsync = ref.watch(marketBrandIndexProvider(f.category));
+    final index = indexAsync.valueOrNull ?? MarketBrandIndex.empty;
+    // Drawn once (owner, 12.12.2026: "1 saniyə içində iki dəfə yüklənir"):
+    // until the counts arrive a spinner stands in place of the list — the
+    // list without Populyar / counts is never shown and then redrawn.
+    final waiting = !indexAsync.hasValue;
     final typing = _q.trim().isNotEmpty;
     // Filtered with every letter typed; other spellings too ("мерседес"
     // finds Mercedes-Benz, "qazel" GAZ, "kogel" Kögel). Names that start
@@ -259,7 +264,15 @@ class _BrandPageState extends ConsumerState<_BrandPage> {
       hint: s.t('mk_pick_brand_search'),
       fieldKey: const ValueKey('mk-pick-brand-field'),
       onQuery: (v) => setState(() => _q = v),
-      children: [
+      children: waiting
+          ? [
+              const Padding(
+                key: ValueKey('mk-brand-loading'),
+                padding: EdgeInsets.only(top: 48),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+            ]
+          : [
         if (f.brand != null || f.model != null || (f.q ?? '').isNotEmpty)
           _PickRow(
             key: const ValueKey('mk-pick-clear'),

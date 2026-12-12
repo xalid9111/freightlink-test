@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/autofix/autofix.dart';
@@ -148,8 +150,18 @@ final marketVipPlansProvider = FutureProvider.autoDispose.family<List<MarketVipP
 final marketBrandIndexProvider = FutureProvider.autoDispose.family<MarketBrandIndex, MarketCategory?>((ref, c) async {
   ref.watch(currentUserIdProvider);
   try {
-    return MarketBrandIndex.fromRows(await ref.watch(marketRepositoryProvider).activeBrandRows(category: c));
+    final index = MarketBrandIndex.fromRows(await ref.watch(marketRepositoryProvider).activeBrandRows(category: c));
+    // Kept for 5 minutes after the Marka page closes (owner, 12.12.2026:
+    // "1 saniyə içində iki dəfə yüklənir"), so opening it again draws the
+    // list at once instead of reading the counts again.
+    final keep = ref.keepAlive();
+    final timer = Timer(kMarketBrandIndexKeep, keep.close);
+    ref.onDispose(timer.cancel);
+    return index;
   } catch (_) {
     return MarketBrandIndex.empty;
   }
 });
+
+/// How long the Marka page's brand counts stay after it closes.
+const kMarketBrandIndexKeep = Duration(minutes: 5);
