@@ -1284,6 +1284,14 @@ files to the owner separately (they are run by hand in the SQL editor).
   stands until the counts come (mk-brand-loading) and they stay 5 minutes
   after the page closes (kMarketBrandIndexKeep), so a reopen is instant
   (market_brand_page_once_test.dart).
+  The sale form's Marka (owner, 12.12.2026: "marka seçimində həm axtarış,
+  həm də marka loqoları olsun … yarımçıq səhifə açılmasın, tam açılsın"): no
+  half-screen dropdown menu any more — a closed field (mk-form-brand, the
+  chosen brand's logo) opens a full page (openMarketBrandChoice): ✕, Marka,
+  "Marka axtar" (every letter, other spellings), Populyar with logos, every
+  brand of the category A–Z with its logo, "Digər" last (= typed by hand as
+  before); a tap picks and goes back, ✕ changes nothing. Model unchanged
+  (market_form_brand_page_test.dart).
   MarketFilter.models holds several ticked models (model = the first);
   the search sends every spelling of each in p_models (no SQL change).
   The filter sheet like Turbo.az (owner's pictures, 30.11.2026: "Elanları
