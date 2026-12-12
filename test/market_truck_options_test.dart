@@ -74,7 +74,7 @@ void main() {
 
   test('wired: filter, form, card, detail and the computer', () {
     final home = File('lib/features/market/presentation/market_home_screen.dart').readAsStringSync();
-    for (final k in ["ValueKey('mk-filter-popular')", "ValueKey('mk-filter-avail-\$a')", "ValueKey('mk-filter-axle-\$a')",
+    for (final k in ["ValueKey('mk-filter-popular')", "ValueKey('mk-filter-all-brands')", "s.t('mk_show_all_brands')", "ValueKey('mk-filter-avail-\$a')", "ValueKey('mk-filter-axle-\$a')",
       "ValueKey('mk-filter-eq-\$e')", "ValueKey('mk-filter-damage-\$d')", 'BrandBadge(brand, size: 44)']) {
       expect(home, contains(k));
     }

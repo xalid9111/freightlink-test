@@ -1273,6 +1273,11 @@ files to the owner separately (they are run by hand in the SQL editor).
   whole brand) → back where the flow began. The filter sheet's Marka and
   Model are closed fields (_PickField) that open the same pages and come
   back to the sheet with the choice (Model alone = openMarketModels).
+  "Bütün markaları göstər" (owner's Turbo.az pictures, 12.12.2026): an
+  accent outlined button under the popular brand logos in the filter sheet
+  (mk-filter-all-brands, mk_show_all_brands, 6 languages) opens the same
+  full-screen Marka page — typed search ("Marka axtar", every letter),
+  Populyar, all brands with counts → Model → "Hazırdır" → back to the sheet.
   MarketFilter.models holds several ticked models (model = the first);
   the search sends every spelling of each in p_models (no SQL change).
   The filter sheet like Turbo.az (owner's pictures, 30.11.2026: "Elanları

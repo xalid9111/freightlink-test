@@ -597,7 +597,24 @@ class _MarketFilterSheetState extends State<MarketFilterSheet> {
                   for (final b in popular) _PopularBrand(brand: b, selected: picked == b, onTap: () => pick(b)),
                 ],
               ),
-              const SizedBox(height: 10),
+              // "Bütün markaları göstər" (owner's Turbo.az pictures,
+              // 12.12.2026): opens the full-screen Marka page (Populyar +
+              // every brand) → Model → "Hazırdır", back to this sheet.
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 50,
+                child: OutlinedButton(
+                  key: const ValueKey('mk-filter-all-brands'),
+                  onPressed: () => _pickBrandAndModels(s),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.accent,
+                    side: BorderSide(color: AppColors.accent, width: 1.4),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  child: Text(s.t('mk_show_all_brands'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                ),
+              ),
+              const SizedBox(height: 12),
             ],
             // Marka and Model are only picked, never typed (owner,
             // 23.11.2026); a tap opens Marka → Model → "Hazırdır", which
