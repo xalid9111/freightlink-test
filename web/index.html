@@ -65,6 +65,10 @@
   <!-- Start downloading the app itself at once, in parallel with the
        start-up scripts (owner, 24.10.2026: "sayt gec yüklənir"). -->
   <link rel="preload" href="main.dart.js" as="script">
+  <!-- Fetch these tiny boot dependencies in parallel. Keep the script
+       execution order and the engine's choice of CanvasKit unchanged. -->
+  <link rel="preload" href="assets/FontManifest.json" as="fetch" crossorigin>
+  <link rel="preload" href="assets/AssetManifest.bin.json" as="fetch" crossorigin>
   <!-- Faster start (owner, 09.11.2026, "dərhal açılsın"): everything the
        app waits for before its first screen starts downloading now, side
        by side with main.dart.js, instead of one after another later:
@@ -266,6 +270,7 @@
   var manifestUrl = null;
   var manifestPath = document.querySelector('link[rel="manifest"]').getAttribute('href');
   var iconRevision = 0;
+  var appliedIcon;
 
   function releaseManifest() {
     if (manifestUrl) URL.revokeObjectURL(manifestUrl);
@@ -302,42 +307,53 @@
       var lo = Math.min(r, g, b), hi = Math.max(r, g, b);
       return d[i * 4 + 3] < 128 || (lo >= 110 && hi - lo <= 40);
     }
-    var mask = new Uint8Array(n), stack = [];
-    [0, W - 1, (H - 1) * W, n - 1].forEach(function (i) { if (light(i)) { mask[i] = 1; stack.push(i); } });
-    if (!stack.length) return image;
-    while (stack.length) {
-      var i = stack.pop(), x = i % W, y = (i / W) | 0;
-      [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].forEach(function (q) {
-        if (q[0] < 0 || q[1] < 0 || q[0] >= W || q[1] >= H) return;
-        var j = q[1] * W + q[0];
-        if (!mask[j] && light(j)) { mask[j] = 1; stack.push(j); }
-      });
-    }
-    // Grow over the soft rim between the white and the picture.
-    function grow(m, steps) {
-      for (var s = 0; s < steps; s++) {
-        var next = m.slice();
-        for (var i = 0; i < n; i++) {
-          if (m[i]) continue;
-          var x = i % W, y = (i / W) | 0;
-          if ((x > 0 && m[i - 1]) || (x < W - 1 && m[i + 1]) || (y > 0 && m[i - W]) || (y < H - 1 && m[i + W])) next[i] = 1;
-        }
-        m = next;
+    // Exactly the same four-neighbour corner fill, then two bands of
+    // the same width. Visit a pixel at most once, instead of scanning and
+    // copying the whole 1024px image for each step of the two bands.
+    var visited = new Uint8Array(n), queue = new Uint32Array(n);
+    var head = 0, tail = 0;
+    function add(i, cornersOnly) {
+      if (!visited[i] && (!cornersOnly || light(i))) {
+        visited[i] = 1;
+        queue[tail++] = i;
       }
-      return m;
+    }
+    function expand(i, cornersOnly) {
+      var x = i % W;
+      if (x > 0) add(i - 1, cornersOnly);
+      if (x + 1 < W) add(i + 1, cornersOnly);
+      if (i >= W) add(i - W, cornersOnly);
+      if (i + W < n) add(i + W, cornersOnly);
+    }
+    add(0, true); add(W - 1, true); add(n - W, true); add(n - 1, true);
+    if (!tail) return image;
+    while (head < tail) expand(queue[head++], true);
+    // Restart at the filled corners. Each step expands only the last band.
+    head = 0;
+    function grow(steps) {
+      for (var step = 0; step < steps && head < tail; step++) {
+        var end = tail;
+        while (head < end) expand(queue[head++], false);
+      }
     }
     var rim = Math.max(2, Math.round(W / 128));
-    mask = grow(mask, rim);
-    var near = grow(mask, rim + 2), r = [], g = [], b = [];
-    for (var i2 = 0; i2 < n; i2++) {
-      if (near[i2] && !mask[i2]) { r.push(d[i2 * 4]); g.push(d[i2 * 4 + 1]); b.push(d[i2 * 4 + 2]); }
+    grow(rim);
+    var inside = tail;
+    grow(rim + 2);
+    if (inside === tail) return image;
+    function median(channel) {
+      var bins = new Uint32Array(256);
+      for (var i = inside; i < tail; i++) bins[d[queue[i] * 4 + channel]]++;
+      var middle = (tail - inside) >> 1;
+      for (var value = 0; value < 256; value++) {
+        middle -= bins[value];
+        if (middle < 0) return value;
+      }
     }
-    if (!r.length) return image;
-    function med(a) { a.sort(function (p, q) { return p - q; }); return a[a.length >> 1]; }
-    var cr = med(r), cg = med(g), cb = med(b);
-    for (var i3 = 0; i3 < n; i3++) {
-      if (!mask[i3]) continue;
-      d[i3 * 4] = cr; d[i3 * 4 + 1] = cg; d[i3 * 4 + 2] = cb; d[i3 * 4 + 3] = 255;
+    var cr = median(0), cg = median(1), cb = median(2);
+    for (var index = 0; index < inside; index++) {
+      var pos = queue[index] * 4;
+      d[pos] = cr; d[pos + 1] = cg; d[pos + 2] = cb; d[pos + 3] = 255;
     }
     ctx.putImageData(img, 0, 0);
     return c;
@@ -439,6 +455,11 @@
   }
 
   function applyIcon(url) {
+    // The HTML and Flutter normally report the very same versioned URL.
+    // Let the first job finish instead of rebuilding the Android icons.
+    url = url || null;
+    if (appliedIcon === url) return;
+    appliedIcon = url;
     var revision = ++iconRevision;
     builtIn.forEach(function (p) { p[0].setAttribute('href', p[1]); });
     releaseManifest();
@@ -480,7 +501,9 @@
       var blob = new Blob([JSON.stringify(m)], { type: 'application/manifest+json' });
       manifestUrl = URL.createObjectURL(blob);
       links('link[rel="manifest"]').forEach(function (l) { l.setAttribute('href', manifestUrl); });
-    }).catch(function () {});
+    }).catch(function () {
+      if (revision === iconRevision) appliedIcon = undefined; // allow retry
+    });
   }
 
   // The app's own start-up screen (#app-loading, before the app's first
@@ -607,6 +630,28 @@
   // where the start-up page's logo stands; the ground black at night and
   // white by day (the clock bar is the solid black / white one already).
   var startupImageRevision = 0;
+  var startupImageKey;
+  // This PNG is for a future launch from the iPhone Home Screen. At 3x
+  // encoding it synchronously can hold up Flutter's own first frame.
+  function startupPng(canvas) {
+    return new Promise(function (resolve, reject) {
+      function fallback() {
+        try { resolve(canvas.toDataURL('image/png')); } catch (e) { reject(e); }
+      }
+      if (!canvas.toBlob || typeof FileReader !== 'function') return fallback();
+      try {
+        canvas.toBlob(function (blob) {
+          if (!blob) return fallback();
+          try {
+            var reader = new FileReader();
+            reader.onload = function () { resolve(reader.result); };
+            reader.onerror = reader.onabort = fallback;
+            reader.readAsDataURL(blob);
+          } catch (e) { fallback(); }
+        }, 'image/png');
+      } catch (e) { fallback(); }
+    });
+  }
   function statusBarPt(w, h) {
     if (h <= 736) return 20;
     if (w === 375) return 44;
@@ -616,7 +661,7 @@
     return 62;
   }
   function applyStartupImage(iconUrl, customSplash) {
-    var revision = ++startupImageRevision;
+    var revision;
     try {
       if (!/iPhone|iPod/.test(navigator.userAgent)) return;
       var w = Math.min(screen.width, screen.height), h = Math.max(screen.width, screen.height);
@@ -626,6 +671,10 @@
         return p[0].getAttribute('rel') === 'apple-touch-icon';
       }).map(function (p) { return p[1]; })[0];
       if (!src) return;
+      var key = JSON.stringify([src, !!customSplash, w, h, dpr, day]);
+      if (startupImageKey === key) return;
+      startupImageKey = key;
+      revision = ++startupImageRevision;
       iconImage(src).then(function (image) {
         if (revision !== startupImageRevision) return;
         try { image = cleanCorners(image); } catch (e) {}
@@ -647,15 +696,22 @@
         ctx.clip();
         ctx.drawImage(image, x, y, s, s);
         ctx.restore();
-        links('link[rel="apple-touch-startup-image"]').forEach(function (l) { l.remove(); });
-        var link = document.createElement('link');
-        link.rel = 'apple-touch-startup-image';
-        link.media = '(device-width: ' + w + 'px) and (device-height: ' + h + 'px) and (-webkit-device-pixel-ratio: ' +
-          dpr + ') and (orientation: portrait)';
-        link.href = c.toDataURL('image/png');
-        document.head.appendChild(link);
-      }).catch(function () {});
-    } catch (e) {}
+        return startupPng(c).then(function (png) {
+          if (revision !== startupImageRevision) return;
+          var link = document.createElement('link');
+          link.rel = 'apple-touch-startup-image';
+          link.media = '(device-width: ' + w + 'px) and (device-height: ' + h + 'px) and (-webkit-device-pixel-ratio: ' +
+            dpr + ') and (orientation: portrait)';
+          link.href = png;
+          links('link[rel="apple-touch-startup-image"]').forEach(function (l) { l.remove(); });
+          document.head.appendChild(link);
+        });
+      }).catch(function () {
+        if (revision === startupImageRevision) startupImageKey = undefined;
+      });
+    } catch (e) {
+      if (revision === startupImageRevision) startupImageKey = undefined;
+    }
   }
 
   var saved = read();

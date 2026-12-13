@@ -2,6 +2,7 @@
 // row — small picture with the heart, route with flags, "22 t | Refrijerator
 // | 30 noy", the price in the accent colour with the currency under it, ›.
 // Daşıyıcılar the same way. VIP order: load, VIP, load, VIP …
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -49,12 +50,12 @@ class _Media implements CargoMediaRepository {
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
-Widget host(Widget child, AppStrings s, {double width = 390, double scale = 1}) => ProviderScope(
+Widget host(Widget child, AppStrings s, {double width = 390, double scale = 1, Future<PublicProfile?>? profile}) => ProviderScope(
       overrides: [
         stringsProvider.overrideWithValue(s),
         allCargoTemplatesProvider.overrideWith((ref) async => const []),
         cargoFavoriteIdsProvider.overrideWith((ref) => CargoFavoritesController(_Media())),
-        publicProfileProvider.overrideWith((ref, id) async => PublicProfile(id: id, fullName: 'Aysel Muradova')),
+        publicProfileProvider.overrideWith((ref, id) => profile ?? Future.value(PublicProfile(id: id, fullName: 'Aysel Muradova'))),
         authStateProvider.overrideWith(
             (ref) => Stream.value(const AppUser(id: 'u2', email: 'a@b.az', fullName: 'A', role: 'carrier', isVerified: false))),
       ],
@@ -86,6 +87,21 @@ void main() {
     final rows = buildLoadRows(l, columns: 1, now: DateTime(2026, 11, 17), rotation: 0);
     expect(rows.every((r) => r.length == 1), isTrue);
     expect([for (final r in rows) r.single.vip], [false, true, false, true, false, true]);
+  });
+
+  testWidgets('a profile arriving late updates only the avatar, not the price or route', (t) async {
+    final s = lang('az');
+    final owner = Completer<PublicProfile?>();
+    await t.pumpWidget(host(CargoListRow(cargo: load('c1'), strings: s, onTap: () {}), s, profile: owner.future));
+    await t.pump();
+    final route = t.widget(find.byKey(const ValueKey('row-route')));
+    final price = t.widget(find.text('5 100'));
+    owner.complete(const PublicProfile(id: 'o1', fullName: 'Aysel Muradova'));
+    await t.pump();
+    await t.pump();
+    expect(find.text('AM'), findsOneWidget);
+    expect(t.widget(find.byKey(const ValueKey('row-route'))), same(route));
+    expect(t.widget(find.text('5 100')), same(price));
   });
 
   testWidgets('the row shows what the picture shows', (t) async {

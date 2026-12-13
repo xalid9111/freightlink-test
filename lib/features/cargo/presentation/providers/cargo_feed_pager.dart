@@ -37,10 +37,10 @@ class CargoFeedPager extends StateNotifier<CargoFeedState> {
       // fast, but never hold the cards (or discard them) for a slow counter.
       final promoted = pre?.promoted ?? _repo.fetchFeedPromoted();
       final first = pre?.page ?? _repo.fetchFeedPage();
-      int? count;
+      int? count = pre?.total;
       unawaited((pre?.count ?? _repo.fetchFeedCount()).then<void>((n) {
         count = n;
-        if (mounted && state.ready && !state.legacy && state.error == null) {
+        if (mounted && state.ready && !state.legacy && state.error == null && state.count != n) {
           state = state.copyWith(count: n);
         }
       }, onError: (Object e) {
@@ -50,7 +50,8 @@ class CargoFeedPager extends StateNotifier<CargoFeedState> {
         }
         // A transient failure leaves the existing unknown-count placeholder.
       }));
-      final parts = await Future.wait([promoted, first]);
+      final ready = pre?.ready;
+      final parts = ready == null ? await Future.wait([promoted, first]) : [ready.promoted, ready.page];
       if (!mounted || state.legacy) return;
       final page = parts[1];
       state = state.copyWith(

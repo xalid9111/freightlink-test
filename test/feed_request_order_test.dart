@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:freightlink/core/errors/app_exception.dart';
 import 'package:freightlink/features/cargo/data/cargo_feed_prefetch.dart';
 import 'package:freightlink/features/cargo/domain/cargo_repository.dart';
+import 'package:freightlink/features/cargo/presentation/widgets/wheel_feed.dart';
 import 'package:freightlink/features/cargo/presentation/cargo_marketplace_screen.dart';
 import 'package:freightlink/features/cargo/presentation/providers/cargo_feed_pager.dart';
 import 'package:freightlink/models/cargo_model.dart';
@@ -48,6 +49,80 @@ class _Feed implements CargoRepository {
 }
 
 void main() {
+  test('already completed startup rows are present without a second frame, even with a late count', () async {
+    for (final fast in [true, false]) {
+      final feed = _Feed();
+      CargoFeedPrefetch.start(feed, 'owner');
+      feed.promoted.complete([]);
+      if (fast) feed.count.complete(15);
+      await Future<void>.delayed(Duration.zero);
+      final pager = CargoFeedPager(feed, userId: () => 'owner');
+      addTearDown(pager.dispose);
+      expect(pager.state.ready, isTrue);
+      expect(pager.state.loads.single.id, 'a');
+      expect(pager.state.count, fast ? 15 : null);
+      final rows = cargoRowsKey(pager.state);
+      var updates = 0;
+      pager.addListener((_) => updates++, fireImmediately: false);
+      if (!fast) feed.count.complete(15);
+      await Future<void>.delayed(Duration.zero);
+      expect(updates, fast ? 0 : 1);
+      expect(pager.state.count, 15);
+      expect(cargoRowsKey(pager.state), rows);
+      expect(cargoRowsKey(pager.state.copyWith(loadingMore: true)), rows);
+      expect(cargoRowsKey(pager.state.copyWith(normal: [])), isNot(rows));
+      expect(cargoRowsKey(pager.state.copyWith(legacy: true)), isNot(rows));
+      expect(feed.calls, unorderedEquals(['count', 'promoted', 'page']));
+    }
+  });
+
+  testWidgets('prepare nearby rows first, pause during a drag, then restore the whole buffer', (t) async {
+    final built = <int>[];
+    final list = SliverList.builder(
+      itemCount: 80,
+      itemBuilder: (context, i) {
+        built.add(i);
+        return const SizedBox(height: 100);
+      },
+    );
+    void scrolling(bool v) => WheelSignals.scrolling.value = v;
+    addTearDown(() => scrolling(false));
+    Widget view({bool active = true, bool ready = true, bool staged = true}) => MaterialApp(
+          home: TickerMode(
+            enabled: active,
+            child: CargoFeedViewport(ready: ready, staged: staged, slivers: [list]),
+          ),
+        );
+    double extent() => t.widget<CustomScrollView>(find.byType(CustomScrollView)).cacheExtent!;
+    await t.pumpWidget(view(ready: false));
+    final initial = built.length;
+    expect(initial, inInclusiveRange(6, 11));
+    await t.pump(const Duration(seconds: 1));
+    expect(built, hasLength(initial));
+    await t.pumpWidget(view());
+    scrolling(true);
+    await t.pump(const Duration(seconds: 1));
+    expect(built, hasLength(initial));
+    scrolling(false);
+    await t.pump(const Duration(milliseconds: 170));
+    expect(built.length, greaterThan(initial));
+    final paused = extent();
+    expect(paused, lessThan(kFeedCacheExtent));
+    await t.pumpWidget(view(active: false));
+    await t.pump(const Duration(seconds: 1));
+    expect(extent(), paused);
+    await t.pumpWidget(view());
+    for (var i = 0; i < 4; i++) {
+      await t.pump(const Duration(milliseconds: 170));
+    }
+    expect(extent(), kFeedCacheExtent);
+    expect(built.where((i) => i == 0), hasLength(1));
+    await t.pumpWidget(const SizedBox());
+    await t.pumpWidget(view(staged: false));
+    expect(extent(), kFeedCacheExtent);
+    await t.pumpWidget(const SizedBox());
+  });
+
   test('wait for VIP ordering, but not for the count; reuse all three startup reads', () async {
     final feed = _Feed();
     CargoFeedPrefetch.start(feed, 'owner');

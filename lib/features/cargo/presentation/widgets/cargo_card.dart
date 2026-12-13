@@ -514,8 +514,6 @@ class CargoListRow extends ConsumerWidget {
         : (truck.isEmpty ? null : truckTypeLabel(strings, truck));
     final night = Theme.of(context).brightness == Brightness.dark;
     final now = DateTime.now();
-    final poster = ref.watch(publicProfileProvider(cargo.ownerId)).valueOrNull;
-    final posterName = (poster?.fullName ?? '').trim();
     final meta = TextStyle(fontSize: 13.5, color: AppColors.text, height: 1.25);
     Widget sep() => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -592,11 +590,14 @@ class CargoListRow extends ConsumerWidget {
                     key: const ValueKey('row-poster'),
                     padding: const EdgeInsets.all(1.5),
                     decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppColors.accent, width: 2)),
-                    child: UserAvatar(
-                      imageUrl: poster?.avatarUrl,
-                      initials: _initialsOf(posterName),
-                      radius: (sideSize - 7) / 2,
-                    ),
+                    child: Consumer(builder: (context, ref, _) {
+                      final poster = ref.watch(publicProfileProvider(cargo.ownerId)).valueOrNull;
+                      return UserAvatar(
+                        imageUrl: poster?.avatarUrl,
+                        initials: _initialsOf((poster?.fullName ?? '').trim()),
+                        radius: (sideSize - 7) / 2,
+                      );
+                    }),
                   ),
                   const SizedBox(width: 10),
                   Expanded(

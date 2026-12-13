@@ -1,5 +1,6 @@
 import '../../favorites/favorites.dart' show openFavorites, FavTab;
 import '../../notices/notices.dart' show NoticeBell;
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -54,6 +55,81 @@ int _vipTurn() => _vipTurnHold.value(scrolling: WheelSignals.scrolling.value);
 /// 06.12.2026: smooth scrolling; as Profil, kProfileCacheExtent).
 const kFeedCacheExtent = 2000.0;
 
+/// Columns that can change the row order or the loading/error screen.
+/// Page data is immutable. Count and pagination activity have their own
+/// listeners, so they cannot trigger a second build of the same cards.
+Record cargoRowsKey(CargoFeedState s) => (s.promoted, s.normal, s.ready, s.complete, s.legacy, s.error);
+
+/// Draw the visible rows and a short lead first. Restore the usual 2000 px
+/// buffer in small batches after the first page has painted. Never do the
+/// extra work while dragging or when another tab is active.
+class CargoFeedViewport extends StatefulWidget {
+  final bool ready;
+  final bool staged;
+  final List<Widget> slivers;
+
+  const CargoFeedViewport({super.key, required this.ready, required this.staged, required this.slivers});
+
+  @override
+  State<CargoFeedViewport> createState() => _CargoFeedViewportState();
+}
+
+class _CargoFeedViewportState extends State<CargoFeedViewport> {
+  int _stage = 0;
+  static const _fractions = [0.16, 0.44, 0.72, 1.0];
+  Timer? _timer;
+  bool _visible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WheelSignals.scrolling.addListener(_schedule);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _visible = TickerMode.of(context);
+    _schedule();
+  }
+
+  @override
+  void didUpdateWidget(CargoFeedViewport oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _schedule();
+  }
+
+  void _schedule() {
+    if (!_visible || !widget.staged || !widget.ready || WheelSignals.scrolling.value || _stage == _fractions.length - 1) {
+      _timer?.cancel();
+      _timer = null;
+      return;
+    }
+    _timer ??= Timer(const Duration(milliseconds: 160), () {
+      _timer = null;
+      if (!mounted || WheelSignals.scrolling.value || !_visible) return;
+      setState(() => _stage++);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _schedule();
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    WheelSignals.scrolling.removeListener(_schedule);
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => CustomScrollView(
+        cacheExtent: kFeedCacheExtent * (widget.staged ? _fractions[_stage] : 1.0),
+        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+        slivers: widget.slivers,
+      );
+}
+
 class CargoMarketplaceScreen extends ConsumerWidget {
   const CargoMarketplaceScreen({super.key});
 
@@ -73,7 +149,10 @@ class CargoMarketplaceScreen extends ConsumerWidget {
     // kimi"): without a filter the page shows the promoted loads + one page
     // at a time and never downloads the whole feed. With a filter on (or
     // before the owner has run 0109) it uses the full feed as before.
-    final feed = ref.watch(cargoFeedPagerProvider);
+    // A late count and a pending/retried page belong to the counters and
+    // footer. Only a different set of cards or a load state redraws the list.
+    ref.watch(cargoFeedPagerProvider.select(cargoRowsKey));
+    final feed = ref.read(cargoFeedPagerProvider);
     final usePages = !anyFilter && !feed.legacy;
     final marketplaceAsync = usePages ? const AsyncValue<List<CargoModel>>.loading() : ref.watch(marketplaceProvider);
     final cargoList = marketplaceAsync.valueOrNull ?? const <CargoModel>[];
@@ -121,6 +200,8 @@ class CargoMarketplaceScreen extends ConsumerWidget {
       SliverPadding(
         padding: EdgeInsets.fromLTRB(12, kRowGap, 12, more ? 0 : math.max(96, MediaQuery.paddingOf(context).bottom + 16)),
         sliver: SliverList.builder(
+          // WheelItem already provides the row's RepaintBoundary.
+          addRepaintBoundaries: false,
           itemCount: rows.length,
           itemBuilder: (context, i) {
             final row = rows[i];
@@ -150,10 +231,14 @@ class CargoMarketplaceScreen extends ConsumerWidget {
         ),
       ),
       if (more)
-        CargoPageEnd(
-          padding: EdgeInsets.fromLTRB(32, 8, 32, math.max(96, MediaQuery.paddingOf(context).bottom + 16)),
-          onShown: onMore,
-        ),
+        Consumer(builder: (context, ref, _) {
+          // Listen to each retry notification, even with unchanged rows.
+          final busy = onMore != null && ref.watch(cargoFeedPagerProvider).loadingMore;
+          return CargoPageEnd(
+            padding: EdgeInsets.fromLTRB(32, 8, 32, math.max(96, MediaQuery.paddingOf(context).bottom + 16)),
+            onShown: busy ? null : onMore,
+          );
+        }),
     ];
 
     // Page by page (0109): the rows that are already final; the next page
@@ -177,7 +262,7 @@ class CargoMarketplaceScreen extends ConsumerWidget {
       }
       if (feed.loads.isEmpty) return [SliverToBoxAdapter(child: _EmptyMarketplace(strings: strings))];
       return tiles(feed.loads, pagedRows(feed.loads, complete: feed.complete, columns: kPhoneLoadColumns, rotation: _vipTurn()),
-          more: !feed.complete, onMore: feed.loadingMore ? null : () => ref.read(cargoFeedPagerProvider.notifier).loadMore());
+          more: !feed.complete, onMore: () => ref.read(cargoFeedPagerProvider.notifier).loadMore());
     }
 
     return Scaffold(
@@ -195,16 +280,16 @@ class CargoMarketplaceScreen extends ConsumerWidget {
         // Open Loads feed: plain scroll, no card animation (owner,
         // 22.10.2026); only the detent haptic stays.
         child: WheelScope(
-          child: CustomScrollView(
-          cacheExtent: kFeedCacheExtent,
-          // iOS-style momentum everywhere: long, soft glide and no hard stop.
-          physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+          child: CargoFeedViewport(
+          ready: feed.ready && (feed.promoted.isNotEmpty || feed.normal.isNotEmpty),
+          staged: !carriers && usePages,
           slivers: [
             SliverToBoxAdapter(
-                child: _Hero(
-                    strings: strings,
-                    count: usePages ? (feed.count ?? 0) : cargoList.length,
-                    loaded: usePages ? feed.count != null : marketplaceAsync.hasValue)),
+              child: Consumer(builder: (context, ref, _) {
+                final count = usePages ? ref.watch(cargoFeedPagerProvider.select((s) => s.count)) : cargoList.length;
+                return _Hero(strings: strings, count: count ?? 0, loaded: usePages ? count != null : marketplaceAsync.hasValue);
+              }),
+            ),
             // The load types stand open on the page again (owner, 17.11.2026:
             // "yük növü bölməsini geri qaytar, açıqda dursun").
             SliverToBoxAdapter(
@@ -228,26 +313,30 @@ class CargoMarketplaceScreen extends ConsumerWidget {
               child: Padding(
                 key: _feedHeaderKey,
                 padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(strings.t(carriers ? 'et_list_title' : 'home_open_loads'),
-                          maxLines: 1, overflow: TextOverflow.ellipsis, style: AppFonts.display(size: 22, color: AppColors.text)),
-                    ),
-                    if (anyFilter)
-                      TextButton(
-                        key: const ValueKey('cat-reset'),
-                        onPressed: resetFilters,
-                        child: Text(strings.t('cat_reset')),
+                child: Consumer(builder: (context, ref, _) {
+                  if (usePages) ref.watch(cargoFeedPagerProvider.select((s) => s.count));
+                  final feed = ref.read(cargoFeedPagerProvider);
+                  return Row(
+                    children: [
+                      Expanded(
+                        child: Text(strings.t(carriers ? 'et_list_title' : 'home_open_loads'),
+                            maxLines: 1, overflow: TextOverflow.ellipsis, style: AppFonts.display(size: 22, color: AppColors.text)),
                       ),
-                    if (carriers ? trucks.hasValue : (usePages ? feed.count != null : marketplaceAsync.hasValue))
-                      Text(
-                          strings.t('home_results', {
-                            'count': '${carriers ? trucks.value!.length : (usePages ? feed.count : shown.length)}',
-                          }),
-                          style: TextStyle(fontSize: 12.5, color: AppColors.textSoft)),
-                  ],
-                ),
+                      if (anyFilter)
+                        TextButton(
+                          key: const ValueKey('cat-reset'),
+                          onPressed: resetFilters,
+                          child: Text(strings.t('cat_reset')),
+                        ),
+                      if (carriers ? trucks.hasValue : (usePages ? feed.count != null : marketplaceAsync.hasValue))
+                        Text(
+                            strings.t('home_results', {
+                              'count': '${carriers ? trucks.value!.length : (usePages ? feed.count : shown.length)}',
+                            }),
+                            style: TextStyle(fontSize: 12.5, color: AppColors.textSoft)),
+                    ],
+                  );
+                }),
               ),
             ),
             if (carriers)
@@ -1199,6 +1288,16 @@ class CargoPageEnd extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Reuse the exact same sliver between visibility changes. Layout can
+    // run every frame while dragging. The hidden footer needs no updates.
+    Widget footer(bool visible) => SliverToBoxAdapter(
+          child: Padding(
+            padding: padding,
+            child: TickerMode(enabled: visible, child: const Center(child: CircularProgressIndicator())),
+          ),
+        );
+    final hidden = footer(false);
+    final visible = footer(true);
     return SliverLayoutBuilder(builder: (context, constraints) {
       final position = Scrollable.of(context).position;
       final distance = constraints.precedingScrollExtent - position.pixels - constraints.viewportMainAxisExtent;
@@ -1208,15 +1307,7 @@ class CargoPageEnd extends StatelessWidget {
         });
       }
       // An invisible progress indicator must not keep producing frames.
-      return SliverToBoxAdapter(
-        child: Padding(
-          padding: padding,
-          child: TickerMode(
-            enabled: constraints.remainingPaintExtent > 0,
-            child: const Center(child: CircularProgressIndicator()),
-          ),
-        ),
-      );
+      return constraints.remainingPaintExtent > 0 ? visible : hidden;
     });
   }
 }
