@@ -50,6 +50,27 @@ String lightImageUrl(String url, int px, {bool photo = false}) {
   return '$host/storage/v1/render/image/public/$path?width=${lightWidthStep(px)}&resize=contain&quality=80';
 }
 
+/// A profile photo (bucket "avatars") on a load row (owner, 13.12.2026:
+/// the stops while scrolling Yüklər): the photo is uploaded at up to
+/// 1024 px and every row shrank it again on the phone's main thread. The
+/// image service sends it at about its drawn size ([px] rounded up to 32,
+/// at most 1600) as WebP; the cache-buster "v" is kept, the frame values
+/// (ax / ay / z) stay with the original address only. null = not such a
+/// photo (the original address is used as before).
+String? avatarLightUrl(String url, int px) {
+  final i = url.indexOf(_object);
+  if (i < 0) return null;
+  final uri = Uri.tryParse(url);
+  if (uri == null) return null;
+  final path = uri.path.substring(uri.path.indexOf(_object) + _object.length);
+  if (!path.startsWith('avatars/') || path.toLowerCase().endsWith('.gif')) return null;
+  final host = url.substring(0, i).replaceAll(RegExp(r'/+$'), '');
+  final w = (((px.clamp(1, 1600) + 31) ~/ 32) * 32).clamp(32, 1600);
+  final v = uri.queryParameters['v'];
+  return '$host/storage/v1/render/image/public/$path?width=$w&resize=contain&quality=80'
+      '${v == null ? '' : '&v=${Uri.encodeQueryComponent(v)}'}';
+}
+
 /// Draws [url] through [builder] with its light address (and the headers it
 /// needs); if that fails, once more with the original address. [onError] is
 /// shown only when the original fails too.

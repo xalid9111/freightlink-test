@@ -37,8 +37,10 @@ void main() {
 
   test('avatars: a picture that cannot be shown keeps the initials (handled, not reported)', () {
     final a = File('lib/core/widgets/user_avatar.dart').readAsStringSync();
-    expect(a, contains('onForegroundImageError: hasImage && !framed ? (_, __) {} : null,'));
-    expect(a, contains('errorBuilder: (_, __, ___) => const SizedBox.shrink(),'), reason: 'framed avatars were already handled');
+    // Still handled (owner, 13.12.2026: a light Yüklər avatar that fails
+    // first tries the original once, then keeps the initials).
+    expect(a, contains('onForegroundImageError: hasImage && !framed ? (_, __) => lightTry ? _useOriginal() : null : null,'));
+    expect(a, contains('return const SizedBox.shrink();'), reason: 'framed avatars were already handled');
     expect(File('lib/features/admin/presentation/admin_pages.dart').readAsStringSync(), contains('onBackgroundImageError:'));
     expect(File('lib/core/autofix/autofix.dart').readAsStringSync(),
         contains("capture(details.exception, details.stack, source: 'flutter', detail: imageErrorDetail(details));"));

@@ -1449,6 +1449,14 @@ files to the owner separately (they are run by hand in the SQL editor).
   resize=contain (owner, 16.11.2026: the cards looked "zoomed in" — with
   only a width the service kept the original height and cut a narrow strip;
   now the WHOLE picture comes, lighter, the card size unchanged).
+  The poster's photo on a Yüklər row too (owner, 13.12.2026: "profil
+  şəkillərini sən düzəlt" — stops while scrolling): it was the full upload
+  (up to 1024 px) shrunk on the phone's main thread per row; now UserAvatar
+  light: true (only CargoListRow) asks the image service for avatars/… at
+  its drawn size rounded up to 32 px (avatarLightUrl, WebP, the "v"
+  cache-buster kept, the frame drawn in the app as before) and never shrinks
+  it again; a failure = the original once, as before; every other avatar
+  unchanged (avatar_light_test.dart).
 - Faster site, stage 2 (owner, 16.11.2026): opened on Yüklər, what the
   first screen does not need starts after it (StartupSteps, core/startup/
   startup_steps.dart): +1.5 s messages received (badge, sound), +3 s the
