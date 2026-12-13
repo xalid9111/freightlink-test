@@ -1,0 +1,122 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:freightlink/core/errors/app_exception.dart';
+import 'package:freightlink/features/cargo/data/cargo_feed_prefetch.dart';
+import 'package:freightlink/features/cargo/domain/cargo_repository.dart';
+import 'package:freightlink/features/cargo/presentation/cargo_marketplace_screen.dart';
+import 'package:freightlink/features/cargo/presentation/providers/cargo_feed_pager.dart';
+import 'package:freightlink/models/cargo_model.dart';
+
+class _Feed implements CargoRepository {
+  final count = Completer<int>();
+  final promoted = Completer<List<CargoModel>>();
+  final calls = <String>[];
+
+  @override
+  Future<int> fetchFeedCount() {
+    calls.add('count');
+    return count.future;
+  }
+
+  @override
+  Future<List<CargoModel>> fetchFeedPromoted() {
+    calls.add('promoted');
+    return promoted.future;
+  }
+
+  @override
+  Future<List<CargoModel>> fetchFeedPage({int limit = 20, CargoModel? after}) async {
+    calls.add('page');
+    return [
+      CargoModel(
+          id: 'a',
+          ownerId: 'o',
+          pickupCountry: 'AZ',
+          pickupCity: 'B',
+          destinationCountry: 'TR',
+          destinationCity: 'I',
+          weightKg: 1,
+          pickupDate: DateTime(2030),
+          offeredPrice: 1),
+    ];
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+void main() {
+  test('wait for VIP ordering, but not for the count; reuse all three startup reads', () async {
+    final feed = _Feed();
+    CargoFeedPrefetch.start(feed, 'owner');
+    final pager = CargoFeedPager(feed, userId: () => 'owner');
+    addTearDown(pager.dispose);
+    await Future<void>.delayed(Duration.zero);
+    expect(pager.state.ready, isFalse);
+    feed.promoted.complete([]);
+    await Future<void>.delayed(Duration.zero);
+    expect(pager.state.ready, isTrue);
+    expect(pager.state.loads.single.id, 'a');
+    expect(pager.state.count, isNull);
+    feed.count.complete(1);
+    await Future<void>.delayed(Duration.zero);
+    expect(pager.state.count, 1);
+    expect(feed.calls, unorderedEquals(['count', 'promoted', 'page']));
+  });
+
+  test('failed counter keeps cards, missing RPC still uses the legacy feed', () async {
+    for (final missing in [false, true]) {
+      final feed = _Feed();
+      final pager = CargoFeedPager(feed);
+      addTearDown(pager.dispose);
+      feed.promoted.complete([]);
+      feed.count.completeError(missing ? const AppException('missing', code: 'PGRST202') : TimeoutException('count'));
+      await Future<void>.delayed(Duration.zero);
+      expect(pager.state.legacy, missing);
+      expect(pager.state.ready, isTrue);
+      if (!missing) {
+        expect(pager.state.loads.single.id, 'a');
+        expect(pager.state.count, isNull);
+      }
+    }
+  });
+
+  test('late count after account disposal does not update a dead pager', () async {
+    final feed = _Feed();
+    final pager = CargoFeedPager(feed);
+    feed.promoted.complete([]);
+    await Future<void>.delayed(Duration.zero);
+    pager.dispose();
+    feed.count.complete(1);
+    await Future<void>.delayed(Duration.zero);
+  });
+
+  testWidgets('an offscreen spinner never drains the feed; scroll and retry still request a page', (t) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    var calls = 0;
+    Widget view(double height) => MaterialApp(
+          home: CustomScrollView(controller: controller, cacheExtent: kFeedCacheExtent, slivers: [
+            SliverToBoxAdapter(child: SizedBox(height: height)),
+            CargoPageEnd(onShown: () => calls++),
+          ]),
+        );
+    await t.pumpWidget(view(2400));
+    await t.pumpWidget(view(2400));
+    expect(calls, 0);
+    expect(TickerMode.of(t.element(find.byType(CircularProgressIndicator, skipOffstage: false))), isFalse);
+    controller.jumpTo(controller.position.maxScrollExtent - 550);
+    await t.pump();
+    expect(calls, 1);
+    await t.pumpWidget(view(2400)); // the pager retries at the same position
+    expect(calls, 2);
+    await t.pumpWidget(view(4800));
+    expect(calls, 2);
+    controller.jumpTo(0);
+    await t.pumpWidget(view(100)); // short page, no possible drag
+    expect(calls, 3);
+    await t.pumpWidget(const SizedBox());
+  });
+}

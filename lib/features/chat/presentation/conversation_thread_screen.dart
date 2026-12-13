@@ -122,6 +122,13 @@ class _ConversationThreadScreenState extends ConsumerState<ConversationThreadScr
     return (first + second).toUpperCase();
   }
 
+  // A thread opened by person has a list of topics, but sending needs
+  // the authoritative conversation row. Start that same read while typing.
+  void _prepareDraft() {
+    final id = _target ?? widget.conversationId;
+    if (id != null) ref.read(conversationByIdProvider(id));
+  }
+
   /// Sender / receiver for [conversationId], from the conversation row
   /// itself (fetched by id — never from the possibly stale list).
   Future<({String me, String other, String conversationId})> _participants() async {
@@ -129,8 +136,11 @@ class _ConversationThreadScreenState extends ConsumerState<ConversationThreadScr
     if (user == null) throw StateError('not_signed_in');
     final id = _target ?? widget.conversationId;
     if (id == null) throw StateError('conversation_not_found');
-    var conv = ref.read(conversationByIdProvider(id)).valueOrNull;
-    conv ??= await ref.read(conversationByIdProvider(id).future);
+    final provider = conversationByIdProvider(id);
+    final snapshot = ref.read(provider);
+    // A failed speculative read must not prevent an ordinary send attempt.
+    if (!snapshot.isLoading && snapshot.valueOrNull == null) ref.invalidate(provider);
+    final conv = await ref.read(provider.future);
     if (conv == null) throw StateError('conversation_not_found');
     if (user.id != conv.cargoOwnerId && user.id != conv.carrierUserId) {
       throw StateError('not_a_participant');
@@ -466,6 +476,7 @@ class _ConversationThreadScreenState extends ConsumerState<ConversationThreadScr
             else
               ChatInputBar(
                 strings: strings,
+                onDraftStarted: _prepareDraft,
                 onSendText: _sendText,
                 onSendAttachment: _sendAttachment,
                 whatsappPhone: waPhone,

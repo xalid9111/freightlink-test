@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/autofix/autofix.dart';
 import '../../../../core/errors/app_exception.dart';
-import '../../../../models/cargo_model.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../data/cargo_feed_prefetch.dart';
 import '../../domain/cargo_feed_pages.dart';
@@ -34,17 +33,30 @@ class CargoFeedPager extends StateNotifier<CargoFeedState> {
     try {
       // The same requests already sent during start-up (main.dart), once.
       final pre = userId == null ? null : CargoFeedPrefetch.takePages(userId);
-      final parts = await Future.wait<Object>([
-        pre?.promoted ?? _repo.fetchFeedPromoted(),
-        pre?.page ?? _repo.fetchFeedPage(),
-        pre?.count ?? _repo.fetchFeedCount(),
-      ]);
-      if (!mounted) return;
-      final page = parts[1] as List<CargoModel>;
+      // Count is independent of ordering. Join it to the first update when
+      // fast, but never hold the cards (or discard them) for a slow counter.
+      final promoted = pre?.promoted ?? _repo.fetchFeedPromoted();
+      final first = pre?.page ?? _repo.fetchFeedPage();
+      int? count;
+      unawaited((pre?.count ?? _repo.fetchFeedCount()).then<void>((n) {
+        count = n;
+        if (mounted && state.ready && !state.legacy && state.error == null) {
+          state = state.copyWith(count: n);
+        }
+      }, onError: (Object e) {
+        // A partially installed 0109 still needs the original full feed.
+        if (mounted && isMissingFeedFunction(e)) {
+          state = state.copyWith(legacy: true, ready: true);
+        }
+        // A transient failure leaves the existing unknown-count placeholder.
+      }));
+      final parts = await Future.wait([promoted, first]);
+      if (!mounted || state.legacy) return;
+      final page = parts[1];
       state = state.copyWith(
-        promoted: parts[0] as List<CargoModel>,
+        promoted: parts[0],
         normal: page,
-        count: parts[2] as int,
+        count: count,
         complete: page.length < kCargoPageSize,
         ready: true,
         clearError: true,

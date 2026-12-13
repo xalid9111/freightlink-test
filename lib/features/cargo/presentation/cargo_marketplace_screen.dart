@@ -150,12 +150,9 @@ class CargoMarketplaceScreen extends ConsumerWidget {
         ),
       ),
       if (more)
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(32, 8, 32, math.max(96, MediaQuery.paddingOf(context).bottom + 16)),
-            // Near the end of the list: the next page (page by page, 0109).
-            child: _MoreSpinner(onShown: onMore),
-          ),
+        CargoPageEnd(
+          padding: EdgeInsets.fromLTRB(32, 8, 32, math.max(96, MediaQuery.paddingOf(context).bottom + 16)),
+          onShown: onMore,
         ),
     ];
 
@@ -180,7 +177,7 @@ class CargoMarketplaceScreen extends ConsumerWidget {
       }
       if (feed.loads.isEmpty) return [SliverToBoxAdapter(child: _EmptyMarketplace(strings: strings))];
       return tiles(feed.loads, pagedRows(feed.loads, complete: feed.complete, columns: kPhoneLoadColumns, rotation: _vipTurn()),
-          more: !feed.complete, onMore: () => ref.read(cargoFeedPagerProvider.notifier).loadMore());
+          more: !feed.complete, onMore: feed.loadingMore ? null : () => ref.read(cargoFeedPagerProvider.notifier).loadMore());
     }
 
     return Scaffold(
@@ -1192,15 +1189,34 @@ class _OutlinedAddButton extends StatelessWidget {
       );
 }
 
-/// The spinner at the end of the list; when it comes into view (near the
-/// end) it asks for the next page (page by page, 0109).
-class _MoreSpinner extends StatelessWidget {
+/// A SliverToBoxAdapter is mounted even far below the viewport. Request
+/// the next page during layout only when the end is within 700 logical
+/// pixels, including a short page or a retry without another scroll.
+class CargoPageEnd extends StatelessWidget {
+  final EdgeInsets padding;
   final VoidCallback? onShown;
-  const _MoreSpinner({this.onShown});
+  const CargoPageEnd({super.key, this.padding = EdgeInsets.zero, this.onShown});
 
   @override
   Widget build(BuildContext context) {
-    if (onShown != null) WidgetsBinding.instance.addPostFrameCallback((_) => onShown!());
-    return const Center(child: CircularProgressIndicator());
+    return SliverLayoutBuilder(builder: (context, constraints) {
+      final position = Scrollable.of(context).position;
+      final distance = constraints.precedingScrollExtent - position.pixels - constraints.viewportMainAxisExtent;
+      if (onShown != null && distance <= 700) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (context.mounted) onShown!();
+        });
+      }
+      // An invisible progress indicator must not keep producing frames.
+      return SliverToBoxAdapter(
+        child: Padding(
+          padding: padding,
+          child: TickerMode(
+            enabled: constraints.remainingPaintExtent > 0,
+            child: const Center(child: CircularProgressIndicator()),
+          ),
+        ),
+      );
+    });
   }
 }

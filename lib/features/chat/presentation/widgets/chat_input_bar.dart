@@ -33,6 +33,7 @@ class ChatInputBar extends StatefulWidget {
   final AppStrings strings;
   final Future<void> Function(String text) onSendText;
   final SendAttachment onSendAttachment;
+  final VoidCallback? onDraftStarted;
 
   /// The other person's number as the server released it (get_user_contact);
   /// null = not (yet) known / hidden. Read before the sheet opens, so the
@@ -47,6 +48,7 @@ class ChatInputBar extends StatefulWidget {
     required this.strings,
     required this.onSendText,
     required this.onSendAttachment,
+    this.onDraftStarted,
     this.whatsappPhone,
     this.offerWhatsApp = false,
   });
@@ -68,12 +70,18 @@ class _ChatInputBarState extends State<ChatInputBar> {
   Duration _elapsed = Duration.zero;
 
   bool get _recording => _rec != null;
-  bool get _hasText => _ctrl.text.trim().isNotEmpty;
+  bool _hasText = false;
 
   @override
   void initState() {
     super.initState();
-    _ctrl.addListener(() => setState(() {}));
+    _ctrl.addListener(() {
+      // Selection and subsequent edits do not change the mic/send button.
+      final hasText = _ctrl.text.trim().isNotEmpty;
+      if (hasText == _hasText) return;
+      setState(() => _hasText = hasText);
+      if (hasText) widget.onDraftStarted?.call();
+    });
   }
 
   @override

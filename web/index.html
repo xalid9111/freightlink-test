@@ -225,6 +225,26 @@
     <video id="startup-video" muted autoplay playsinline preload="none" aria-hidden="true"></video>
   </div>
   <!-- The Baş admin's logos (Admin → Loqolar, SQL 0124), the device's last copy. -->
+  <script id="public-start-rows">
+  // The first visit reads two public tables before Flutter runs. Pass each
+  // answer to Dart once. Never use the device cache as a fresh response.
+  (function () {
+    var pending = Object.create(null);
+    window.flKeepPublicStartRows = function (name, origin, rows) {
+      if (!Array.isArray(rows)) return;
+      var field = name === 'site_logos' ? 'url' : 'value';
+      if (!rows.every(function (r) {
+        return r && typeof r.slot === 'string' && (r[field] === null || typeof r[field] === 'string');
+      })) return;
+      pending[name] = {origin: origin, rows: rows};
+    };
+    window.flTakePublicStartRows = function (name, origin) {
+      var entry = pending[name];
+      delete pending[name];
+      return entry && entry.origin === origin ? JSON.stringify(entry.rows) : null;
+    };
+  })();
+  </script>
   <script id="site-logos">
 // The site's logos chosen by the Baş admin (owner, 15.11.2026, SQL 0124).
 // Runs right after the start-up logo is on the page, before the app loads:
@@ -570,6 +590,7 @@
       return r.json();
     }).then(function (rows) {
       if (!Array.isArray(rows)) throw new Error('site_logos');
+      if (!finished) window.flKeepPublicStartRows('site_logos', base, rows);
       var o = {};
       rows.forEach(function (r) {
         if (r && typeof r.slot === 'string' && typeof r.url === 'string' && /^https:[/][/]/.test(r.url)) o[r.slot] = r.url;
@@ -792,6 +813,8 @@
         if (!r.ok) throw new Error('startup config ' + r.status);
         return r.json();
       }).then(function (rows) {
+        if (finished) return;
+        window.flKeepPublicStartRows('startup_animations', base, rows);
         finish(startupConfigFromRows(rows, base));
       }).catch(function () { finish(null); });
     }
