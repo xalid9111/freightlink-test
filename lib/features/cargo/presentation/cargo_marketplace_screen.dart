@@ -60,15 +60,51 @@ const kFeedCacheExtent = 2000.0;
 /// listeners, so they cannot trigger a second build of the same cards.
 Record cargoRowsKey(CargoFeedState s) => (s.promoted, s.normal, s.ready, s.complete, s.legacy, s.error);
 
+/// A page append must not recreate the contents of every existing row.
+/// Keep only the mounted cell's widget. No list, position or old callback
+/// is retained. Theme, locale and provider updates still reach the row.
+class CargoPageCell extends StatefulWidget {
+  final CargoModel cargo;
+  final AppStrings strings;
+  final bool vip;
+  const CargoPageCell({super.key, required this.cargo, required this.strings, required this.vip});
+
+  @override
+  State<CargoPageCell> createState() => _CargoPageCellState();
+}
+
+class _CargoPageCellState extends State<CargoPageCell> {
+  Record? _inputs;
+  CargoListRow? _row;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final cargo = widget.cargo;
+    final inputs = (cargo, widget.strings, widget.vip, cargo.isPremiumAt(now), cargo.isVipAt(now));
+    if (inputs != _inputs) {
+      _inputs = inputs;
+      _row = CargoListRow(
+        cargo: cargo,
+        strings: widget.strings,
+        vip: widget.vip,
+        onTap: () => context.pushOnce('/cargo/${cargo.id}'),
+      );
+    }
+    return _row!;
+  }
+}
+
 /// Draw the visible rows and a short lead first. Restore the usual 2000 px
 /// buffer in small batches after the first page has painted. Never do the
 /// extra work while dragging or when another tab is active.
 class CargoFeedViewport extends StatefulWidget {
   final bool ready;
   final bool staged;
+  final int pageRows;
   final List<Widget> slivers;
 
-  const CargoFeedViewport({super.key, required this.ready, required this.staged, required this.slivers});
+  const CargoFeedViewport({super.key, required this.ready, required this.staged, this.pageRows = 0, required this.slivers});
 
   @override
   State<CargoFeedViewport> createState() => _CargoFeedViewportState();
@@ -96,6 +132,13 @@ class _CargoFeedViewportState extends State<CargoFeedViewport> {
   @override
   void didUpdateWidget(CargoFeedViewport oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // Appending a page near the end used to mount the next 10–16 cards
+    // in a single scroll frame. Keep a screen ahead, then refill at rest.
+    if (widget.staged && oldWidget.staged && oldWidget.ready && widget.pageRows > oldWidget.pageRows) {
+      _stage = math.min(_stage, 1);
+      _timer?.cancel();
+      _timer = null;
+    }
     _schedule();
   }
 
@@ -217,12 +260,7 @@ class CargoMarketplaceScreen extends ConsumerWidget {
                 child: TileRowWidth(
                   child: Column(children: [
                     for (final cell in row)
-                      CargoListRow(
-                        cargo: list[cell.index],
-                        strings: strings,
-                        vip: cell.vip,
-                        onTap: () => context.pushOnce('/cargo/${list[cell.index].id}'),
-                      ),
+                      CargoPageCell(cargo: list[cell.index], strings: strings, vip: cell.vip),
                   ]),
                 ),
               ),
@@ -283,6 +321,7 @@ class CargoMarketplaceScreen extends ConsumerWidget {
           child: CargoFeedViewport(
           ready: feed.ready && (feed.promoted.isNotEmpty || feed.normal.isNotEmpty),
           staged: !carriers && usePages,
+          pageRows: feed.normal.length,
           slivers: [
             SliverToBoxAdapter(
               child: Consumer(builder: (context, ref, _) {

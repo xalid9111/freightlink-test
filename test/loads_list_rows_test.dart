@@ -18,6 +18,7 @@ import 'package:freightlink/features/auth/presentation/providers/auth_providers.
 import 'package:freightlink/features/cargo/data/cargo_media_repository.dart';
 import 'package:freightlink/features/cargo/domain/vip_rows.dart';
 import 'package:freightlink/features/cargo/presentation/providers/cargo_media_providers.dart';
+import 'package:freightlink/features/cargo/presentation/cargo_marketplace_screen.dart' show CargoPageCell;
 import 'package:freightlink/features/cargo/presentation/widgets/cargo_card.dart';
 import 'package:freightlink/core/localization/locale_controller.dart';
 import 'package:freightlink/models/cargo_model.dart';
@@ -87,6 +88,39 @@ void main() {
     final rows = buildLoadRows(l, columns: 1, now: DateTime(2026, 11, 17), rotation: 0);
     expect(rows.every((r) => r.length == 1), isTrue);
     expect([for (final r in rows) r.single.vip], [false, true, false, true, false, true]);
+  });
+
+  testWidgets('appending a page keeps the same card, changing its data, language or VIP refreshes it', (t) async {
+    final az = lang('az');
+    var strings = az;
+    var cargo = load('p1');
+    var vip = false;
+    late StateSetter refresh;
+    await t.pumpWidget(host(StatefulBuilder(builder: (context, update) {
+      refresh = update;
+      return CargoPageCell(cargo: cargo, strings: strings, vip: vip);
+    }), az));
+    await t.pumpAndSettle();
+    CargoListRow card() => t.widget<CargoListRow>(find.byType(CargoListRow));
+    final old = card();
+    final route = t.widget(find.byKey(const ValueKey('row-route')));
+    refresh(() {});
+    await t.pump();
+    expect(card(), same(old));
+    expect(t.widget(find.byKey(const ValueKey('row-route'))), same(route));
+    refresh(() => vip = true);
+    await t.pump();
+    expect(card().vip, isTrue);
+    refresh(() => strings = lang('ru'));
+    await t.pump();
+    expect(card().strings, same(strings));
+    refresh(() => cargo = load('p1', price: 4300));
+    await t.pump();
+    expect(find.text('4 300'), findsOneWidget);
+    refresh(() => cargo = load('p2'));
+    await t.pump();
+    expect(find.byKey(const ValueKey('cargo-row-p1')), findsNothing);
+    expect(find.byKey(const ValueKey('cargo-row-p2')), findsOneWidget);
   });
 
   testWidgets('a profile arriving late updates only the avatar, not the price or route', (t) async {

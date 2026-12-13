@@ -123,6 +123,52 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  testWidgets('page append keeps visible loads, limits new rows during scroll and refills at rest', (t) async {
+    final built = <int>{};
+    Widget page(int n) => MaterialApp(
+          home: CargoFeedViewport(
+            ready: true,
+            staged: true,
+            pageRows: n,
+            slivers: [
+              SliverList.builder(
+                itemCount: n,
+                itemBuilder: (context, i) {
+                  built.add(i);
+                  return SizedBox(key: ValueKey(i), height: 120);
+                },
+              ),
+            ],
+          ),
+        );
+    addTearDown(() => WheelSignals.scrolling.value = false);
+    await t.pumpWidget(page(20));
+    for (var i = 0; i < 4; i++) {
+      await t.pump(const Duration(milliseconds: 170));
+    }
+    final pos = t.state<ScrollableState>(find.byType(Scrollable)).position;
+    pos.jumpTo(pos.maxScrollExtent - 600);
+    await t.pump();
+    final offset = pos.pixels;
+    final visible = t.getTopLeft(find.byKey(const ValueKey(11)));
+    WheelSignals.scrolling.value = true;
+    built.clear();
+    await t.pumpWidget(page(40));
+    await t.pump(const Duration(seconds: 1));
+    expect(pos.pixels, offset);
+    expect(t.getTopLeft(find.byKey(const ValueKey(11))), visible);
+    expect(built.where((i) => i >= 20).length, inInclusiveRange(1, 3));
+    expect(pos.maxScrollExtent, greaterThan(3000));
+    WheelSignals.scrolling.value = false;
+    for (var i = 0; i < 3; i++) {
+      await t.pump(const Duration(milliseconds: 170));
+    }
+    expect(built, contains(30));
+    expect(pos.pixels, offset);
+    expect(t.widget<CustomScrollView>(find.byType(CustomScrollView)).cacheExtent, kFeedCacheExtent);
+    await t.pumpWidget(const SizedBox());
+  });
+
   test('wait for VIP ordering, but not for the count; reuse all three startup reads', () async {
     final feed = _Feed();
     CargoFeedPrefetch.start(feed, 'owner');
