@@ -111,7 +111,8 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
   /// its filter button has scrolled away above, a "Filtrlər" pill stands on
   /// the right just above the floating bar; back up, it goes away.
   final _searchKey = GlobalKey();
-  bool _floatFilters = false;
+  // Only the overlay changes when the search line leaves the viewport.
+  final _floatFilters = ValueNotifier(false);
 
   void _checkFloatFilters(ScrollMetrics m) {
     final box = _searchKey.currentContext?.findRenderObject() as RenderBox?;
@@ -120,7 +121,7 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
       top: MediaQuery.paddingOf(context).top,
       pixels: m.pixels,
     );
-    if (away != _floatFilters) setState(() => _floatFilters = away);
+    _floatFilters.value = away;
   }
 
   final _vipTurn = VipTurnHold();
@@ -135,6 +136,7 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
 
   @override
   void dispose() {
+    _floatFilters.dispose();
     _search.dispose();
     super.dispose();
   }
@@ -336,19 +338,23 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
       Positioned(
         right: 16,
         bottom: MediaQuery.paddingOf(context).bottom + 12,
-        child: IgnorePointer(
-          ignoring: !_floatFilters,
-          child: AnimatedSlide(
-            offset: _floatFilters ? Offset.zero : const Offset(0, 0.4),
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOut,
-            child: AnimatedOpacity(
-              opacity: _floatFilters ? 1 : 0,
+        child: ValueListenableBuilder<bool>(
+          valueListenable: _floatFilters,
+          child: MarketFloatingFilters(
+            s: s,
+            active: filter.hasDetails,
+            onTap: () => _openFilters(context, s, ref.read(marketFilterProvider)),
+          ),
+          builder: (_, visible, button) => IgnorePointer(
+            ignoring: !visible,
+            child: AnimatedSlide(
+              offset: visible ? Offset.zero : const Offset(0, 0.4),
               duration: const Duration(milliseconds: 200),
-              child: MarketFloatingFilters(
-                s: s,
-                active: filter.hasDetails,
-                onTap: () => _openFilters(context, s, ref.read(marketFilterProvider)),
+              curve: Curves.easeOut,
+              child: AnimatedOpacity(
+                opacity: visible ? 1 : 0,
+                duration: const Duration(milliseconds: 200),
+                child: button,
               ),
             ),
           ),

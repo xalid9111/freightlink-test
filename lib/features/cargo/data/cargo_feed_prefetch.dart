@@ -1,7 +1,31 @@
 import '../../../models/cargo_model.dart';
 import '../domain/cargo_repository.dart';
 
-typedef CargoFeedStartParts = ({Future<List<CargoModel>> promoted, Future<List<CargoModel>> page, Future<int> count});
+/// Retain a completed startup response along with its future. When both
+/// lists are already here the very first frame can contain real cards.
+class CargoFeedStartParts {
+  final Future<List<CargoModel>> promoted;
+  final Future<List<CargoModel>> page;
+  final Future<int> count;
+  List<CargoModel>? _vip;
+  List<CargoModel>? _normal;
+  int? _total;
+
+  CargoFeedStartParts._(this.promoted, this.page, this.count) {
+    // Errors stay on the original futures for the pager to handle.
+    promoted.then<void>((v) => _vip = v, onError: (Object _) {});
+    page.then<void>((v) => _normal = v, onError: (Object _) {});
+    count.then<void>((v) => _total = v, onError: (Object _) {});
+  }
+
+  ({List<CargoModel> promoted, List<CargoModel> page})? get ready {
+    final vip = _vip;
+    final normal = _normal;
+    return vip == null || normal == null ? null : (promoted: vip, page: normal);
+  }
+
+  int? get total => _total;
+}
 
 /// Faster first Yüklər page (owner, 08.11.2026): the Loads page's first
 /// requests are sent while the app is still starting (main.dart, right
@@ -27,12 +51,7 @@ class CargoFeedPrefetch {
   /// whole feed.
   static void start(CargoRepository repo, String? userId) {
     final parts = (promoted: repo.fetchFeedPromoted(), page: repo.fetchFeedPage(), count: repo.fetchFeedCount());
-    // An error is shown by the page that uses it (the usual retry), never
-    // reported as an "unhandled" one when no page asks for it.
-    for (final f in <Future<Object>>[parts.promoted, parts.page, parts.count]) {
-      f.then((_) {}, onError: (_) {});
-    }
-    _pages = parts;
+    _pages = CargoFeedStartParts._(parts.promoted, parts.page, parts.count);
     _userId = userId;
     _at = DateTime.now();
   }

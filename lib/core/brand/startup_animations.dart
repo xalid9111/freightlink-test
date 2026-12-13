@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show FileOptions;
 
 import '../config/supabase_config.dart';
+import '../startup/public_start_rows_stub.dart'
+    if (dart.library.js_interop) '../startup/public_start_rows_web.dart';
 import 'startup_animations_stub.dart'
     if (dart.library.js_interop) 'startup_animations_web.dart' as platform;
 import 'startup_video_format.dart';
@@ -76,7 +78,8 @@ class StartupAnimations {
   static Future<void> load() async {
     final revision = ++_revision;
     try {
-      final rows = await SupabaseConfig.client
+      final early = revision == 1 ? takePublicStartRows('startup_animations') : null;
+      final rows = early ?? await SupabaseConfig.client
           .from('startup_animations')
           .select('slot,value')
           .timeout(const Duration(seconds: 10));

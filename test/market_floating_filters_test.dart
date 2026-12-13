@@ -41,6 +41,11 @@ void main() {
     final src = File('lib/features/market/presentation/market_home_screen.dart').readAsStringSync();
     expect(src.contains('_checkFloatFilters(n.metrics)'), isTrue);
     expect(src.contains('key: _searchKey'), isTrue);
+    final check = src.split('void _checkFloatFilters').last.split('final _vipTurn').first;
+    expect(check, isNot(contains('setState(')), reason: 'scrolling must not rebuild the entire ad grid');
+    expect(check, contains('_floatFilters.value = away'));
+    expect(src, contains('valueListenable: _floatFilters'));
+    expect(src, contains('_floatFilters.dispose()'));
     expect(src.contains('bottom: MediaQuery.paddingOf(context).bottom + 12'), isTrue);
   });
 }

@@ -8,6 +8,8 @@ import 'package:flutter/painting.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show FileOptions;
 
 import '../config/supabase_config.dart';
+import '../startup/public_start_rows_stub.dart'
+    if (dart.library.js_interop) '../startup/public_start_rows_web.dart';
 import '../widgets/framed_image.dart';
 import 'site_logos_js_stub.dart' if (dart.library.js_interop) 'site_logos_js_web.dart' as js;
 
@@ -48,7 +50,7 @@ class SiteLogos {
   /// After start: the saved logos (a missing table = the built-in ones).
   static Future<void> load() async {
     try {
-      final rows =
+      final rows = takePublicStartRows('site_logos') ??
           await SupabaseConfig.client.from('site_logos').select('slot,url').timeout(const Duration(seconds: 10));
       applyRows([for (final r in rows as List) Map<String, dynamic>.from(r as Map)]);
     } catch (_) {}
