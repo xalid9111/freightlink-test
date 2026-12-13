@@ -1,24 +1,66 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../utils/light_image.dart' show avatarLightUrl, kLightImageHeaders;
 import 'framed_image.dart';
 
 /// Round profile photo with initials fallback and an optional online dot.
-class UserAvatar extends StatelessWidget {
+class UserAvatar extends StatefulWidget {
   final String? imageUrl;
   final String initials;
   final double radius;
   /// null = no presence dot; true/false = green/grey dot.
   final bool? online;
 
-  const UserAvatar({super.key, this.imageUrl, required this.initials, this.radius = 19, this.online});
+  /// Ask the image service for the photo at its drawn size (WebP) instead
+  /// of the full upload, falling back to the original address once if that
+  /// fails (owner, 13.12.2026: Yüklər rows; [avatarLightUrl]). Off = as
+  /// before.
+  final bool light;
+
+  const UserAvatar({super.key, this.imageUrl, required this.initials, this.radius = 19, this.online, this.light = false});
+
+  @override
+  State<UserAvatar> createState() => _UserAvatarState();
+}
+
+class _UserAvatarState extends State<UserAvatar> {
+  bool _original = false;
+
+  @override
+  void didUpdateWidget(UserAvatar old) {
+    super.didUpdateWidget(old);
+    if (old.imageUrl != widget.imageUrl) _original = false;
+  }
+
+  void _useOriginal() {
+    if (_original) return;
+    scheduleMicrotask(() {
+      if (mounted && !_original) setState(() => _original = true);
+    });
+  }
+
+  /// The picture decoded at [px] wide: the light copy (already that size,
+  /// never shrunk again on the phone) or the original shrunk as before.
+  ImageProvider _image(String url, int px) {
+    final light = widget.light && !_original ? avatarLightUrl(url, px) : null;
+    if (light != null) return NetworkImage(light, headers: kLightImageHeaders);
+    return ResizeImage(NetworkImage(url), width: px);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final hasImage = imageUrl != null && imageUrl!.isNotEmpty;
+    final imageUrl = widget.imageUrl;
+    final radius = widget.radius;
+    final initials = widget.initials;
+    final online = widget.online;
+    final hasImage = imageUrl != null && imageUrl.isNotEmpty;
     // The place / zoom the owner chose in "Yerini düzəlt" (owner, 29.10.2026).
     final framing = ImageFraming.of(imageUrl);
     final framed = hasImage && !framing.isDefault;
+    final lightTry = widget.light && !_original && hasImage && avatarLightUrl(imageUrl, 1) != null;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -27,11 +69,12 @@ class UserAvatar extends StatelessWidget {
           backgroundColor: AppColors.cardAlt,
           // Decoded at the size it is shown (×3 for sharp retina), not at
           // the full upload size — saves a lot of memory on iPhones.
-          foregroundImage: hasImage && !framed ? ResizeImage(NetworkImage(imageUrl!), width: (radius * 6).round()) : null,
+          foregroundImage: hasImage && !framed ? _image(imageUrl, (radius * 6).round()) : null,
           // A picture that cannot be shown (e.g. an animated GIF the
           // browser fails to decode, AutoFix 08.11.2026): the initials
           // stay, as for a user without a photo — not an app error.
-          onForegroundImageError: hasImage && !framed ? (_, __) {} : null,
+          // A light copy that fails: once more with the original address.
+          onForegroundImageError: hasImage && !framed ? (_, __) => lightTry ? _useOriginal() : null : null,
           child: Text(initials, style: AppFonts.display(size: radius * 0.85, color: AppColors.text)),
         ),
         if (framed)
@@ -40,9 +83,12 @@ class UserAvatar extends StatelessWidget {
             height: radius * 2,
             child: ClipOval(
               child: FramedImage(
-                image: ResizeImage(NetworkImage(imageUrl!), width: (radius * 6 * framing.z).round().clamp(1, 1600)),
+                image: _image(imageUrl, (radius * 6 * framing.z).round().clamp(1, 1600)),
                 framing: framing,
-                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                errorBuilder: (_, __, ___) {
+                  if (lightTry) _useOriginal();
+                  return const SizedBox.shrink();
+                },
               ),
             ),
           ),
@@ -54,7 +100,7 @@ class UserAvatar extends StatelessWidget {
               width: radius * 0.62,
               height: radius * 0.62,
               decoration: BoxDecoration(
-                color: online! ? AppColors.online : AppColors.textSoft,
+                color: online ? AppColors.online : AppColors.textSoft,
                 shape: BoxShape.circle,
                 border: Border.all(color: AppColors.hero, width: 2),
               ),

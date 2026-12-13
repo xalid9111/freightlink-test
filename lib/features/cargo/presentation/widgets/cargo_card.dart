@@ -596,6 +596,9 @@ class CargoListRow extends ConsumerWidget {
                       imageUrl: poster?.avatarUrl,
                       initials: _initialsOf(posterName),
                       radius: (sideSize - 7) / 2,
+                      // The photo at its drawn size, not the 1024 px upload
+                      // (owner, 13.12.2026: stops while scrolling).
+                      light: true,
                     ),
                   ),
                   const SizedBox(width: 10),
