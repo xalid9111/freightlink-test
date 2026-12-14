@@ -17,6 +17,7 @@ import '../../../services/geo_service.dart';
 import '../data/services_repository.dart';
 import 'service_search_logic.dart';
 import 'service_widgets.dart';
+import 'service_design_card.dart';
 import 'services_providers.dart';
 import '../../../core/router/safe_navigation.dart';
 import '../../../core/widgets/map_tiles.dart';
@@ -1092,10 +1093,62 @@ class ServiceListCard extends StatelessWidget {
     return h > 0 ? s.t('map_duration_hm', {'h': '$h', 'm': '$m'}) : s.t('map_duration_m', {'m': '$m'});
   }
 
+  /// While a pin selects it: the way there, Zəng et / Mesaj yaz, reviews.
+  Widget _selectedPart() => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(color: AppColors.routeSoft, borderRadius: BorderRadius.circular(10)),
+          child: Row(
+            children: [
+              Icon(Icons.route, size: 18, color: AppColors.route),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  !hasRealCoords(p.lat, p.lng)
+                      ? s.t('svc_no_pin')
+                      : !hasGps
+                      ? s.t('svc_route_need_gps')
+                      : route == null
+                          ? s.t('svc_route_loading')
+                          : route!.isRoad
+                              ? s.t('svc_route_info', {
+                                  'km': fmtKm(route!.distanceKm),
+                                  'time': route!.durationMin == null ? '—' : _duration(route!.durationMin!),
+                                })
+                              : s.t('svc_route_straight', {'km': fmtKm(route!.distanceKm)}),
+                  style: TextStyle(fontSize: 12.5, color: AppColors.newFg),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        ServiceContactBar(p: p, s: s, dense: true),
+        const SizedBox(height: 6),
+        ServiceReviewRow(p: p, s: s),
+        ],
+      );
+
   @override
   Widget build(BuildContext context) {
     final type = p.markerType;
     final cats = _catNames();
+    // The phone's design (owner, 14.12.2026): the park card's look.
+    if (RailDesign.of(context)) {
+      return ServiceDesignCard(
+        p: p,
+        s: s,
+        kindLine: [s.t(shop ? 'svc_shop' : serviceMarkerLabelKey(type)), if (cats.isNotEmpty) cats].join(' · '),
+        selected: selected,
+        promo: promo,
+        onTap: onTap,
+        footer: selected ? _selectedPart() : null,
+      );
+    }
     return Material(
       color: selected ? AppColors.cardAlt : AppColors.card,
       borderRadius: BorderRadius.circular(14),
@@ -1191,38 +1244,7 @@ class ServiceListCard extends StatelessWidget {
               ),
               if (selected) ...[
                 const SizedBox(height: 8),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  decoration: BoxDecoration(color: AppColors.routeSoft, borderRadius: BorderRadius.circular(10)),
-                  child: Row(
-                    children: [
-                      Icon(Icons.route, size: 18, color: AppColors.route),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          !hasRealCoords(p.lat, p.lng)
-                              ? s.t('svc_no_pin')
-                              : !hasGps
-                              ? s.t('svc_route_need_gps')
-                              : route == null
-                                  ? s.t('svc_route_loading')
-                                  : route!.isRoad
-                                      ? s.t('svc_route_info', {
-                                          'km': fmtKm(route!.distanceKm),
-                                          'time': route!.durationMin == null ? '—' : _duration(route!.durationMin!),
-                                        })
-                                      : s.t('svc_route_straight', {'km': fmtKm(route!.distanceKm)}),
-                          style: TextStyle(fontSize: 12.5, color: AppColors.newFg),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 8),
-                ServiceContactBar(p: p, s: s, dense: true),
-                const SizedBox(height: 6),
-                ServiceReviewRow(p: p, s: s),
+                _selectedPart(),
               ],
             ],
           ),

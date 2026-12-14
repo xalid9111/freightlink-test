@@ -10,31 +10,56 @@ import '../../covers/profile_covers.dart' show CoverSection, placeMediaProvider;
 import '../../favorites/favorites.dart' show FavKind, LikeHeart;
 import '../domain/tir_park.dart';
 
-/// A park in "Yaxınlıqda olan TIR parkları" on the phone's design (owner's
-/// picture, 14.12.2026): the park's own round picture (its profile picture,
-/// else the name's initials), the name, "56 km ›", and the heart and
-/// "Paylaş" half over the card's upper right edge, as on the load cards.
-/// The picture and the name open the park's page; the rest selects it (the
-/// way there on the map + [footer]), as the old card did.
-class TirParkDesignCard extends ConsumerWidget {
-  final TirPark park;
-  final double? km;
+/// A place in the map pages' lists on the phone's design (owner's picture,
+/// 14.12.2026; services and shops the same, owner "park kartı kimi et"):
+/// the place's own round picture (its profile picture, else the name's
+/// initials), the name, "56 km ›", and the heart and "Paylaş" half over the
+/// card's upper right edge, as on the load cards.
+class PlaceDesignCard extends StatelessWidget {
+  /// 'tp' (park) or 'svc' (service / shop): the keys' prefix.
+  final String keyPrefix;
+  final String id, name;
+  final String? logo;
+  final String? kmText;
   final AppStrings s;
   final bool selected;
   final VoidCallback onTap;
+
+  /// The picture, the name and "km ›" (null = [onTap]).
   final VoidCallback? onOpen;
-  final Widget? badge, footer, booking;
-  const TirParkDesignCard(
-      {super.key,
-      required this.park,
-      required this.km,
-      required this.s,
-      required this.onTap,
-      this.selected = false,
-      this.onOpen,
-      this.badge,
-      this.footer,
-      this.booking});
+
+  /// Next to the name (the real blue badge, PRO …) and under it (a line of
+  /// text, the promotion mark, "waiting for approval" …).
+  final List<Widget> nameTrailing;
+  final List<Widget> under;
+
+  /// Under the card's row: the way there / contact while selected, booking.
+  final List<Widget> below;
+
+  /// The heart (null = none, e.g. a park not approved yet).
+  final FavKind? favKind;
+
+  /// "Paylaş": the page's link and a short text.
+  final String sharePath, shareText;
+
+  const PlaceDesignCard({
+    super.key,
+    required this.keyPrefix,
+    required this.id,
+    required this.name,
+    required this.logo,
+    required this.kmText,
+    required this.s,
+    required this.onTap,
+    required this.sharePath,
+    required this.shareText,
+    this.selected = false,
+    this.onOpen,
+    this.nameTrailing = const [],
+    this.under = const [],
+    this.below = const [],
+    this.favKind,
+  });
 
   /// How far the round buttons stand over the card's top edge.
   static const double buttonsLift = 16;
@@ -47,11 +72,7 @@ class TirParkDesignCard extends ConsumerWidget {
 
   Future<void> _share(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
-    final copied = await shareOrCopy(
-      title: 'TırLink',
-      text: [park.name, if ((park.city ?? '').isNotEmpty) park.city!].join(' · '),
-      url: appPageLink('/tirpark/p/${park.id}'),
-    );
+    final copied = await shareOrCopy(title: 'TırLink', text: shareText, url: appPageLink(sharePath));
     if (copied) {
       messenger
         ..hideCurrentSnackBar()
@@ -60,12 +81,11 @@ class TirParkDesignCard extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final night = !AppColors.isDay;
-    final logo = ref.watch(placeMediaProvider((CoverSection.park, park.id))).valueOrNull?.logo;
     final open = onOpen ?? onTap;
     Widget opens(String key, Widget child) => GestureDetector(
-          key: ValueKey('$key-${park.id}'),
+          key: ValueKey('$keyPrefix-$key-$id'),
           behavior: HitTestBehavior.opaque,
           onTap: open,
           child: child,
@@ -94,56 +114,59 @@ class TirParkDesignCard extends ConsumerWidget {
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          key: ValueKey('tp-card-${park.id}'),
+          key: ValueKey('$keyPrefix-card-$id'),
           borderRadius: BorderRadius.circular(18),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 14, 10, 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
               Row(children: [
-                opens(
-                  'tp-photo',
-                  UserAvatar(key: ValueKey('tp-logo-${park.id}'), imageUrl: logo, initials: initialsOf(park.name), radius: 22),
-                ),
+                opens('photo', UserAvatar(key: ValueKey('$keyPrefix-logo-$id'), imageUrl: logo, initials: initialsOf(name), radius: 22)),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                    // Room on the right for the heart and "Paylaş" above.
+                    // Room on the right for the heart and "Paylaş" above
+                    // (with a distance its column already stands there).
                     Padding(
-                      padding: const EdgeInsets.only(right: 2 * buttonSize - 20),
+                      padding: EdgeInsets.only(right: kmText == null ? 2 * buttonSize - 20 : 0),
                       child: opens(
-                        'tp-name',
-                        Text(park.name,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.text)),
+                        'name',
+                        Row(children: [
+                          Flexible(
+                            child: Text(name,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.text)),
+                          ),
+                          for (final w in nameTrailing) ...[const SizedBox(width: 5), w],
+                        ]),
                       ),
                     ),
-                    if (badge != null) ...[const SizedBox(height: 4), badge!],
-                    if (park.isPending)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(s.t('tp_pending'),
-                            key: ValueKey('tp-pending-${park.id}'), style: TextStyle(fontSize: 12.5, color: AppColors.promoVip)),
-                      ),
+                    for (final w in under) Padding(padding: const EdgeInsets.only(top: 4), child: w),
                   ]),
                 ),
                 const SizedBox(width: 8),
                 Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   const SizedBox(height: 18),
                   opens(
-                    'tp-km',
+                    'km',
                     Row(mainAxisSize: MainAxisSize.min, children: [
-                      if (km != null)
-                        Text(distanceLabel(km!),
-                            key: ValueKey('tp-km-text-${park.id}'), style: TextStyle(fontSize: 19, color: AppColors.textSoft)),
+                      // A long distance shrinks; it never squeezes the name.
+                      if (kmText != null)
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 84),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(kmText!,
+                                key: ValueKey('$keyPrefix-km-text-$id'), style: TextStyle(fontSize: 19, color: AppColors.textSoft)),
+                          ),
+                        ),
                       Icon(Icons.chevron_right, size: 22, color: AppColors.textSoft),
                     ]),
                   ),
                 ]),
               ]),
-              if (booking != null) ...[const SizedBox(height: 8), booking!],
-              if (selected && footer != null) ...[const SizedBox(height: 8), footer!],
+              for (final w in below) Padding(padding: const EdgeInsets.only(top: 8), child: w),
             ]),
           ),
         ),
@@ -156,15 +179,14 @@ class TirParkDesignCard extends ConsumerWidget {
         top: 0,
         right: 20,
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          // The heart only on an approved park (as on its page, 0106).
-          if (park.isApproved) ...[
-            round(LikeHeart(kind: FavKind.park, id: park.id, size: 20, compact: true)),
+          if (favKind != null) ...[
+            round(LikeHeart(kind: favKind!, id: id, size: 20, compact: true)),
             const SizedBox(width: 8),
           ],
           Tooltip(
             message: s.t('row_share'),
             child: InkResponse(
-              key: ValueKey('tp-share-${park.id}'),
+              key: ValueKey('$keyPrefix-share-$id'),
               onTap: () => _share(context),
               radius: buttonSize / 2 + 4,
               child: round(Icon(Icons.ios_share, size: 19, color: AppColors.text)),
@@ -174,4 +196,56 @@ class TirParkDesignCard extends ConsumerWidget {
       ),
     ]);
   }
+}
+
+/// A park in "Yaxınlıqda olan TIR parkları" (owner's picture, 14.12.2026).
+/// The picture and the name open the park's page; the rest selects it (the
+/// way there on the map + [footer]), as the old card did.
+class TirParkDesignCard extends ConsumerWidget {
+  final TirPark park;
+  final double? km;
+  final AppStrings s;
+  final bool selected;
+  final VoidCallback onTap;
+  final VoidCallback? onOpen;
+  final Widget? badge, footer, booking;
+  const TirParkDesignCard(
+      {super.key,
+      required this.park,
+      required this.km,
+      required this.s,
+      required this.onTap,
+      this.selected = false,
+      this.onOpen,
+      this.badge,
+      this.footer,
+      this.booking});
+
+  static String initialsOf(String name) => PlaceDesignCard.initialsOf(name);
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => PlaceDesignCard(
+        keyPrefix: 'tp',
+        id: park.id,
+        name: park.name,
+        logo: ref.watch(placeMediaProvider((CoverSection.park, park.id))).valueOrNull?.logo,
+        kmText: km == null ? null : distanceLabel(km!),
+        s: s,
+        selected: selected,
+        onTap: onTap,
+        onOpen: onOpen,
+        under: [
+          if (badge != null) badge!,
+          if (park.isPending)
+            Text(s.t('tp_pending'), key: ValueKey('tp-pending-${park.id}'), style: TextStyle(fontSize: 12.5, color: AppColors.promoVip)),
+        ],
+        below: [
+          if (booking != null) booking!,
+          if (selected && footer != null) footer!,
+        ],
+        // The heart only on an approved park (as on its page, 0106).
+        favKind: park.isApproved ? FavKind.park : null,
+        sharePath: '/tirpark/p/${park.id}',
+        shareText: [park.name, if ((park.city ?? '').isNotEmpty) park.city!].join(' · '),
+      );
 }
