@@ -1,0 +1,156 @@
+import 'package:flutter/material.dart';
+
+import '../theme/app_theme.dart';
+import 'floating_nav.dart' show FloatingNavItem;
+
+/// The phone's left orange rail (owner's design, 14.12.2026 — replaces the
+/// floating capsule on the phone; the computer keeps its sidebar): an
+/// orange tab hugging the left edge in the middle of the screen, its top
+/// and bottom ends curving into the edge; the sections one under another
+/// (icon + one-line name); the open one stands in a round button that
+/// reaches a little past the rail. Pages of the tabs sit to its right
+/// ([SideRail.room]); a sheet / dialog / menu opened in a tab makes it step
+/// aside, as the capsule did.
+class SideRail {
+  SideRail._();
+
+  /// The orange tab's width.
+  static const double width = 54;
+
+  /// The open section's round button.
+  static const double knob = 58;
+
+  /// Room the pages leave on the left (the rail + the part of the round
+  /// button past it + a small gap).
+  static const double room = 64;
+
+  /// One section's height.
+  static const double slot = 70;
+
+  /// The curved ends above and below the sections.
+  static const double end = 46;
+
+  static double height(int items) => items * slot + 2 * end;
+}
+
+class SideRailNav extends StatelessWidget {
+  final List<FloatingNavItem> items;
+  final int current;
+  final ValueChanged<int> onTap;
+
+  /// Stepped aside (a sheet / dialog is open): slides left and fades out.
+  final bool hidden;
+  const SideRailNav({super.key, required this.items, required this.current, required this.onTap, this.hidden = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      ignoring: hidden,
+      child: AnimatedSlide(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOutCubic,
+        offset: hidden ? const Offset(-1.2, 0) : Offset.zero,
+        child: AnimatedOpacity(
+          duration: const Duration(milliseconds: 160),
+          opacity: hidden ? 0 : 1,
+          child: SizedBox(
+            key: const ValueKey('side-rail'),
+            width: SideRail.room,
+            height: SideRail.height(items.length),
+            child: CustomPaint(
+              painter: _RailPainter(AppColors.accent, AppColors.isDay),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: SideRail.end),
+                child: Column(children: [
+                  for (final it in items)
+                    SizedBox(height: SideRail.slot, child: _slot(it, it.branch == current)),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _slot(FloatingNavItem it, bool selected) {
+    final day = AppColors.isDay;
+    // On the orange: dark marks at night, white ones by day (the design).
+    final onRail = day ? Colors.white : AppColors.background;
+    final color = selected ? AppColors.accent : onRail;
+    Widget icon = Icon(selected ? it.selectedIcon : it.icon, color: color, size: selected ? 26 : 27);
+    if (it.badge > 0) {
+      icon = Badge(label: Text(it.badge > 99 ? '99+' : '${it.badge}'), child: icon);
+    }
+    final label = SizedBox(
+      width: selected ? SideRail.knob - 8 : SideRail.width - 4,
+      height: 14,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(it.label,
+            maxLines: 1,
+            softWrap: false,
+            style: TextStyle(fontSize: selected ? 9.5 : 11, fontWeight: selected ? FontWeight.w500 : FontWeight.w400, color: color)),
+      ),
+    );
+    final mark = Column(mainAxisSize: MainAxisSize.min, children: [icon, const SizedBox(height: 2), label]);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: it.label,
+      child: GestureDetector(
+        key: ValueKey('nav-${it.branch}'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => onTap(it.branch),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: selected
+              ? Padding(
+                  padding: const EdgeInsets.only(left: 2),
+                  child: Container(
+                    width: SideRail.knob,
+                    height: SideRail.knob,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: day ? AppColors.card : AppColors.hero,
+                      border: Border.all(color: day ? AppColors.accent : AppColors.line, width: day ? 2.5 : 2),
+                      boxShadow: [
+                        BoxShadow(color: Colors.black.withValues(alpha: day ? 0.18 : 0.45), blurRadius: 8, offset: const Offset(0, 3)),
+                      ],
+                    ),
+                    alignment: Alignment.center,
+                    child: mark,
+                  ),
+                )
+              : SizedBox(width: SideRail.width, child: Center(child: mark)),
+        ),
+      ),
+    );
+  }
+}
+
+/// The orange tab: straight on the left edge, its top and bottom ends
+/// curving smoothly into the edge (the design's wave).
+class _RailPainter extends CustomPainter {
+  final Color color;
+  final bool day;
+  const _RailPainter(this.color, this.day);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const w = SideRail.width;
+    const e = SideRail.end;
+    final h = size.height;
+    final p = Path()
+      ..moveTo(0, 0)
+      ..cubicTo(0, e * 0.45, w, e * 0.35, w, e)
+      ..lineTo(w, h - e)
+      ..cubicTo(w, h - e * 0.35, 0, h - e * 0.45, 0, h)
+      ..close();
+    canvas.drawShadow(p, Colors.black, day ? 2 : 4, false);
+    canvas.drawPath(p, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_RailPainter old) => old.color != color || old.day != day;
+}

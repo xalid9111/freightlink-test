@@ -20,6 +20,7 @@ import '../notify/message_alert.dart';
 import '../notify/notify_settings.dart';
 import '../../models/group_models.dart';
 import 'floating_nav.dart';
+import 'side_rail_nav.dart';
 import 'safe_navigation.dart';
 import '../widgets/tirlink_wordmark.dart';
 import '../notify/web_push.dart';
@@ -139,41 +140,57 @@ class MainShell extends ConsumerWidget {
     // navigator itself keeps the phone's own bottom safe area, so a sheet
     // opened in a tab is laid out as before (the capsule steps aside).
     // With the keyboard open the capsule is not there, as before.
+    // Phone (owner's design, 14.12.2026): the left orange rail in place of
+    // the floating capsule (side_rail_nav.dart). The tab pages sit to its
+    // right and see a screen that much narrower; nothing is under a bar at
+    // the bottom any more (FloatingNavScope 0). A sheet / dialog opened in
+    // a tab makes the rail step aside, as the capsule did.
     final outer = MediaQuery.of(context);
-    final keyboard = outer.viewInsets.bottom > 0;
-    final space = keyboard ? 0.0 : FloatingNav.space(outer.viewPadding.bottom);
+    final pageData = outer.removeViewInsets(removeBottom: true).copyWith(
+          size: Size(outer.size.width - SideRail.room, outer.size.height),
+          padding: outer.padding.copyWith(left: 0),
+          viewPadding: outer.viewPadding.copyWith(left: 0),
+        );
     return ResumeRefresher(
       child: Scaffold(
-        extendBody: true,
         body: Column(
           children: [
             const _RestrictedBanner(),
             Expanded(
-              child: MediaQuery(
-                data: outer.removeViewInsets(removeBottom: true),
-                child: FloatingNavScope(space: space, child: navigationShell),
-              ),
+              child: Stack(children: [
+                Positioned.fill(
+                  left: SideRail.room,
+                  child: MediaQuery(
+                    data: pageData,
+                    child: FloatingNavScope(space: 0, child: navigationShell),
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  child: Center(
+                    child: ValueListenableBuilder<int>(
+                      valueListenable: ShellOverlayObserver.open,
+                      builder: (context, open, _) => SideRailNav(
+                        items: items,
+                        current: navigationShell.currentIndex,
+                        onTap: goTo,
+                        hidden: open > 0,
+                      ),
+                    ),
+                  ),
+                ),
+              ]),
             ),
           ],
         ),
-        bottomNavigationBar: keyboard
-            ? null
-            : ValueListenableBuilder<int>(
-                valueListenable: ShellOverlayObserver.open,
-                builder: (context, open, _) => _BottomBar(
-                  items: items,
-                  current: navigationShell.currentIndex,
-                  onTap: goTo,
-                  hidden: open > 0,
-                ),
-              ),
       ),
     );
   }
 }
 
 /// The phone's bottom bar: the floating capsule.
-typedef _BottomBar = FloatingNavBar;
 
 List<_NavItem> _navItems(AppStrings strings, int unread, [Map<NewItemsSection, int> fresh = const {}]) => <_NavItem>[
       _NavItem(0, Icons.local_shipping_outlined, Icons.local_shipping, strings.t('nav_home')),
