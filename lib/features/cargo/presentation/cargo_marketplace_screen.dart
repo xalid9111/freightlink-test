@@ -3,6 +3,7 @@ import '../../notices/notices.dart' show NoticeBell;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import '../../promo/promo_cross.dart' show PlaceCrossStrip;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -191,10 +192,12 @@ class CargoMarketplaceScreen extends ConsumerWidget {
 
     final bg = useYuklerBackground(context);
     // The page's top (header, map, load types, route search, Yüklər |
-    // Daşıyıcılar). On the designed phone page it stands still and only the
-    // ads under it scroll (owner's picture, 14.12.2026: "qırmızı xətt" —
-    // "xəttin üstü sabit"); elsewhere it scrolls with the page as before.
-    final top = <Widget>[
+    // Daşıyıcılar). On the designed phone page it stands above the ads
+    // (owner's picture, 14.12.2026: "qırmızı xətt"); while the ads are
+    // scrolled up the header, map and load types step aside and only the
+    // route search and Yüklər | Daşıyıcılar stay (owner, 14.12.2026:
+    // "səninlə razıyam"); elsewhere it scrolls with the page as before.
+    final hideable = <Widget>[
       _Hero(
           strings: strings,
           count: usePages ? (feed.count ?? 0) : cargoList.length,
@@ -205,6 +208,8 @@ class CargoMarketplaceScreen extends ConsumerWidget {
         padding: EdgeInsets.fromLTRB(16 + rail, 14, 16, 0),
         child: CargoTypeTiles(strings: strings, tileHeight: 64),
       ),
+    ];
+    final pinned = <Widget>[
       _RouteSearch(strings: strings, left: rail),
       // Yüklər | Daşıyıcılar (owner's picture, 13.11.2026).
       Padding(
@@ -213,6 +218,7 @@ class CargoMarketplaceScreen extends ConsumerWidget {
         child: LoadsSectionSwitch(strings: strings, pills: rail > 0),
       ),
     ];
+    final top = [...hideable, ...pinned];
     final fixedTop = rail > 0;
     Widget feedList(List<Widget> slivers) => RefreshIndicator(
         onRefresh: () async {
@@ -328,21 +334,79 @@ class CargoMarketplaceScreen extends ConsumerWidget {
         on: bg,
         child: !fixedTop
             ? feedList(slivers)
-            : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                // Never more than ~78 % of the screen (a small phone / big
-                // text): then the top itself scrolls a little, never cut.
-                ConstrainedBox(
-                  key: const ValueKey('yukler-fixed-top'),
-                  constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.78),
-                  child: SingleChildScrollView(
-                    physics: const ClampingScrollPhysics(),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: top),
-                  ),
-                ),
-                Expanded(child: feedList(slivers)),
-              ]),
+            : YuklerCollapsingTop(hideable: hideable, pinned: pinned, list: feedList(slivers)),
       ),
     );
+  }
+}
+
+/// The designed phone page's top over the ads (owner, 14.12.2026): the
+/// header, map and load types ([hideable]) slide away while the ads are
+/// scrolled up, so the ads get the whole screen; the route search and
+/// Yüklər | Daşıyıcılar ([pinned]) always stay. A small pull down brings
+/// the top back at once, and it is always there at the list's start.
+class YuklerCollapsingTop extends StatefulWidget {
+  final List<Widget> hideable, pinned;
+  final Widget list;
+  const YuklerCollapsingTop({super.key, required this.hideable, required this.pinned, required this.list});
+
+  @override
+  State<YuklerCollapsingTop> createState() => _YuklerCollapsingTopState();
+}
+
+class _YuklerCollapsingTopState extends State<YuklerCollapsingTop> {
+  bool _shown = true;
+
+  void _show(bool v) {
+    if (v != _shown) setState(() => _shown = v);
+  }
+
+  bool _onScroll(ScrollNotification n) {
+    // Only the ads list itself (not a row scrolled sideways inside it).
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    if (n.metrics.pixels <= 0) {
+      _show(true);
+    } else if (n is UserScrollNotification) {
+      if (n.direction == ScrollDirection.reverse) _show(false);
+      if (n.direction == ScrollDirection.forward) _show(true);
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      // Never more than ~78 % of the screen (a small phone / big text):
+      // then the top itself scrolls a little, never cut.
+      ConstrainedBox(
+        key: const ValueKey('yukler-fixed-top'),
+        constraints: BoxConstraints(maxHeight: mq.size.height * 0.78),
+        child: SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+            ClipRect(
+              child: AnimatedAlign(
+                key: const ValueKey('yukler-top-hideable'),
+                alignment: Alignment.bottomCenter,
+                heightFactor: _shown ? 1 : 0,
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: widget.hideable),
+              ),
+            ),
+            // The status bar's room when the header has stepped aside.
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 240),
+              curve: Curves.easeOutCubic,
+              height: _shown ? 0 : mq.padding.top,
+            ),
+            ...widget.pinned,
+          ]),
+        ),
+      ),
+      Expanded(child: NotificationListener<ScrollNotification>(onNotification: _onScroll, child: widget.list)),
+    ]);
   }
 }
 
