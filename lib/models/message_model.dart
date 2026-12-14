@@ -11,6 +11,10 @@ class ConversationModel {
   final String? serviceName;
   /// 'service' | 'shop'.
   final String? serviceKind;
+  /// The TIR Bazarı ad the chat started from (0155, set only by the
+  /// server) and its name ("Volvo FH 500 — 2018").
+  final String? marketListingId;
+  final String? marketTitle;
 
   ConversationModel({
     required this.id,
@@ -22,9 +26,14 @@ class ConversationModel {
     this.serviceId,
     this.serviceName,
     this.serviceKind,
+    this.marketListingId,
+    this.marketTitle,
   }) : createdAt = createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
 
-  bool get isPageChat => serviceId != null || (serviceName ?? '').isNotEmpty;
+  bool get isPageChat => serviceId != null || (serviceName ?? '').isNotEmpty || isMarketChat;
+
+  /// Started from a TIR Bazarı ad (0155).
+  bool get isMarketChat => marketListingId != null || (marketTitle ?? '').isNotEmpty;
 
   /// The other participant's user id, from [me]'s point of view.
   String otherParticipant(String me) => me == cargoOwnerId ? carrierUserId : cargoOwnerId;
@@ -39,6 +48,8 @@ class ConversationModel {
         serviceId: j['service_id'] as String?,
         serviceName: j['service_name'] as String?,
         serviceKind: j['service_kind'] as String?,
+        marketListingId: j['market_listing_id'] as String?,
+        marketTitle: j['market_title'] as String?,
       );
 }
 

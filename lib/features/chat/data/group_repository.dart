@@ -70,6 +70,21 @@ class GroupRepository {
     }
   }
 
+  /// "Mesaj yaz" / "Təklif et" on a TIR Bazarı ad (0155): the chat
+  /// remembers the ad; the receiver is its owner. Before SQL 0155 the
+  /// person-to-person chat with [ownerId] (as before).
+  Future<ConversationModel> openMarketAd(String listingId, String ownerId) async {
+    try {
+      final row = await _c.rpc('get_or_create_market_conversation', params: {'p_listing': listingId}).timeout(_netTimeout);
+      if (row is Map) return ConversationModel.fromJson(Map<String, dynamic>.from(row));
+      if (row is List && row.isNotEmpty) return ConversationModel.fromJson(Map<String, dynamic>.from(row.first as Map));
+      throw StateError('conversation_not_returned');
+    } on PostgrestException catch (e) {
+      if (e.code == 'PGRST202' || e.code == '42883') return openDirect(ownerId);
+      rethrow;
+    }
+  }
+
   // ---- groups -----------------------------------------------------------
 
   Stream<List<GroupMember>> watchMyMemberships(String uid) => _c

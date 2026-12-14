@@ -198,9 +198,14 @@ const Set<int> kRailDesignedTabs = {0, 6};
 /// Xəritə tab: Parklar, Servislər / Mağazalar — owner's pictures,
 /// 14.12.2026; not Maşınlarım or a park's page). Every other page is moved
 /// right as a whole until its turn.
-const Set<String> kRailDesignedPaths = {'/tirpark', '/services'};
+const Set<String> kRailDesignedPaths = {'/tirpark', '/services', '/messages'};
 
-bool railDesigned(int tab, String location) => kRailDesignedTabs.contains(tab) || (tab == 5 && kRailDesignedPaths.contains(location));
+/// The tabs holding a page of [kRailDesignedPaths]: 5 = Xəritə, 3 = Mesajlar
+/// (only its list; a chat keeps its own page — owner's picture, 14.12.2026).
+const Set<int> kRailPathTabs = {3, 5};
+
+bool railDesigned(int tab, String location) =>
+    kRailDesignedTabs.contains(tab) || (kRailPathTabs.contains(tab) && kRailDesignedPaths.contains(location));
 
 /// The phone's Yüklər page at night drawn on the owner's background
 /// (14.12.2026): its cards and boxes are dark grey instead of the palette's.
