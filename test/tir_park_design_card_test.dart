@@ -64,6 +64,7 @@ void main() {
           expect(t.takeException(), isNull);
           expect(find.byKey(const ValueKey('tp-card-p1')), findsOneWidget);
           expect(find.byKey(const ValueKey('tp-share-p1')), findsOneWidget);
+          expect(find.byKey(const ValueKey('tp-route-p1')), findsOneWidget);
           expect(find.byKey(const ValueKey('fav-park-p1')), findsOneWidget);
           expect(find.text('56 km'), findsOneWidget);
         });
@@ -76,5 +77,7 @@ void main() {
     await t.pump();
     expect(find.byKey(const ValueKey('fav-park-p2')), findsNothing);
     expect(find.byKey(const ValueKey('tp-share-p2')), findsOneWidget);
+    // No real point on the map (0, 0): no "Marşrut".
+    expect(find.byKey(const ValueKey('tp-route-p2')), findsNothing);
   });
 }

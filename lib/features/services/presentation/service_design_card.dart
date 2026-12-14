@@ -8,6 +8,7 @@ import '../../covers/profile_covers.dart' show CoverSection, placeMediaProvider;
 import '../../favorites/favorites.dart' show FavKind;
 import '../../promo/place_promo.dart';
 import '../../tirpark/presentation/tir_park_design_card.dart' show PlaceDesignCard;
+import 'service_search_logic.dart' show hasRealCoords;
 import 'service_widgets.dart';
 import 'services_providers.dart' show fmtKm;
 
@@ -56,6 +57,7 @@ class ServiceDesignCard extends ConsumerWidget {
         ],
         below: [if (selected && footer != null) footer!],
         favKind: FavKind.service,
+        routeTo: hasRealCoords(p.lat, p.lng) ? (lat: p.lat, lng: p.lng) : null,
         sharePath: '/service/${p.id}',
         shareText: [p.name, if ((p.city ?? '').isNotEmpty) p.city!].join(' · '),
       );

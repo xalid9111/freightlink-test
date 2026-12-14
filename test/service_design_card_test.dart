@@ -63,6 +63,7 @@ void main() {
           expect(t.takeException(), isNull);
           expect(find.byKey(const ValueKey('svc-card-s1')), findsOneWidget);
           expect(find.byKey(const ValueKey('svc-share-s1')), findsOneWidget);
+          expect(find.byKey(const ValueKey('svc-route-s1')), findsOneWidget);
           expect(find.byKey(const ValueKey('fav-service-s1')), findsOneWidget);
           expect(find.text('56.0 km'), findsOneWidget);
           expect(find.text('FOOTER'), findsNothing);
