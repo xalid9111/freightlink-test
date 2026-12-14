@@ -32,6 +32,7 @@ import 'providers/cargo_feed_pager.dart';
 import '../domain/vip_rows.dart';
 import '../../../core/widgets/country_picker.dart';
 import '../../../core/router/safe_navigation.dart';
+import '../../../core/router/side_rail_nav.dart' show SideRailRoom;
 import '../../../core/layout/desktop_layout.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../../../repositories/profile_repository.dart';
@@ -65,6 +66,10 @@ class CargoMarketplaceScreen extends ConsumerWidget {
     final filter = ref.watch(routeFilterProvider);
     final cat = ref.watch(cargoCategoryFilterProvider);
     final anyFilter = filter.isActive || cat.isActive;
+    // The left rail stands over the page (owner's pictures, 14.12.2026):
+    // the header and the map keep the whole width, what is under them
+    // starts right of the rail.
+    final rail = SideRailRoom.of(context);
     // Yüklər | Daşıyıcılar (owner, 13.11.2026): the loads below work exactly
     // as before; Daşıyıcılar shows only the empty truck ads (0118).
     final carriers = ref.watch(loadsSectionProvider) == LoadsSection.carriers;
@@ -111,7 +116,7 @@ class CargoMarketplaceScreen extends ConsumerWidget {
       // never past their left / right edges).
       SliverToBoxAdapter(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+          padding: EdgeInsets.fromLTRB(12 + rail, 10, 12, 0),
           child: TileRowWidth(child: PlaceCrossStrip(s: strings, place: 'loads')),
         ),
       ),
@@ -119,7 +124,7 @@ class CargoMarketplaceScreen extends ConsumerWidget {
       // ground shows between them.
       // Room under the last row: never under the floating bar.
       SliverPadding(
-        padding: EdgeInsets.fromLTRB(12, kRowGap, 12, more ? 0 : math.max(96, MediaQuery.paddingOf(context).bottom + 16)),
+        padding: EdgeInsets.fromLTRB(12 + rail, kRowGap, 12, more ? 0 : math.max(96, MediaQuery.paddingOf(context).bottom + 16)),
         sliver: SliverList.builder(
           itemCount: rows.length,
           itemBuilder: (context, i) {
@@ -152,7 +157,7 @@ class CargoMarketplaceScreen extends ConsumerWidget {
       if (more)
         SliverToBoxAdapter(
           child: Padding(
-            padding: EdgeInsets.fromLTRB(32, 8, 32, math.max(96, MediaQuery.paddingOf(context).bottom + 16)),
+            padding: EdgeInsets.fromLTRB(32 + rail, 8, 32, math.max(96, MediaQuery.paddingOf(context).bottom + 16)),
             // Near the end of the list: the next page (page by page, 0109).
             child: _MoreSpinner(onShown: onMore),
           ),
@@ -212,16 +217,17 @@ class CargoMarketplaceScreen extends ConsumerWidget {
             // "yük növü bölməsini geri qaytar, açıqda dursun").
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                padding: EdgeInsets.fromLTRB(16 + rail, 14, 16, 0),
                 child: CargoTypeTiles(strings: strings, tileHeight: 64),
               ),
             ),
-            SliverToBoxAdapter(child: _RouteSearch(strings: strings)),
+            SliverToBoxAdapter(child: _RouteSearch(strings: strings, left: rail)),
             // Yüklər | Daşıyıcılar (owner's picture, 13.11.2026).
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                child: LoadsSectionSwitch(strings: strings),
+                padding: EdgeInsets.fromLTRB(16 + rail, 14, 16, 0),
+                // The two pills of the owner's picture (14.12.2026).
+                child: LoadsSectionSwitch(strings: strings, pills: rail > 0),
               ),
             ),
             // QRUPAJ (small loads): the carrier's own road → loads on the way.
@@ -230,8 +236,11 @@ class CargoMarketplaceScreen extends ConsumerWidget {
             SliverToBoxAdapter(
               child: Padding(
                 key: _feedHeaderKey,
-                padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
-                child: Row(
+                padding: EdgeInsets.fromLTRB(16 + rail, rail > 0 && !carriers && !anyFilter ? 8 : 18, 16, rail > 0 && !carriers && !anyFilter ? 0 : 10),
+                // "Açıq yüklər · n nəticə" is not on the owner's picture
+                // (14.12.2026): there it shows only with a filter on (its
+                // reset button) and on Daşıyıcılar.
+                child: rail > 0 && !carriers && !anyFilter ? const SizedBox.shrink() : Row(
                   children: [
                     Expanded(
                       child: Text(strings.t(carriers ? 'et_list_title' : 'home_open_loads'),
@@ -254,7 +263,7 @@ class CargoMarketplaceScreen extends ConsumerWidget {
               ),
             ),
             if (carriers)
-              ..._carrierSlivers(context, ref, strings, trucks, anyFilter: anyFilter, onReset: resetFilters)
+              ..._carrierSlivers(context, ref, strings, trucks, anyFilter: anyFilter, onReset: resetFilters, left: rail)
             else if (usePages) ...pagedSlivers() else ...marketplaceAsync.when<List<Widget>>(
               loading: () => [
                 if (firstPart != null && firstPart.loads.isNotEmpty) ...[
@@ -317,7 +326,7 @@ class CargoMarketplaceScreen extends ConsumerWidget {
 /// the loads; the owner's own ads one tap away; the Loads page's route search
 /// and load-type tile filter them.
 List<Widget> _carrierSlivers(BuildContext context, WidgetRef ref, AppStrings strings, AsyncValue<List<EmptyTruck>> trucks,
-    {required bool anyFilter, required VoidCallback onReset}) {
+    {required bool anyFilter, required VoidCallback onReset, double left = 0}) {
   final bottom = math.max(96.0, MediaQuery.paddingOf(context).bottom + 16);
   final mine = ref.watch(myEmptyTrucksProvider).valueOrNull ?? const <EmptyTruck>[];
   // Boş maşın əlavə et right above the cards, easy to find (owner,
@@ -325,7 +334,7 @@ List<Widget> _carrierSlivers(BuildContext context, WidgetRef ref, AppStrings str
   // The orange + under the map keeps its place too.
   final mineRow = SliverToBoxAdapter(
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+      padding: EdgeInsets.fromLTRB(12 + left, 0, 12, 10),
       child: Row(children: [
         Expanded(
           child: _OutlinedAddButton(
@@ -358,7 +367,7 @@ List<Widget> _carrierSlivers(BuildContext context, WidgetRef ref, AppStrings str
       SliverToBoxAdapter(
         child: e is EmptyTruckNotReady
             ? Padding(
-                padding: EdgeInsets.fromLTRB(24, 24, 24, bottom),
+                padding: EdgeInsets.fromLTRB(24 + left, 24, 24, bottom),
                 child: Text(strings.t('et_not_ready'), textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSoft)),
               )
             : _ErrorState(
@@ -374,7 +383,7 @@ List<Widget> _carrierSlivers(BuildContext context, WidgetRef ref, AppStrings str
           mineRow,
           SliverToBoxAdapter(
             child: Padding(
-              padding: EdgeInsets.fromLTRB(24, 24, 24, bottom),
+              padding: EdgeInsets.fromLTRB(24 + left, 24, 24, bottom),
               child: Column(children: [
                 Icon(anyFilter ? Icons.search_off : Icons.local_shipping_outlined, size: 40, color: AppColors.textSoft),
                 const SizedBox(height: 10),
@@ -391,7 +400,7 @@ List<Widget> _carrierSlivers(BuildContext context, WidgetRef ref, AppStrings str
       return [
         mineRow,
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(12, 0, 12, bottom),
+          padding: EdgeInsets.fromLTRB(12 + left, 0, 12, bottom),
           // The carrier cards of the owner's picture 1 (17.11.2026).
           sliver: SliverList.builder(
             itemCount: list.length,
@@ -459,9 +468,22 @@ class _Hero extends ConsumerWidget {
             child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+          // A thin orange line across the header, behind the logo and the
+          // round buttons (owner's pictures, 14.12.2026; designed page only).
+          Stack(children: [
+          if (SideRailRoom.of(context) > 0)
+            Positioned(
+              key: const ValueKey('home-header-line'),
+              left: 0,
+              right: 0,
+              top: HeaderCircle.defaultSize / 2 - 0.75,
+              height: 1.5,
+              child: ColoredBox(color: AppColors.accent),
+            ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Logo with the slogan under it in one small line (owner,
                 // 27.10.2026 — the big headline over the map is gone).
@@ -488,6 +510,7 @@ class _Hero extends ConsumerWidget {
               ],
             ),
           ),
+          ]),
           // The counters and "CANLI" on one line right under the slogan,
           // above the map (owner's picture, 23.11.2026: "sol tərəfə … yazının
           // həmən altında, Canlı sağ tərəfdə eyni hizada"). Three live
@@ -574,7 +597,7 @@ class _Hero extends ConsumerWidget {
           // "Yük hovuzu" (+), the add-load button (/cargo/create),
           // right-aligned (owner, 21.10.2026).
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: EdgeInsets.only(left: 16 + SideRailRoom.of(context), right: 16),
             child: Row(
               children: [
                 JobCenterMapButton(strings: strings),
@@ -954,7 +977,10 @@ class _ErrorState extends StatelessWidget {
 /// current route. Filters the list below instantly — no scrolling.
 class _RouteSearch extends ConsumerWidget {
   final AppStrings strings;
-  const _RouteSearch({required this.strings});
+
+  /// The rail's room on the left (0 = the page as before).
+  final double left;
+  const _RouteSearch({required this.strings, this.left = 0});
 
   Future<void> _pick(BuildContext context, WidgetRef ref, {required bool isFrom}) async {
     final lang = ref.read(currentLocaleProvider).languageCode;
@@ -1025,7 +1051,40 @@ class _RouteSearch extends ConsumerWidget {
     final saved = ref.watch(savedRoutesProvider);
     final isSaved = saved.contains(filter.key);
 
+    // Owner's pictures (14.12.2026): one box, "Hardan ⇄ Haraya" as two
+    // round buttons, a chosen one filled orange; no title line.
+    final designed = left > 0;
+    Widget pill({required bool isFrom}) {
+      final code = isFrom ? filter.from : filter.to;
+      final city = isFrom ? filter.fromCity : filter.toCity;
+      final on = code != null;
+      return Expanded(
+        child: Material(
+          color: on ? AppColors.accentFill : AppColors.background,
+          shape: StadiumBorder(side: BorderSide(color: on ? AppColors.accent : AppColors.line)),
+          clipBehavior: Clip.antiAlias,
+          elevation: AppColors.isDay ? 1 : 0,
+          child: InkWell(
+            key: ValueKey(isFrom ? 'route-from' : 'route-to'),
+            onTap: () => _pick(context, ref, isFrom: isFrom),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 44),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              alignment: Alignment.center,
+              child: Text(
+                on ? _label(code, city, lang, '') : strings.t(isFrom ? 'route_from' : 'route_to'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w400, color: on ? Colors.white : AppColors.textSoft),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     Widget countryButton({required bool isFrom}) {
+      if (designed) return pill(isFrom: isFrom);
       final code = isFrom ? filter.from : filter.to;
       final city = isFrom ? filter.fromCity : filter.toCity;
       return Expanded(
@@ -1061,14 +1120,23 @@ class _RouteSearch extends ConsumerWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+      padding: EdgeInsets.fromLTRB(16 + left, designed ? 10 : 14, 16, 0),
       child: Card(
+        shape: designed ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)) : null,
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: EdgeInsets.all(designed ? 8 : 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
+              if (designed && filter.isActive)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => ref.read(routeFilterProvider.notifier).state = const RouteFilter(),
+                    child: Text(strings.t('route_clear')),
+                  ),
+                ),
+              if (!designed) Row(
                 children: [
                   Icon(Icons.search, size: 18, color: AppColors.accent),
                   const SizedBox(width: 6),
@@ -1082,7 +1150,7 @@ class _RouteSearch extends ConsumerWidget {
                     ),
                 ],
               ),
-              const SizedBox(height: 8),
+              if (!designed) const SizedBox(height: 8),
               Row(
                 children: [
                   countryButton(isFrom: true),

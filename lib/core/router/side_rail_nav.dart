@@ -154,3 +154,23 @@ class _RailPainter extends CustomPainter {
   @override
   bool shouldRepaint(_RailPainter old) => old.color != color || old.day != day;
 }
+
+/// The room a tab page leaves on the left for the rail (owner's pictures,
+/// 14.12.2026): the rail stands over the page; a page drawn to the design
+/// keeps its header and top controls full width and moves only the part
+/// under them (tiles, lists, cards) this far right. 0 on the computer, in
+/// tests and on pages the shell already moves as a whole.
+class SideRailRoom extends InheritedWidget {
+  final double left;
+  const SideRailRoom({super.key, required this.left, required super.child});
+
+  static double of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<SideRailRoom>()?.left ?? 0;
+
+  @override
+  bool updateShouldNotify(SideRailRoom old) => old.left != left;
+}
+
+/// The tabs already drawn to the design (they read [SideRailRoom]); the
+/// others are moved right as a whole by the shell until their turn.
+/// 0 = Yüklər.
+const Set<int> kRailDesignedTabs = {0};

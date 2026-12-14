@@ -145,12 +145,19 @@ class MainShell extends ConsumerWidget {
     // right and see a screen that much narrower; nothing is under a bar at
     // the bottom any more (FloatingNavScope 0). A sheet / dialog opened in
     // a tab makes the rail step aside, as the capsule did.
+    // A tab drawn to the design keeps the whole width (the rail stands over
+    // it, the page moves its lists right by SideRailRoom); the others are
+    // moved right as a whole until their turn.
     final outer = MediaQuery.of(context);
-    final pageData = outer.removeViewInsets(removeBottom: true).copyWith(
-          size: Size(outer.size.width - SideRail.room, outer.size.height),
-          padding: outer.padding.copyWith(left: 0),
-          viewPadding: outer.viewPadding.copyWith(left: 0),
-        );
+    final designed = kRailDesignedTabs.contains(navigationShell.currentIndex);
+    final base = outer.removeViewInsets(removeBottom: true);
+    final pageData = designed
+        ? base
+        : base.copyWith(
+            size: Size(outer.size.width - SideRail.room, outer.size.height),
+            padding: outer.padding.copyWith(left: 0),
+            viewPadding: outer.viewPadding.copyWith(left: 0),
+          );
     return ResumeRefresher(
       child: Scaffold(
         body: Column(
@@ -159,10 +166,13 @@ class MainShell extends ConsumerWidget {
             Expanded(
               child: Stack(children: [
                 Positioned.fill(
-                  left: SideRail.room,
+                  left: designed ? 0 : SideRail.room,
                   child: MediaQuery(
                     data: pageData,
-                    child: FloatingNavScope(space: 0, child: navigationShell),
+                    child: SideRailRoom(
+                      left: designed ? SideRail.room : 0,
+                      child: FloatingNavScope(space: 0, child: navigationShell),
+                    ),
                   ),
                 ),
                 Positioned(
@@ -189,8 +199,6 @@ class MainShell extends ConsumerWidget {
     );
   }
 }
-
-/// The phone's bottom bar: the floating capsule.
 
 List<_NavItem> _navItems(AppStrings strings, int unread, [Map<NewItemsSection, int> fresh = const {}]) => <_NavItem>[
       _NavItem(0, Icons.local_shipping_outlined, Icons.local_shipping, strings.t('nav_home')),

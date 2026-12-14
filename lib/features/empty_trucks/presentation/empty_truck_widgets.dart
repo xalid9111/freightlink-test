@@ -40,11 +40,58 @@ String emptyTruckTonsLabel(AppStrings s, double tons) {
 class LoadsSectionSwitch extends ConsumerWidget {
   final AppStrings strings;
   final VoidCallback? onChanged;
-  const LoadsSectionSwitch({super.key, required this.strings, this.onChanged});
+
+  /// The phone page drawn to the owner's pictures (14.12.2026): two smaller
+  /// round pills in the middle, the chosen one filled orange (still the
+  /// only one with a frame). The computer keeps the two wide buttons.
+  final bool pills;
+  const LoadsSectionSwitch({super.key, required this.strings, this.onChanged, this.pills = false});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final now = ref.watch(loadsSectionProvider);
+    Widget pill(LoadsSection v, String label) {
+      final on = now == v;
+      return Expanded(
+        child: Material(
+          color: on ? AppColors.accentFill : AppColors.card,
+          shape: StadiumBorder(side: on ? BorderSide(color: AppColors.accent, width: 1.5) : BorderSide.none),
+          elevation: on ? 2 : 0,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: ValueKey('loads-section-${v.name}'),
+            onTap: () {
+              if (on) return;
+              ref.read(loadsSectionProvider.notifier).state = v;
+              onChanged?.call();
+            },
+            child: SizedBox(
+              height: 38,
+              child: Center(
+                child: Text(label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: on ? Colors.white : AppColors.textSoft)),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (pills) {
+      return Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 300),
+          child: Row(children: [
+            pill(LoadsSection.loads, strings.t('et_section_loads')),
+            const SizedBox(width: 16),
+            pill(LoadsSection.carriers, strings.t('et_section_carriers')),
+          ]),
+        ),
+      );
+    }
+
     Widget button(LoadsSection v, String label) {
       final on = now == v;
       return Expanded(
