@@ -1161,8 +1161,8 @@ class _RouteSearch extends ConsumerWidget {
             key: ValueKey(isFrom ? 'route-from' : 'route-to'),
             onTap: () => _pick(context, ref, isFrom: isFrom),
             child: Container(
-              constraints: const BoxConstraints(minHeight: 44),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              constraints: const BoxConstraints(minHeight: 32),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               alignment: Alignment.center,
               child: Text(
                 on ? _label(code, city, lang, '') : strings.t(isFrom ? 'route_from' : 'route_to'),

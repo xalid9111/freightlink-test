@@ -68,7 +68,7 @@ class LoadsSectionSwitch extends ConsumerWidget {
               onChanged?.call();
             },
             child: SizedBox(
-              height: 38,
+              height: 30,
               child: Center(
                 child: Text(label,
                     maxLines: 1,

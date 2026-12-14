@@ -592,7 +592,7 @@ class CargoListRow extends ConsumerWidget {
                     // Dark at the top, lighter at the bottom (measured on
                     // the owner's picture: #0D0D0D → #2B2B2B).
                     colors: dnight
-                        ? const [AppColors.designNightDark, AppColors.designNightLight]
+                        ? const [AppColors.designCardNightTop, AppColors.designCardNightBottom]
                         : const [AppColors.designDayDark, AppColors.designDayLight])
                 : null,
             border: Border.all(

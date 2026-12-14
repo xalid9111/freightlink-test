@@ -196,15 +196,20 @@ class AppColors {
   static const Color adbBonusBox = Color(0xFF0C1322);
   static const Color adbBonusGift = Color(0xFFFF6B6B);
   static const Color adbBonusText = Color(0xFFFFFFFF);
-  /// The design's buttons (owner's pictures, 14.12.2026; DesignFace): the
-  /// light and dark ends of their colour runs, measured on his pictures.
-  static const Color designNightLight = Color(0xFF2B2B2B);
+  /// The design's buttons (owner's reference screenshot, 14.12.2026;
+  /// DesignFace): the ends of their colour runs, measured on it.
+  static const Color designNightLight = Color(0xFF3D3C3C);
   static const Color designNightDark = Color(0xFF0E0E0E);
+  static const Color designBoxNightTop = Color(0xFF313131);
+  static const Color designBoxNightBottom = Color(0xFF0D0D0D);
+  static const Color designCardNightTop = Color(0xFF121212);
+  static const Color designCardNightBottom = Color(0xFF2C2C2C);
   static const Color designDayLight = Color(0xFFFFFFFF);
   static const Color designDayDark = Color(0xFFEBEAED);
   static const Color designCardLineNight = Color(0xFF4D4D4D);
-  static const Color designOrange = Color(0xFFFD740A);
-  static const Color designBrown = Color(0xFF633503);
+  static const Color designOrangeLight = Color(0xFFFE8402);
+  static const Color designOrange = Color(0xFFFD7603);
+  static const Color designBrown = Color(0xFF7A3200);
 
   static const Color vipGold = Color(0xFFFFC83D);
   /// VIP medal: gold rim shade and the dark centre / ribbons.

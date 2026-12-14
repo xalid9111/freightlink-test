@@ -19,36 +19,37 @@ class DesignFace extends StatelessWidget {
 
   /// Round (the heart / share / rail buttons).
   final bool circle;
-  const DesignFace({super.key, required this.on, required this.child, this.radius = 11, this.rim = 5, this.circle = false});
+  const DesignFace({super.key, required this.on, required this.child, this.radius = 11, this.rim = 4.5, this.circle = false});
 
-  /// The orange buttons' two colours, taken from the owner's picture
-  /// (14.12.2026: "göndərdiyim görüntünü rəng üçün nümunə götür").
-  static const Color orange = AppColors.designOrange;
-  static const Color brown = AppColors.designBrown;
-
-  /// [light, dark] ends for this button.
-  static List<Color> ends({required bool on}) => on
-      ? const [orange, brown]
+  /// [rim top, rim bottom, face top, face bottom], measured on the owner's
+  /// reference screenshot (14.12.2026): the rim bright at the top and dark
+  /// at the bottom, the face the other way round; the orange stays orange
+  /// (#FE8402 / #FD7603 with #7A3200), never red.
+  static List<Color> runs({required bool on}) => on
+      ? const [AppColors.designOrangeLight, AppColors.designBrown, AppColors.designBrown, AppColors.designOrange]
       : AppColors.isDay
-          ? const [AppColors.designDayLight, AppColors.designDayDark]
-          : const [AppColors.designNightLight, AppColors.designNightDark];
+          ? const [AppColors.designDayLight, AppColors.designDayDark, AppColors.designDayDark, AppColors.designDayLight]
+          : const [AppColors.designNightLight, AppColors.designNightDark, AppColors.designNightDark, AppColors.designNightLight];
+
+  /// [light, dark] ends (the rim's).
+  static List<Color> ends({required bool on}) => runs(on: on).sublist(0, 2);
 
   @override
   Widget build(BuildContext context) {
-    final e = ends(on: on);
+    final r = runs(on: on);
     const down = [Alignment.topCenter, Alignment.bottomCenter];
     return Container(
       padding: EdgeInsets.all(rim),
       decoration: BoxDecoration(
         shape: circle ? BoxShape.circle : BoxShape.rectangle,
         borderRadius: circle ? null : BorderRadius.circular(radius),
-        gradient: LinearGradient(begin: down[0], end: down[1], colors: e),
+        gradient: LinearGradient(begin: down[0], end: down[1], colors: [r[0], r[1]]),
       ),
       child: DecoratedBox(
         decoration: BoxDecoration(
           shape: circle ? BoxShape.circle : BoxShape.rectangle,
           borderRadius: circle ? null : BorderRadius.circular((radius - rim).clamp(0, radius)),
-          gradient: LinearGradient(begin: down[0], end: down[1], colors: e.reversed.toList()),
+          gradient: LinearGradient(begin: down[0], end: down[1], colors: [r[2], r[3]]),
         ),
         child: child,
       ),
@@ -65,7 +66,10 @@ class DesignBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final e = DesignFace.ends(on: false);
+    final day = AppColors.isDay;
+    final e = day
+        ? const [AppColors.designDayLight, AppColors.designDayDark]
+        : const [AppColors.designBoxNightTop, AppColors.designBoxNightBottom];
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
