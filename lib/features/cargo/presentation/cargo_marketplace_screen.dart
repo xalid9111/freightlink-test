@@ -33,6 +33,7 @@ import '../domain/vip_rows.dart';
 import '../../../core/widgets/country_picker.dart';
 import '../../../core/router/safe_navigation.dart';
 import '../../../core/router/side_rail_nav.dart' show SideRailRoom, yuklerDesignNight;
+import '../../../core/widgets/design_face.dart';
 import '../../../core/layout/desktop_layout.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../../../repositories/profile_repository.dart';
@@ -773,6 +774,40 @@ class _AddLoadButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The designed phone page (owner's picture, 14.12.2026): the plate is a
+    // design face (orange at night, white by day) and the "+" the design's
+    // ring with its colour run, a bit bigger.
+    if (SideRailRoom.of(context) > 0) {
+      final night = !AppColors.isDay;
+      return Semantics(
+        button: true,
+        label: label,
+        child: GestureDetector(
+          key: const ValueKey('add-load-designed'),
+          onTap: onTap,
+          child: Stack(alignment: Alignment.centerRight, children: [
+            Padding(
+              padding: const EdgeInsets.only(right: 34),
+              child: DesignFace(
+                on: night,
+                radius: 22,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 7, 28, 7),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(label,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: TextStyle(fontSize: 15, color: night ? Colors.white : AppColors.text, fontWeight: FontWeight.w400)),
+                  ),
+                ),
+              ),
+            ),
+            const DesignPlusCircle(size: 56),
+          ]),
+        ),
+      );
+    }
     return Semantics(
       button: true,
       label: label,
@@ -1117,13 +1152,12 @@ class _RouteSearch extends ConsumerWidget {
       final city = isFrom ? filter.fromCity : filter.toCity;
       final on = code != null;
       return Expanded(
-        child: Material(
-          color: on ? AppColors.accentFill : (yuklerDesignNight(context) ? AppColors.yuklerCardNight : AppColors.background),
-          shape: StadiumBorder(
-              side: BorderSide(color: on ? AppColors.accent : (yuklerDesignNight(context) ? AppColors.yuklerLineNight : AppColors.line))),
-          clipBehavior: Clip.antiAlias,
-          elevation: AppColors.isDay ? 1 : 0,
+        child: DesignFace(
+          on: on,
+          child: Material(
+          type: MaterialType.transparency,
           child: InkWell(
+            borderRadius: BorderRadius.circular(9),
             key: ValueKey(isFrom ? 'route-from' : 'route-to'),
             onTap: () => _pick(context, ref, isFrom: isFrom),
             child: Container(
@@ -1137,6 +1171,7 @@ class _RouteSearch extends ConsumerWidget {
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w400, color: on ? Colors.white : AppColors.textSoft),
               ),
             ),
+          ),
           ),
         ),
       );
@@ -1180,13 +1215,8 @@ class _RouteSearch extends ConsumerWidget {
 
     return Padding(
       padding: EdgeInsets.fromLTRB(16 + left, designed ? 10 : 14, 16, 0),
-      child: Card(
-        color: yuklerDesignNight(context) ? AppColors.yuklerCardNightEnd : null,
-        shape: designed
-            ? RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
-                side: yuklerDesignNight(context) ? const BorderSide(color: AppColors.yuklerLineNight) : BorderSide.none)
-            : null,
+      child: _RouteBox(
+        designed: designed,
         child: Padding(
           padding: EdgeInsets.all(designed ? 8 : 12),
           child: Column(
@@ -1271,6 +1301,19 @@ class _RouteSearch extends ConsumerWidget {
 }
 
 
+
+/// The route search's box: the old Card, or on the designed phone page the
+/// design's box (owner's picture, 14.12.2026: a rounded face with a dark
+/// rim, dark grey at night, light by day).
+class _RouteBox extends StatelessWidget {
+  final bool designed;
+  final Widget child;
+  const _RouteBox({required this.designed, required this.child});
+
+  @override
+  Widget build(BuildContext context) =>
+      designed ? DesignFace(on: false, radius: 18, child: child) : Card(child: child);
+}
 
 /// Space between all load cards, across and down: 3 mm (owner,
 /// 23.10.2026; about 19 points on a phone).

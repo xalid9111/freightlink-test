@@ -202,6 +202,14 @@ class AppColors {
   static const Color yuklerCardNightEnd = Color(0xFF141414);
   static const Color yuklerLineNight = Color(0xFF5A5A5A);
 
+  /// The design's buttons (owner's picture, 14.12.2026; DesignFace).
+  static const Color designFaceDayTop = Color(0xFFFFFFFF);
+  static const Color designFaceDayBottom = Color(0xFFE9E9E9);
+  static const Color designRimDay = Color(0xFFD6D6D6);
+  static const Color designFaceNightTop = Color(0xFF2E2E2E);
+  static const Color designFaceNightBottom = Color(0xFF181818);
+  static const Color designRimNight = Color(0xFF050505);
+
   static const Color vipGold = Color(0xFFFFC83D);
   /// VIP medal: gold rim shade and the dark centre / ribbons.
   static const Color vipGoldDark = Color(0xFF7A5200);

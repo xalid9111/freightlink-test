@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../core/router/side_rail_nav.dart' show yuklerDesignNight;
+import '../../../core/widgets/design_face.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
@@ -53,13 +53,14 @@ class LoadsSectionSwitch extends ConsumerWidget {
     final now = ref.watch(loadsSectionProvider);
     Widget pill(LoadsSection v, String label) {
       final on = now == v;
+      // The design's button face (owner's picture, 14.12.2026).
       return Expanded(
-        child: Material(
-          color: on ? AppColors.accentFill : (yuklerDesignNight(context) ? AppColors.yuklerCardNight : AppColors.card),
-          shape: StadiumBorder(side: on ? BorderSide(color: AppColors.accent, width: 1.5) : BorderSide.none),
-          elevation: on ? 2 : 0,
-          clipBehavior: Clip.antiAlias,
+        child: DesignFace(
+          on: on,
+          child: Material(
+          type: MaterialType.transparency,
           child: InkWell(
+            borderRadius: BorderRadius.circular(9),
             key: ValueKey('loads-section-${v.name}'),
             onTap: () {
               if (on) return;
@@ -75,6 +76,7 @@ class LoadsSectionSwitch extends ConsumerWidget {
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: on ? Colors.white : AppColors.textSoft)),
               ),
             ),
+          ),
           ),
         ),
       );
