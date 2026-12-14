@@ -336,6 +336,9 @@ bool useYuklerBackground(BuildContext context) => yuklerDesignNight(context);
 
 const kYuklerBackgroundNight = 'assets/images/yukler_bg_night.webp';
 
+/// Height / width of the owner's background pictures (941 × 1672).
+const kYuklerBackgroundAspect = 1672 / 941;
+
 class YuklerBackground extends StatelessWidget {
   final bool on;
   final Widget child;
@@ -346,20 +349,41 @@ class YuklerBackground extends StatelessWidget {
     if (!on) return child;
     final size = MediaQuery.sizeOf(context);
     final dpr = MediaQuery.devicePixelRatioOf(context);
+    // The whole map across the screen (the picture at the screen width);
+    // its lower part runs softly into the page ground (owner, 14.12.2026:
+    // "buludlu fon aşağıya doğru qara fonla təbii qarışsın … kəsik xətt
+    // olmasın"), so no line where the picture ends.
+    final h = size.width * kYuklerBackgroundAspect;
+    final ground = AppColors.isDay ? AppColors.designDayGround : Colors.black;
     return Stack(children: [
-      Positioned.fill(
+      Positioned.fill(child: ColoredBox(color: ground)),
+      Positioned(
+        top: 0,
+        left: 0,
+        right: 0,
+        height: h,
         child: RepaintBoundary(
-          child: Image(
-            key: const ValueKey('yukler-bg'),
-            // Decoded at the shown width (never bigger than the picture).
-            image: ResizeImage(const AssetImage(kYuklerBackgroundNight),
-                width: (size.width * dpr).round().clamp(1, 941), policy: ResizeImagePolicy.fit),
-            // The whole map across the screen; the picture's dark clouds
-            // end in the black page ground below.
-            fit: BoxFit.fitWidth,
-            alignment: Alignment.topCenter,
-            gaplessPlayback: true,
-          ),
+          child: Stack(fit: StackFit.expand, children: [
+            Image(
+              key: const ValueKey('yukler-bg'),
+              // Decoded at the shown width (never bigger than the picture).
+              image: ResizeImage(const AssetImage(kYuklerBackgroundNight),
+                  width: (size.width * dpr).round().clamp(1, 941), policy: ResizeImagePolicy.fit),
+              fit: BoxFit.fill,
+              gaplessPlayback: true,
+            ),
+            DecoratedBox(
+              key: const ValueKey('yukler-bg-fade'),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: const [0, 0.55, 1],
+                  colors: [ground.withValues(alpha: 0), ground.withValues(alpha: 0), ground],
+                ),
+              ),
+            ),
+          ]),
         ),
       ),
       child,
@@ -529,7 +553,7 @@ class _Hero extends ConsumerWidget {
               right: 0,
               top: HeaderCircle.defaultSize / 2 - 0.75,
               height: 1.5,
-              child: ColoredBox(color: AppColors.accent),
+              child: ColoredBox(color: AppColors.designAccent),
             ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),

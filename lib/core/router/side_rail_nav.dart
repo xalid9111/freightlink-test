@@ -59,7 +59,7 @@ class SideRailNav extends StatelessWidget {
             width: SideRail.room,
             height: SideRail.height(items.length),
             child: CustomPaint(
-              painter: _RailPainter(AppColors.accent, AppColors.isDay),
+              painter: _RailPainter(AppColors.designAccent, AppColors.isDay),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: SideRail.end),
                 child: Column(children: [
@@ -77,8 +77,8 @@ class SideRailNav extends StatelessWidget {
   Widget _slot(FloatingNavItem it, bool selected) {
     final day = AppColors.isDay;
     // On the orange: dark marks at night, white ones by day (the design).
-    final onRail = day ? Colors.white : AppColors.background;
-    final color = selected ? AppColors.accent : onRail;
+    final onRail = day ? Colors.white : Colors.black;
+    final color = selected ? AppColors.designAccent : onRail;
     Widget icon = Icon(selected ? it.selectedIcon : it.icon, color: color, size: selected ? 26 : 27);
     if (it.badge > 0) {
       icon = Badge(label: Text(it.badge > 99 ? '99+' : '${it.badge}'), child: icon);
@@ -121,7 +121,7 @@ class SideRailNav extends StatelessWidget {
                       child: Container(
                         margin: const EdgeInsets.all(2),
                         decoration: day
-                            ? BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppColors.accent, width: 2))
+                            ? BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppColors.designAccent, width: 2))
                             : null,
                         alignment: Alignment.center,
                         child: mark,

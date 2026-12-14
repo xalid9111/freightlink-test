@@ -626,7 +626,7 @@ class CargoListRow extends ConsumerWidget {
                 constraints: const BoxConstraints(maxWidth: 104),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(_num(cargo.offeredPrice), style: AppFonts.display(size: 24, color: AppColors.accent, height: 1.1)),
+                  child: Text(_num(cargo.offeredPrice), style: AppFonts.display(size: 24, color: grey ? AppColors.designAccent : AppColors.accent, height: 1.1)),
                 ),
               ),
               Icon(Icons.chevron_right, size: 22, color: AppColors.textSoft),
