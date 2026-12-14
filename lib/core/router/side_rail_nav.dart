@@ -190,8 +190,9 @@ class RailDesign extends InheritedWidget {
 }
 
 /// The tabs already drawn to the design as a whole (they read
-/// [SideRailRoom] and keep the whole width, the rail over them). 0 = Yüklər.
-const Set<int> kRailDesignedTabs = {0};
+/// [SideRailRoom] and keep the whole width, the rail over them). 0 = Yüklər,
+/// 6 = TIR Bazarı (owner's picture, 14.12.2026).
+const Set<int> kRailDesignedTabs = {0, 6};
 
 /// Pages drawn to the design inside a tab that holds other pages too (the
 /// Xəritə tab: Parklar, Servislər / Mağazalar — owner's pictures,

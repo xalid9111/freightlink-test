@@ -17,7 +17,9 @@ import '../../auth/presentation/providers/auth_providers.dart' show currentUserI
 import '../../cargo/domain/vip_rows.dart' show VipTurnHold;
 import '../domain/market_catalog.dart';
 import '../domain/market_models.dart';
+import '../../../core/router/side_rail_nav.dart' show RailDesign, SideRailRoom;
 import 'market_brand_picker.dart';
+import 'market_home_design.dart';
 import 'market_card.dart';
 import 'market_home_desktop.dart';
 import 'market_providers.dart';
@@ -166,7 +168,12 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
     // VIP row under the banner any more; ad–VIP, VIP–ad … and the VIP
     // order moves on every few minutes so each VIP comes to the front.
     // Columns exactly as the grid below lays them out (2 on a phone).
-    final columns = ((MediaQuery.sizeOf(context).width - 32) / (260 + 12)).ceil().clamp(1, 8);
+    // The phone's design (owner's picture, 14.12.2026): the rail on the left.
+    final rail = SideRailRoom.of(context);
+    final design = RailDesign.of(context) && rail > 0;
+    final gridLeft = design ? rail + 10 : 16.0;
+    final gridRight = design ? 12.0 : 16.0;
+    final columns = ((MediaQuery.sizeOf(context).width - gridLeft - gridRight) / (260 + 12)).ceil().clamp(1, 8);
     // The VIP order stands still while the ads scroll (owner, 06.12.2026).
     final turn = _vipTurn.value(scrolling: _scrolling);
     final entries = marketFeedWithPremium(
@@ -182,6 +189,7 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
     });
 
     return Scaffold(
+      backgroundColor: design ? marketDesignGround() : null,
       body: Stack(children: [
       SafeArea(
         bottom: false,
@@ -200,9 +208,46 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
               cacheExtent: kMarketCacheExtent,
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
+                if (design)
+                  SliverToBoxAdapter(
+                    child: DecoratedBox(
+                      decoration: marketDesignBand(),
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          MarketDesignHeader(s: s),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
+                            child: MarketQuickFilters(
+                              s: s,
+                              filter: filter,
+                              flagsReady: ref.watch(marketQuickFiltersReadyProvider).valueOrNull ?? false,
+                              onChanged: _setFilter,
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.only(left: 14, right: 4),
+                            child: MarketDesignSearch(
+                              key: _searchKey,
+                              controller: _search,
+                              hint: s.t('mk_search_hint'),
+                              highlighted: filter.hasDetails,
+                              filtersTooltip: s.t('mk_filters'),
+                              onOpen: () => _openSearch(context, s, filter),
+                              onClear: filter.brand != null || filter.model != null || (filter.q ?? '').isNotEmpty
+                                  ? () => _setFilter(filter.copyWith(q: () => null, brand: () => null, model: () => null))
+                                  : null,
+                              onFilters: () => _openFilters(context, s, filter),
+                            ),
+                          ),
+                        ]),
+                      ),
+                    ),
+                  ),
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                  padding: design ? EdgeInsets.fromLTRB(gridLeft, 14, gridRight, 0) : const EdgeInsets.fromLTRB(16, 10, 16, 0),
                   sliver: SliverList.list(children: [
+                    if (!design) ...[
                     Row(
                       children: [
                         Icon(Icons.local_shipping, color: AppColors.accent, size: 26),
@@ -249,11 +294,22 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
                       onFilters: () => _openFilters(context, s, filter),
                     ),
                     const SizedBox(height: 16),
+                    ],
                     // The ad card of the parks, services and shops whose Premium
                     // chose TIR Bazarı (owner's picture, 07.11.2026, 0103).
                     PlaceCrossStrip(s: s, place: 'market'),
                     // Loads whose Premium chose TIR Bazarı (owner, 07.11.2026, 0101).
                     CrossPremiumLoadsStrip(s: s),
+                    if (design)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: MarketAllAdsRow(
+                          s: s,
+                          count: ref.watch(marketActiveCountProvider).valueOrNull,
+                          onMine: () => context.pushOnce('/market/mine'),
+                        ),
+                      )
+                    else
                     Row(
                       children: [
                         Expanded(
@@ -304,7 +360,7 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
                   )
                 else
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    padding: EdgeInsets.fromLTRB(gridLeft, 0, gridRight, 16),
                     sliver: SliverGrid(
                       // Rows as tall as the card at the chosen text size, a
                       // little more room between them (owner, 25.10.2026).
@@ -312,13 +368,14 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
                         maxCrossAxisExtent: 260,
                         mainAxisSpacing: 18,
                         crossAxisSpacing: 12,
-                        mainAxisExtent: MarketFeedCard.extentFor(context),
+                        mainAxisExtent: MarketFeedCard.extentFor(context, design: design),
                       ),
                       delegate: SliverChildBuilderDelegate(
                         (context, i) => MarketFeedCard(
                             // A VIP ad can come again further down: keys by place.
                             key: ValueKey('${entries[i].$2 ? 'vip' : 'ad'}-$i-${entries[i].$1.id}'),
-                            l: entries[i].$1),
+                            l: entries[i].$1,
+                            design: design),
                         childCount: entries.length,
                       ),
                     ),
@@ -333,9 +390,16 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
           ),
         ),
       ),
+      // The orange "+" (design): a new sale ad; "Filtrlər" stands over it.
+      if (design)
+        Positioned(
+          right: 16,
+          bottom: MediaQuery.paddingOf(context).bottom + 16,
+          child: MarketAddRound(tooltip: s.t('mk_place_ad'), onTap: () => openNewMarketAd(context, ref, s)),
+        ),
       Positioned(
         right: 16,
-        bottom: MediaQuery.paddingOf(context).bottom + 12,
+        bottom: MediaQuery.paddingOf(context).bottom + (design ? 88 : 12),
         child: IgnorePointer(
           ignoring: !_floatFilters,
           child: AnimatedSlide(
