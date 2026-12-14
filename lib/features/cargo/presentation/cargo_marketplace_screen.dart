@@ -190,12 +190,31 @@ class CargoMarketplaceScreen extends ConsumerWidget {
     }
 
     final bg = useYuklerBackground(context);
-    return Scaffold(
-      backgroundColor: bg ? yuklerBackgroundGround() : null,
-      // "Add load" moved to the bottom navigation bar.
-      body: YuklerBackground(
-        on: bg,
-        child: RefreshIndicator(
+    // The page's top (header, map, load types, route search, Yüklər |
+    // Daşıyıcılar). On the designed phone page it stands still and only the
+    // ads under it scroll (owner's picture, 14.12.2026: "qırmızı xətt" —
+    // "xəttin üstü sabit"); elsewhere it scrolls with the page as before.
+    final top = <Widget>[
+      _Hero(
+          strings: strings,
+          count: usePages ? (feed.count ?? 0) : cargoList.length,
+          loaded: usePages ? feed.count != null : marketplaceAsync.hasValue),
+      // The load types stand open on the page again (owner, 17.11.2026:
+      // "yük növü bölməsini geri qaytar, açıqda dursun").
+      Padding(
+        padding: EdgeInsets.fromLTRB(16 + rail, 14, 16, 0),
+        child: CargoTypeTiles(strings: strings, tileHeight: 64),
+      ),
+      _RouteSearch(strings: strings, left: rail),
+      // Yüklər | Daşıyıcılar (owner's picture, 13.11.2026).
+      Padding(
+        padding: EdgeInsets.fromLTRB(16 + rail, 14, 16, rail > 0 ? 10 : 0),
+        // The two pills of the owner's picture (14.12.2026).
+        child: LoadsSectionSwitch(strings: strings, pills: rail > 0),
+      ),
+    ];
+    final fixedTop = rail > 0;
+    Widget feedList(List<Widget> slivers) => RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(marketplaceProvider);
           ref.invalidate(cargoFeedPagerProvider);
@@ -212,29 +231,12 @@ class CargoMarketplaceScreen extends ConsumerWidget {
           cacheExtent: kFeedCacheExtent,
           // iOS-style momentum everywhere: long, soft glide and no hard stop.
           physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-          slivers: [
-            SliverToBoxAdapter(
-                child: _Hero(
-                    strings: strings,
-                    count: usePages ? (feed.count ?? 0) : cargoList.length,
-                    loaded: usePages ? feed.count != null : marketplaceAsync.hasValue)),
-            // The load types stand open on the page again (owner, 17.11.2026:
-            // "yük növü bölməsini geri qaytar, açıqda dursun").
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(16 + rail, 14, 16, 0),
-                child: CargoTypeTiles(strings: strings, tileHeight: 64),
-              ),
-            ),
-            SliverToBoxAdapter(child: _RouteSearch(strings: strings, left: rail)),
-            // Yüklər | Daşıyıcılar (owner's picture, 13.11.2026).
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(16 + rail, 14, 16, 0),
-                // The two pills of the owner's picture (14.12.2026).
-                child: LoadsSectionSwitch(strings: strings, pills: rail > 0),
-              ),
-            ),
+          slivers: slivers,
+        ),
+        ),
+      );
+    final slivers = <Widget>[
+            if (!fixedTop) for (final w in top) SliverToBoxAdapter(child: w),
             // QRUPAJ (small loads): the carrier's own road → loads on the way.
             if (cat.groupage && !carriers)
               SliverToBoxAdapter(child: _EnRouteButton(strings: strings)),
@@ -318,10 +320,27 @@ class CargoMarketplaceScreen extends ConsumerWidget {
                 return tiles(list, buildLoadRows(list, columns: kPhoneLoadColumns, rotation: _vipTurn()));
               },
             ),
-          ],
-        ),
-        ),
-      ),
+    ];
+    return Scaffold(
+      backgroundColor: bg ? yuklerBackgroundGround() : null,
+      // "Add load" moved to the bottom navigation bar.
+      body: YuklerBackground(
+        on: bg,
+        child: !fixedTop
+            ? feedList(slivers)
+            : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                // Never more than ~78 % of the screen (a small phone / big
+                // text): then the top itself scrolls a little, never cut.
+                ConstrainedBox(
+                  key: const ValueKey('yukler-fixed-top'),
+                  constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.78),
+                  child: SingleChildScrollView(
+                    physics: const ClampingScrollPhysics(),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: top),
+                  ),
+                ),
+                Expanded(child: feedList(slivers)),
+              ]),
       ),
     );
   }
@@ -599,6 +618,33 @@ class _Hero extends ConsumerWidget {
           // istifadəçi · Daşıyıcılar bölməsindəki daşıyıcı (22.11.2026); never
           // cut, a long number only shrinks the row on a very narrow phone.
           const SizedBox(height: kStatRowTop),
+          // The designed phone page (owner's picture, 14.12.2026: "sayğac
+          // olmasın, sadəcə yük sayı"): only the number of loads, in a small
+          // grey design pill under the slogan; a tap goes to the list.
+          if (plain)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Tooltip(
+                  message: strings.t('home_stat_active'),
+                  child: GestureDetector(
+                    key: const ValueKey('stat-loads'),
+                    onTap: () => _scrollToFeed(),
+                    child: DesignFace(
+                      on: false,
+                      radius: 14,
+                      rim: 2.5,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+                        child: Text(vLoads, style: TextStyle(fontSize: 15, color: AppColors.textSoft)),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            )
+          else
           Padding(
             key: const ValueKey('stat-row'),
             padding: const EdgeInsets.symmetric(horizontal: 16),
