@@ -79,7 +79,8 @@ void main() {
     expect(screen, contains('final design = RailDesign.of(context) && rail > 0;'));
     expect(screen, contains('if (design && tab != _tab) continue;'));
     expect(screen, contains('if (design && _tab != ChatTab.direct) continue;'));
-    expect(src('lib/core/router/side_rail_nav.dart'), contains("const Set<String> kRailDesignedPaths = {'/tirpark', '/services', '/messages'};"));
+    // Mesajlar's list only (Profil joined later, 14.12.2026).
+    expect(src('lib/core/router/side_rail_nav.dart'), contains("const Set<String> kRailDesignedPaths = {'/tirpark', '/services', '/messages', '/profile'};"));
     expect(src('lib/features/market/presentation/market_detail_screen.dart'), contains('openMarketAd(l.id, l.ownerId)'));
     final sql = src('supabase/migrations/0155_market_chat_context.sql');
     expect(sql, isNot(contains('drop table')));

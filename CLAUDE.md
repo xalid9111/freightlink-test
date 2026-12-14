@@ -249,6 +249,18 @@ files to the owner separately (they are run by hand in the SQL editor).
   ad; not one's own ad); the thread shows the ad's banner; before 0155 the
   personal chat as before; old chats stay in Şəxsi (chats_design_test,
   market_home_design_test, SQL 186 / 187).
+  Profil (owner's pictures, 14.12.2026; only /profile, its sub-pages
+  unchanged): header "Profil" + ☀ | ☾ (DayNightSwitch = Ayarlar's
+  chooseTheme) + 🔔 + ❤️ (no gear; Ayarlar stays below); the picture in a
+  ring with the blue badge, name and role pills, the cover box with its
+  camera (same editors); "Bəyənmə" with five empty stars ONLY for admins
+  (no likes system yet — nothing made up); the verified pill: "Təsdiqlənmiş
+  Hesab", or "Təsdiq et, daha çox tanın" + orange "Abunə 20 AZN" (the
+  server's price, the same payment) and the country; every entry as a
+  round icon over a capsule (Şəxsi məlumatlar, Mənim fəaliyyətim, UTEP
+  rows), BAŞ ADMİN / ADMİN and HESAB VƏ GÖRÜNÜŞ as groups with small rows
+  (Maliyyə, Bildirişlər, Admin Panel; Yazı ölçüsü — scaled down whole when
+  narrow —, Təklif və iradlar, Ayarlar, Hesabdan çıxış). profile_design_test.
 - TırLink brand (owner, 13.11.2026): every visible "FreightLink" reads
   "TırLink" (Azerbaijani ı, all six languages, page title, Home Screen
   name, notifications). The wordmark (core/widgets/tirlink_wordmark.dart,

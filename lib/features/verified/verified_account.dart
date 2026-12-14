@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/config/supabase_config.dart';
 import '../../core/localization/app_strings.dart';
+import '../../core/widgets/design_face.dart';
 import '../../core/theme/app_theme.dart';
 import '../auth/presentation/providers/auth_providers.dart';
 import '../finance/domain/finance_models.dart';
@@ -120,7 +121,12 @@ class VerifiedAccountBlock extends ConsumerStatefulWidget {
   final bool legacyVerified;
   /// The account's own card (the offer is shown only to its owner).
   final bool own;
-  const VerifiedAccountBlock({super.key, required this.s, required this.userId, required this.legacyVerified, this.own = true});
+  /// The phone's Profil design (owner's picture, 14.12.2026): one long pill
+  /// — the seal + "Təsdiqlənmiş Hesab", or (not verified) the seal +
+  /// "Təsdiq et, daha çox tanın" + an orange "Abunə 20 AZN" (same payment).
+  final bool design;
+  const VerifiedAccountBlock(
+      {super.key, required this.s, required this.userId, required this.legacyVerified, this.own = true, this.design = false});
 
   @override
   ConsumerState<VerifiedAccountBlock> createState() => _VerifiedAccountBlockState();
@@ -173,6 +179,7 @@ class _VerifiedAccountBlockState extends ConsumerState<VerifiedAccountBlock> {
     final st = ref.watch(verifiedStatusProvider(widget.userId)).valueOrNull;
     final verified = st?.verified ?? widget.legacyVerified;
     final blue = AppColors.blue;
+    if (widget.design) return _designPill(verified);
     if (verified) {
       return _pill(
         key: const ValueKey('vf-active'),
@@ -229,6 +236,57 @@ class _VerifiedAccountBlockState extends ConsumerState<VerifiedAccountBlock> {
         ],
       ],
     ]);
+  }
+
+  Widget _designPill(bool verified) {
+    final plan = !verified && widget.own ? ref.watch(verifiedPlanProvider).valueOrNull : null;
+    return SizedBox(
+      key: ValueKey(verified ? 'vf-active' : 'vf-passive'),
+      height: 46,
+      child: DesignFace(
+        on: false,
+        radius: 14,
+        rim: 3,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 4, 4, 4),
+          child: Row(children: [
+            Icon(Icons.verified, size: 18, color: verified ? AppColors.blue : AppColors.textSoft),
+            const SizedBox(width: 6),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(s.t(verified ? 'pf_verified_account' : 'vf_design_slogan'),
+                    key: verified ? null : const ValueKey('vf-slogan'),
+                    maxLines: 1,
+                    style: TextStyle(fontSize: 14, color: AppColors.textSoft)),
+              ),
+            ),
+            // Only with the server's price (no made-up amount).
+            if (plan != null) ...[
+              const SizedBox(width: 6),
+              GestureDetector(
+                key: const ValueKey('vf-activate'),
+                behavior: HitTestBehavior.opaque,
+                onTap: _busy ? null : _activate,
+                child: DesignFace(
+                  on: true,
+                  radius: 9,
+                  rim: 2.5,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    child: _busy
+                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                        : Text(s.t('vf_design_subscribe', {'price': _price(plan.price, plan.currency)}),
+                            maxLines: 1, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Colors.white)),
+                  ),
+                ),
+              ),
+            ],
+          ]),
+        ),
+      ),
+    );
   }
 
   Widget _pill({required Key key, required IconData icon, required String label, required Color color, required Color bg}) => Container(
