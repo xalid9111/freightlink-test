@@ -57,10 +57,9 @@ void main() {
     expect(((img! as ResizeImage).imageProvider as NetworkImage).url, photo);
   });
 
-  test('the Yüklər row asks for the light avatar', () {
+  test('the Yüklər row draws no poster photo any more (owner\'s design, 14.12.2026)', () {
     final s = src('lib/features/cargo/presentation/widgets/cargo_card.dart');
     final row = s.substring(s.indexOf('class CargoListRow'));
-    expect(row.substring(row.indexOf("ValueKey('row-poster')"), row.indexOf("ValueKey('row-poster')") + 600),
-        contains('light: true'));
+    expect(row.contains("ValueKey('row-poster')"), isFalse);
   });
 }

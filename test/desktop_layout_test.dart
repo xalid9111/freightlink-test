@@ -51,7 +51,8 @@ void main() {
 
     test('mobile bottom bar and mobile loads page are still there', () {
       final shell = File('lib/core/router/main_shell.dart').readAsStringSync();
-      expect(shell.contains('_BottomBar(') && shell.contains('if (isDesktopLayout(context))'), isTrue);
+      // The phone's bar is the left rail since the owner's design (14.12.2026).
+      expect(shell.contains('SideRailNav(') && shell.contains('if (isDesktopLayout(context))'), isTrue);
       final loads = File('lib/features/cargo/presentation/cargo_marketplace_screen.dart').readAsStringSync();
       expect(loads.contains('if (isDesktopLayout(context)) return const _DesktopMarketplace();'), isTrue);
     });

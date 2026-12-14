@@ -174,8 +174,10 @@ void main() {
 
   test('wired: the shell, every tab page and the lists that run under the capsule', () {
     final shell = src('lib/core/router/main_shell.dart');
-    expect(shell, contains('extendBody: true,'));
-    expect(shell, contains('bottomNavigationBar: keyboard\n            ? null'));
+    // The phone's bar is the left rail since the owner's design (14.12.2026);
+    // the capsule widget stays, a sheet / dialog still makes the bar step aside.
+    expect(shell, contains('SideRailNav('));
+    expect(shell, contains('FloatingNavScope(space: 0,'));
     expect(shell, contains('hidden: open > 0,'));
     expect(shell, contains('if (isDesktopLayout(context))'), reason: 'the computer keeps its sidebar');
     final r = src('lib/core/router/app_router.dart');

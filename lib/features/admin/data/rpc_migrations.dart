@@ -200,6 +200,8 @@ const kRpcMigration = <String, String>{
   'service_set_cover': '0096_profile_covers.sql',
   'service_set_logo': '0097_service_shop_profile.sql',
   'get_or_create_service_conversation': '0100_no_user_spots_service_chat_context.sql',
+  'get_or_create_market_conversation': '0155_market_chat_context.sql',
+  'market_search_flags': '0154_market_quick_filters.sql',
   'promo_cross_latest': '0101_premium_places.sql',
   'place_cross_latest': '0102_place_premium_places.sql',
   'account_verification': '0104_verified_account.sql',
