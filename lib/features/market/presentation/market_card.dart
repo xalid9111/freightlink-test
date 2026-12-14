@@ -242,7 +242,14 @@ class MarketOnOrderTag extends StatelessWidget {
 
 class MarketFeedCard extends ConsumerWidget {
   final MarketListing l;
-  const MarketFeedCard({super.key, required this.l});
+
+  /// The phone's design (owner's picture, 14.12.2026): the card stands on
+  /// its own ground (dark at night, light by day), the texts inside it.
+  final bool design;
+  const MarketFeedCard({super.key, required this.l, this.design = false});
+
+  /// The ground's room under the texts on the design.
+  static const double designBottom = 8;
 
   /// Smallest grid row height for this card.
   static const double extent = 236;
@@ -250,7 +257,7 @@ class MarketFeedCard extends ConsumerWidget {
   /// Grid row height that fits the picture and the four text lines at the
   /// chosen text size (owner, 25.10.2026: the cards must not run into each
   /// other with a larger text size).
-  static double extentFor(BuildContext context) {
+  static double extentFor(BuildContext context, {bool design = false}) {
     final scaler = MediaQuery.textScalerOf(context);
     // The same style the card's texts get (font, flag fallback, height).
     final base = DefaultTextStyle.of(context).style;
@@ -263,7 +270,7 @@ class MarketFeedCard extends ConsumerWidget {
             .height;
     // The last line also holds the Premium / VIP marks (18 high).
     final last = line(12) > 18 ? line(12) : 18.0;
-    final h = 140 + 8 + line(17) + 2 + line(14.5) + line(13) + 2 + last + 6;
+    final h = 140 + 8 + line(17) + 2 + line(14.5) + line(13) + 2 + last + 6 + (design ? designBottom : 0);
     return h > extent ? h : extent;
   }
 
@@ -277,7 +284,7 @@ class MarketFeedCard extends ConsumerWidget {
     final (agoKey, agoN) = marketAgo(l.publishedAt ?? l.createdAt);
     final when = s.t(agoKey, {'n': '$agoN'});
     final details = marketCardDetails(l);
-    return InkWell(
+    final card = InkWell(
       borderRadius: BorderRadius.circular(14),
       onTap: () => context.pushOnce('/market/l/${l.id}'),
       child: Column(
@@ -308,6 +315,7 @@ class MarketFeedCard extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 8),
+          ...[
           Text(marketPrice(l.price, l.currency),
               maxLines: 1, overflow: TextOverflow.ellipsis,
               style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w600, fontSize: 17)),
@@ -325,8 +333,26 @@ class MarketFeedCard extends ConsumerWidget {
             ),
             MarketPromoMarks(l, key: const ValueKey('feed-marks')),
           ]),
+          ].map((w) => design ? Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: w) : w),
         ],
       ),
+    );
+    if (!design) return card;
+    final night = !AppColors.isDay;
+    return DecoratedBox(
+      key: const ValueKey('mk-card-design'),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: night
+              ? const [AppColors.designCardNightTop, AppColors.designCardNightBottom]
+              : const [AppColors.designDayLight, AppColors.designDayDark],
+        ),
+        border: Border.all(color: night ? AppColors.designCardLineNight : AppColors.designDayDark),
+      ),
+      child: card,
     );
   }
 }

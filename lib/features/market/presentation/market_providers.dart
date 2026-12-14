@@ -104,6 +104,10 @@ final marketActiveCountProvider = FutureProvider.autoDispose<int>((ref) {
   return ref.watch(marketRepositoryProvider).activeCount();
 });
 
+/// SQL 0154 run? Until then "Premium" and "Kredit" stay grey (owner,
+/// 14.12.2026). Asked once a session.
+final marketQuickFiltersReadyProvider = FutureProvider<bool>((ref) => ref.watch(marketRepositoryProvider).quickFiltersReady());
+
 /// The admin's banner at the top of TIR Bazarı (computer view).
 final marketHeroProvider = FutureProvider.autoDispose<MarketHero?>((ref) {
   ref.watch(currentUserIdProvider);

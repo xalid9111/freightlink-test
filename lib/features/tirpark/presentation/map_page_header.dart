@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/localization/app_strings.dart';
+import '../../../core/router/side_rail_nav.dart' show RailDesign;
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/design_face.dart';
 import '../../../core/widgets/tirlink_wordmark.dart';
-import '../../cargo/presentation/widgets/cargo_picture.dart' show HeaderCircle;
+import '../../cargo/presentation/widgets/cargo_picture.dart' show HeaderCircle, HeaderProfileCircle;
 import '../../favorites/favorites.dart' show openFavorites, FavTab;
 import '../../notices/notices.dart' show NoticeBell;
 
@@ -22,6 +24,45 @@ class MapPageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The phone's design (owner's picture, 14.12.2026): no mark and no
+    // title, only the bell, the heart and the profile picture on the right,
+    // a thin orange line through them, as on Yüklər.
+    if (RailDesign.of(context)) {
+      return SizedBox(
+        key: const ValueKey('map-page-header'),
+        height: height,
+        child: Stack(children: [
+          Positioned(
+            key: const ValueKey('map-header-line'),
+            left: 0,
+            right: 0,
+            top: 8 + HeaderCircle.defaultSize / 2 - 0.75,
+            height: 1.5,
+            child: ColoredBox(color: AppColors.designAccent),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 8, 16, 6),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Spacer(),
+              NoticeBell(
+                strings: s,
+                size: 21,
+                frame: (icon, onTap, tip) => HeaderCircle(key: const ValueKey('notice-bell'), tooltip: tip, onTap: onTap, child: icon),
+              ),
+              const SizedBox(width: 10),
+              HeaderCircle(
+                key: const ValueKey('map-favorites'),
+                tooltip: s.t('fav_title'),
+                onTap: () => openFavorites(context, FavTab.profiles),
+                child: Icon(Icons.favorite_border, size: 21, color: AppColors.accent),
+              ),
+              const SizedBox(width: 10),
+              HeaderProfileCircle(strings: s),
+            ]),
+          ),
+        ]),
+      );
+    }
     return SizedBox(
       key: const ValueKey('map-page-header'),
       height: height,
@@ -67,6 +108,7 @@ class MapFleetSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final design = RailDesign.of(context);
     Widget half(String key, IconData icon, String label, bool on, VoidCallback tap) => Expanded(
           child: Material(
             color: on ? AppColors.accentFill : Colors.transparent,
@@ -91,6 +133,49 @@ class MapFleetSwitch extends StatelessWidget {
             ),
           ),
         );
+    // The phone's design (owner's picture, 14.12.2026): two separate design
+    // buttons, the chosen one orange, as Yüklər | Daşıyıcılar.
+    if (design) {
+      Widget pill(String key, IconData icon, String label, bool on, VoidCallback tap) => Expanded(
+            child: DesignFace(
+              on: on,
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  key: ValueKey(key),
+                  borderRadius: BorderRadius.circular(7),
+                  onTap: on ? null : tap,
+                  child: SizedBox(
+                    height: 32,
+                    child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      if (!on) ...[Icon(icon, size: 18, color: AppColors.textSoft), const SizedBox(width: 6)],
+                      Flexible(
+                        child: Text(label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: on ? Colors.white : AppColors.textSoft)),
+                      ),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          );
+      return Padding(
+        key: const ValueKey('map-fleet-switch'),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 300),
+            child: Row(children: [
+              pill('switch-map', Icons.place, s.t('nav_map'), !fleet, onMap),
+              const SizedBox(width: 16),
+              pill('switch-fleet', Icons.local_shipping_outlined, s.t('fl_title'), fleet, onFleet),
+            ]),
+          ),
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
       child: Container(

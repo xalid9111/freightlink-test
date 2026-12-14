@@ -366,6 +366,10 @@ class MarketFilter {
   /// several, [model] is the first of them.
   final List<String> models;
 
+  /// The quick filters over the search (owner's picture, 14.12.2026, SQL
+  /// 0154): only ads whose Premium runs / only ads sold on credit.
+  final bool premiumOnly, credit;
+
   /// Every chosen model: [models], else [model], else none.
   List<String> get chosenModels => models.isNotEmpty ? models : [if (model != null) model!];
 
@@ -386,6 +390,8 @@ class MarketFilter {
     this.yearTo,
     this.maxMileage,
     this.models = const [],
+    this.premiumOnly = false,
+    this.credit = false,
   });
 
   bool get hasDetails => brand != null || model != null || city != null || bodyType != null || availability != null ||
@@ -409,6 +415,8 @@ class MarketFilter {
     int? Function()? yearTo,
     int? Function()? maxMileage,
     List<String> Function()? models,
+    bool? premiumOnly,
+    bool? credit,
   }) {
     // A list of models sets [model] to its first and keeps the list only
     // when it holds more than one; setting [model] alone drops the list.
@@ -432,6 +440,8 @@ class MarketFilter {
         yearFrom: yearFrom != null ? yearFrom() : this.yearFrom,
         yearTo: yearTo != null ? yearTo() : this.yearTo,
         maxMileage: maxMileage != null ? maxMileage() : this.maxMileage,
+        premiumOnly: premiumOnly ?? this.premiumOnly,
+        credit: credit ?? this.credit,
       );
   }
 
@@ -472,6 +482,9 @@ class MarketFilter {
       if (damaged != null) 'p_damaged': damaged,
       if (brands.length > 1) 'p_brands': brands,
       if (models.length > 1 || picked.length > 1) 'p_models': models,
+      // Only market_search_flags (0154) knows these two.
+      if (premiumOnly) 'p_premium_only': true,
+      if (credit) 'p_credit': true,
     };
   }
 
@@ -493,11 +506,13 @@ class MarketFilter {
       other.yearFrom == yearFrom &&
       other.yearTo == yearTo &&
       other.maxMileage == maxMileage &&
-      other.models.join('|') == models.join('|');
+      other.models.join('|') == models.join('|') &&
+      other.premiumOnly == premiumOnly &&
+      other.credit == credit;
 
   @override
   int get hashCode =>
-      Object.hash(category, q, brand, model, city, bodyType, availability, axleFormula, Object.hashAll(equipment), damaged, minPrice, maxPrice, yearFrom, yearTo, maxMileage, models.join('|'));
+      Object.hash(category, q, brand, model, city, bodyType, availability, axleFormula, Object.hashAll(equipment), damaged, minPrice, maxPrice, yearFrom, yearTo, maxMileage, models.join('|'), premiumOnly, credit);
 }
 
 /// "32 500 €" / "67 000 USD"

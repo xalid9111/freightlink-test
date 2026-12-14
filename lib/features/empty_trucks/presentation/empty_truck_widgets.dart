@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/design_face.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
@@ -40,11 +41,60 @@ String emptyTruckTonsLabel(AppStrings s, double tons) {
 class LoadsSectionSwitch extends ConsumerWidget {
   final AppStrings strings;
   final VoidCallback? onChanged;
-  const LoadsSectionSwitch({super.key, required this.strings, this.onChanged});
+
+  /// The phone page drawn to the owner's pictures (14.12.2026): two smaller
+  /// round pills in the middle, the chosen one filled orange (still the
+  /// only one with a frame). The computer keeps the two wide buttons.
+  final bool pills;
+  const LoadsSectionSwitch({super.key, required this.strings, this.onChanged, this.pills = false});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final now = ref.watch(loadsSectionProvider);
+    Widget pill(LoadsSection v, String label) {
+      final on = now == v;
+      // The design's button face (owner's picture, 14.12.2026).
+      return Expanded(
+        child: DesignFace(
+          on: on,
+          child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(9),
+            key: ValueKey('loads-section-${v.name}'),
+            onTap: () {
+              if (on) return;
+              ref.read(loadsSectionProvider.notifier).state = v;
+              onChanged?.call();
+            },
+            child: SizedBox(
+              height: 30,
+              child: Center(
+                child: Text(label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: on ? Colors.white : AppColors.textSoft)),
+              ),
+            ),
+          ),
+          ),
+        ),
+      );
+    }
+
+    if (pills) {
+      return Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 300),
+          child: Row(children: [
+            pill(LoadsSection.loads, strings.t('et_section_loads')),
+            const SizedBox(width: 16),
+            pill(LoadsSection.carriers, strings.t('et_section_carriers')),
+          ]),
+        ),
+      );
+    }
+
     Widget button(LoadsSection v, String label) {
       final on = now == v;
       return Expanded(

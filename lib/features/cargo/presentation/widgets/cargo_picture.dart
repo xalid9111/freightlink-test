@@ -139,13 +139,6 @@ class HeaderCircles extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final uid = ref.watch(currentUserIdProvider);
-    final me = ref.watch(currentUserProvider);
-    final profile = uid == null ? null : ref.watch(publicProfileProvider(uid)).valueOrNull;
-    final name = (profile?.fullName ?? me?.fullName ?? '').trim();
-    final initials = name.isEmpty
-        ? '?'
-        : name.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).take(2).map((p) => p.characters.first.toUpperCase()).join();
     final favCount = ref.watch(cargoFavoriteIdsProvider).length;
     return Row(mainAxisSize: MainAxisSize.min, children: [
       // "Bildirişlər" left of the heart (owner, 17.11.2026).
@@ -168,7 +161,27 @@ class HeaderCircles extends ConsumerWidget {
         ),
       ),
       const SizedBox(width: 10),
-      // The profile picture 15 % bigger, with the blue badge on its lower
+      HeaderProfileCircle(strings: strings),
+    ]);
+  }
+}
+
+/// The header's own profile picture (Yüklər; the phone's Xəritə header,
+/// owner's picture 14.12.2026): a tap opens Profil.
+class HeaderProfileCircle extends ConsumerWidget {
+  final AppStrings strings;
+  const HeaderProfileCircle({super.key, required this.strings});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final uid = ref.watch(currentUserIdProvider);
+    final me = ref.watch(currentUserProvider);
+    final profile = uid == null ? null : ref.watch(publicProfileProvider(uid)).valueOrNull;
+    final name = (profile?.fullName ?? me?.fullName ?? '').trim();
+    final initials = name.isEmpty
+        ? '?'
+        : name.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).take(2).map((p) => p.characters.first.toUpperCase()).join();
+    return // The profile picture 15 % bigger, with the blue badge on its lower
       // right edge for a verified account (owner's picture, 08.11.2026).
       // It keeps the old 42 pt place, so nothing else in the header moves.
       SizedBox(
@@ -196,8 +209,7 @@ class HeaderCircles extends ConsumerWidget {
               ),
           ]),
         ),
-      ),
-    ]);
+      );
   }
 }
 

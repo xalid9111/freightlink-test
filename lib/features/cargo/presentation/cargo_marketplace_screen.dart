@@ -3,6 +3,7 @@ import '../../notices/notices.dart' show NoticeBell;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import '../../promo/promo_cross.dart' show PlaceCrossStrip;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -32,6 +33,8 @@ import 'providers/cargo_feed_pager.dart';
 import '../domain/vip_rows.dart';
 import '../../../core/widgets/country_picker.dart';
 import '../../../core/router/safe_navigation.dart';
+import '../../../core/router/side_rail_nav.dart' show SideRailRoom;
+import '../../../core/widgets/design_face.dart';
 import '../../../core/layout/desktop_layout.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../../../repositories/profile_repository.dart';
@@ -65,6 +68,10 @@ class CargoMarketplaceScreen extends ConsumerWidget {
     final filter = ref.watch(routeFilterProvider);
     final cat = ref.watch(cargoCategoryFilterProvider);
     final anyFilter = filter.isActive || cat.isActive;
+    // The left rail stands over the page (owner's pictures, 14.12.2026):
+    // the header and the map keep the whole width, what is under them
+    // starts right of the rail.
+    final rail = SideRailRoom.of(context);
     // Yüklər | Daşıyıcılar (owner, 13.11.2026): the loads below work exactly
     // as before; Daşıyıcılar shows only the empty truck ads (0118).
     final carriers = ref.watch(loadsSectionProvider) == LoadsSection.carriers;
@@ -111,7 +118,7 @@ class CargoMarketplaceScreen extends ConsumerWidget {
       // never past their left / right edges).
       SliverToBoxAdapter(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+          padding: EdgeInsets.fromLTRB(12 + rail, 10, 12, 0),
           child: TileRowWidth(child: PlaceCrossStrip(s: strings, place: 'loads')),
         ),
       ),
@@ -119,7 +126,7 @@ class CargoMarketplaceScreen extends ConsumerWidget {
       // ground shows between them.
       // Room under the last row: never under the floating bar.
       SliverPadding(
-        padding: EdgeInsets.fromLTRB(12, kRowGap, 12, more ? 0 : math.max(96, MediaQuery.paddingOf(context).bottom + 16)),
+        padding: EdgeInsets.fromLTRB(12 + rail, kRowGap, 12, more ? 0 : math.max(96, MediaQuery.paddingOf(context).bottom + 16)),
         sliver: SliverList.builder(
           itemCount: rows.length,
           itemBuilder: (context, i) {
@@ -152,7 +159,7 @@ class CargoMarketplaceScreen extends ConsumerWidget {
       if (more)
         SliverToBoxAdapter(
           child: Padding(
-            padding: EdgeInsets.fromLTRB(32, 8, 32, math.max(96, MediaQuery.paddingOf(context).bottom + 16)),
+            padding: EdgeInsets.fromLTRB(32 + rail, 8, 32, math.max(96, MediaQuery.paddingOf(context).bottom + 16)),
             // Near the end of the list: the next page (page by page, 0109).
             child: _MoreSpinner(onShown: onMore),
           ),
@@ -183,9 +190,37 @@ class CargoMarketplaceScreen extends ConsumerWidget {
           more: !feed.complete, onMore: () => ref.read(cargoFeedPagerProvider.notifier).loadMore());
     }
 
-    return Scaffold(
-      // "Add load" moved to the bottom navigation bar.
-      body: RefreshIndicator(
+    final bg = useYuklerBackground(context);
+    // The page's top (header, map, load types, route search, Yüklər |
+    // Daşıyıcılar). On the designed phone page it stands above the ads
+    // (owner's picture, 14.12.2026: "qırmızı xətt"); while the ads are
+    // scrolled up the header, map and load types step aside and only the
+    // route search and Yüklər | Daşıyıcılar stay (owner, 14.12.2026:
+    // "səninlə razıyam"); elsewhere it scrolls with the page as before.
+    final hideable = <Widget>[
+      _Hero(
+          strings: strings,
+          count: usePages ? (feed.count ?? 0) : cargoList.length,
+          loaded: usePages ? feed.count != null : marketplaceAsync.hasValue),
+      // The load types stand open on the page again (owner, 17.11.2026:
+      // "yük növü bölməsini geri qaytar, açıqda dursun").
+      Padding(
+        padding: EdgeInsets.fromLTRB(16 + rail, 14, 16, 0),
+        child: CargoTypeTiles(strings: strings, tileHeight: 64),
+      ),
+    ];
+    final pinned = <Widget>[
+      _RouteSearch(strings: strings, left: rail),
+      // Yüklər | Daşıyıcılar (owner's picture, 13.11.2026).
+      Padding(
+        padding: EdgeInsets.fromLTRB(16 + rail, 14, 16, rail > 0 ? 10 : 0),
+        // The two pills of the owner's picture (14.12.2026).
+        child: LoadsSectionSwitch(strings: strings, pills: rail > 0),
+      ),
+    ];
+    final top = [...hideable, ...pinned];
+    final fixedTop = rail > 0;
+    Widget feedList(List<Widget> slivers) => RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(marketplaceProvider);
           ref.invalidate(cargoFeedPagerProvider);
@@ -202,36 +237,23 @@ class CargoMarketplaceScreen extends ConsumerWidget {
           cacheExtent: kFeedCacheExtent,
           // iOS-style momentum everywhere: long, soft glide and no hard stop.
           physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-          slivers: [
-            SliverToBoxAdapter(
-                child: _Hero(
-                    strings: strings,
-                    count: usePages ? (feed.count ?? 0) : cargoList.length,
-                    loaded: usePages ? feed.count != null : marketplaceAsync.hasValue)),
-            // The load types stand open on the page again (owner, 17.11.2026:
-            // "yük növü bölməsini geri qaytar, açıqda dursun").
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                child: CargoTypeTiles(strings: strings, tileHeight: 64),
-              ),
-            ),
-            SliverToBoxAdapter(child: _RouteSearch(strings: strings)),
-            // Yüklər | Daşıyıcılar (owner's picture, 13.11.2026).
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                child: LoadsSectionSwitch(strings: strings),
-              ),
-            ),
+          slivers: slivers,
+        ),
+        ),
+      );
+    final slivers = <Widget>[
+            if (!fixedTop) for (final w in top) SliverToBoxAdapter(child: w),
             // QRUPAJ (small loads): the carrier's own road → loads on the way.
             if (cat.groupage && !carriers)
               SliverToBoxAdapter(child: _EnRouteButton(strings: strings)),
             SliverToBoxAdapter(
               child: Padding(
                 key: _feedHeaderKey,
-                padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
-                child: Row(
+                padding: EdgeInsets.fromLTRB(16 + rail, rail > 0 && !carriers && !anyFilter ? 8 : 18, 16, rail > 0 && !carriers && !anyFilter ? 0 : 10),
+                // "Açıq yüklər · n nəticə" is not on the owner's picture
+                // (14.12.2026): there it shows only with a filter on (its
+                // reset button) and on Daşıyıcılar.
+                child: rail > 0 && !carriers && !anyFilter ? const SizedBox.shrink() : Row(
                   children: [
                     Expanded(
                       child: Text(strings.t(carriers ? 'et_list_title' : 'home_open_loads'),
@@ -254,7 +276,7 @@ class CargoMarketplaceScreen extends ConsumerWidget {
               ),
             ),
             if (carriers)
-              ..._carrierSlivers(context, ref, strings, trucks, anyFilter: anyFilter, onReset: resetFilters)
+              ..._carrierSlivers(context, ref, strings, trucks, anyFilter: anyFilter, onReset: resetFilters, left: rail)
             else if (usePages) ...pagedSlivers() else ...marketplaceAsync.when<List<Widget>>(
               loading: () => [
                 if (firstPart != null && firstPart.loads.isNotEmpty) ...[
@@ -304,11 +326,157 @@ class CargoMarketplaceScreen extends ConsumerWidget {
                 return tiles(list, buildLoadRows(list, columns: kPhoneLoadColumns, rotation: _vipTurn()));
               },
             ),
-          ],
-        ),
-        ),
+    ];
+    return Scaffold(
+      backgroundColor: bg ? yuklerBackgroundGround() : null,
+      // "Add load" moved to the bottom navigation bar.
+      body: YuklerBackground(
+        on: bg,
+        child: !fixedTop
+            ? feedList(slivers)
+            : YuklerCollapsingTop(hideable: hideable, pinned: pinned, list: feedList(slivers)),
       ),
     );
+  }
+}
+
+/// The designed phone page's top over the ads (owner, 14.12.2026): the
+/// header, map and load types ([hideable]) slide away while the ads are
+/// scrolled up, so the ads get the whole screen; the route search and
+/// Yüklər | Daşıyıcılar ([pinned]) always stay. A small pull down brings
+/// the top back at once, and it is always there at the list's start.
+class YuklerCollapsingTop extends StatefulWidget {
+  final List<Widget> hideable, pinned;
+  final Widget list;
+  const YuklerCollapsingTop({super.key, required this.hideable, required this.pinned, required this.list});
+
+  @override
+  State<YuklerCollapsingTop> createState() => _YuklerCollapsingTopState();
+}
+
+class _YuklerCollapsingTopState extends State<YuklerCollapsingTop> {
+  bool _shown = true;
+
+  void _show(bool v) {
+    if (v != _shown) setState(() => _shown = v);
+  }
+
+  bool _onScroll(ScrollNotification n) {
+    // Only the ads list itself (not a row scrolled sideways inside it).
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    if (n.metrics.pixels <= 0) {
+      _show(true);
+    } else if (n is UserScrollNotification) {
+      if (n.direction == ScrollDirection.reverse) _show(false);
+      if (n.direction == ScrollDirection.forward) _show(true);
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      // Never more than ~78 % of the screen (a small phone / big text):
+      // then the top itself scrolls a little, never cut.
+      ConstrainedBox(
+        key: const ValueKey('yukler-fixed-top'),
+        constraints: BoxConstraints(maxHeight: mq.size.height * 0.78),
+        child: SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+            ClipRect(
+              child: AnimatedAlign(
+                key: const ValueKey('yukler-top-hideable'),
+                alignment: Alignment.bottomCenter,
+                heightFactor: _shown ? 1 : 0,
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: widget.hideable),
+              ),
+            ),
+            // The status bar's room when the header has stepped aside.
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 240),
+              curve: Curves.easeOutCubic,
+              height: _shown ? 0 : mq.padding.top,
+            ),
+            ...widget.pinned,
+          ]),
+        ),
+      ),
+      Expanded(child: NotificationListener<ScrollNotification>(onNotification: _onScroll, child: widget.list)),
+    ]);
+  }
+}
+
+/// The owner's page background for Yüklər (owner's picture, 14.12.2026):
+/// the world map with glowing cities at the top, dark clouds running down
+/// behind the whole page; it stands still while the page scrolls over it.
+/// Night and day (the day picture: owner, 14.12.2026 — the light blue-white
+/// map); on the designed phone page only (the computer and the other pages
+/// unchanged).
+bool useYuklerBackground(BuildContext context) => SideRailRoom.of(context) > 0;
+
+const kYuklerBackgroundNight = 'assets/images/yukler_bg_night.webp';
+const kYuklerBackgroundDay = 'assets/images/yukler_bg_day.webp';
+
+/// The page ground under the picture: black at night; by day the colour of
+/// the day picture's own lower edge, so the picture runs into it unseen.
+Color yuklerBackgroundGround() => AppColors.isDay ? const Color(0xFFD8DCEC) : Colors.black;
+
+/// Height / width of the owner's background pictures (941 × 1672).
+const kYuklerBackgroundAspect = 1672 / 941;
+
+class YuklerBackground extends StatelessWidget {
+  final bool on;
+  final Widget child;
+  const YuklerBackground({super.key, required this.on, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!on) return child;
+    final size = MediaQuery.sizeOf(context);
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    // The whole map across the screen (the picture at the screen width);
+    // its lower part runs softly into the page ground (owner, 14.12.2026:
+    // "buludlu fon aşağıya doğru qara fonla təbii qarışsın … kəsik xətt
+    // olmasın"), so no line where the picture ends.
+    final h = size.width * kYuklerBackgroundAspect;
+    final ground = yuklerBackgroundGround();
+    return Stack(children: [
+      Positioned.fill(child: ColoredBox(color: ground)),
+      Positioned(
+        top: 0,
+        left: 0,
+        right: 0,
+        height: h,
+        child: RepaintBoundary(
+          child: Stack(fit: StackFit.expand, children: [
+            Image(
+              key: const ValueKey('yukler-bg'),
+              // Decoded at the shown width (never bigger than the picture).
+              image: ResizeImage(AssetImage(AppColors.isDay ? kYuklerBackgroundDay : kYuklerBackgroundNight),
+                  width: (size.width * dpr).round().clamp(1, 941), policy: ResizeImagePolicy.fit),
+              fit: BoxFit.fill,
+              gaplessPlayback: true,
+            ),
+            DecoratedBox(
+              key: const ValueKey('yukler-bg-fade'),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: const [0, 0.55, 1],
+                  colors: [ground.withValues(alpha: 0), ground.withValues(alpha: 0), ground],
+                ),
+              ),
+            ),
+          ]),
+        ),
+      ),
+      child,
+    ]);
   }
 }
 
@@ -317,7 +485,7 @@ class CargoMarketplaceScreen extends ConsumerWidget {
 /// the loads; the owner's own ads one tap away; the Loads page's route search
 /// and load-type tile filter them.
 List<Widget> _carrierSlivers(BuildContext context, WidgetRef ref, AppStrings strings, AsyncValue<List<EmptyTruck>> trucks,
-    {required bool anyFilter, required VoidCallback onReset}) {
+    {required bool anyFilter, required VoidCallback onReset, double left = 0}) {
   final bottom = math.max(96.0, MediaQuery.paddingOf(context).bottom + 16);
   final mine = ref.watch(myEmptyTrucksProvider).valueOrNull ?? const <EmptyTruck>[];
   // Boş maşın əlavə et right above the cards, easy to find (owner,
@@ -325,7 +493,7 @@ List<Widget> _carrierSlivers(BuildContext context, WidgetRef ref, AppStrings str
   // The orange + under the map keeps its place too.
   final mineRow = SliverToBoxAdapter(
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+      padding: EdgeInsets.fromLTRB(12 + left, 0, 12, 10),
       child: Row(children: [
         Expanded(
           child: _OutlinedAddButton(
@@ -358,7 +526,7 @@ List<Widget> _carrierSlivers(BuildContext context, WidgetRef ref, AppStrings str
       SliverToBoxAdapter(
         child: e is EmptyTruckNotReady
             ? Padding(
-                padding: EdgeInsets.fromLTRB(24, 24, 24, bottom),
+                padding: EdgeInsets.fromLTRB(24 + left, 24, 24, bottom),
                 child: Text(strings.t('et_not_ready'), textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSoft)),
               )
             : _ErrorState(
@@ -374,7 +542,7 @@ List<Widget> _carrierSlivers(BuildContext context, WidgetRef ref, AppStrings str
           mineRow,
           SliverToBoxAdapter(
             child: Padding(
-              padding: EdgeInsets.fromLTRB(24, 24, 24, bottom),
+              padding: EdgeInsets.fromLTRB(24 + left, 24, 24, bottom),
               child: Column(children: [
                 Icon(anyFilter ? Icons.search_off : Icons.local_shipping_outlined, size: 40, color: AppColors.textSoft),
                 const SizedBox(height: 10),
@@ -391,7 +559,7 @@ List<Widget> _carrierSlivers(BuildContext context, WidgetRef ref, AppStrings str
       return [
         mineRow,
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(12, 0, 12, bottom),
+          padding: EdgeInsets.fromLTRB(12 + left, 0, 12, bottom),
           // The carrier cards of the owner's picture 1 (17.11.2026).
           sliver: SliverList.builder(
             itemCount: list.length,
@@ -442,9 +610,13 @@ class _Hero extends ConsumerWidget {
     final day = AppColors.isDay;
     final scene = day ? 'assets/images/world_map_day_v3' : 'assets/images/world_map_night_v4';
     final topPad = MediaQuery.of(context).padding.top + 10;
+    // The owner's own background (14.12.2026, night): the page stands on it
+    // (YuklerBackground), so the hero draws no clouds and no map of its own
+    // and keeps the map's room empty for the picture's map to show.
+    final plain = useYuklerBackground(context);
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.hero,
+        color: plain ? Colors.transparent : AppColors.hero,
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(26)),
       ),
       padding: const EdgeInsets.only(bottom: 16),
@@ -452,6 +624,7 @@ class _Hero extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _CloudScene(
+            plain: plain,
             asset: '${scene}_top.jpg',
             alignment: Alignment.bottomCenter,
             child: Padding(
@@ -459,9 +632,22 @@ class _Hero extends ConsumerWidget {
             child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+          // A thin orange line across the header, behind the logo and the
+          // round buttons (owner's pictures, 14.12.2026; designed page only).
+          Stack(children: [
+          if (SideRailRoom.of(context) > 0)
+            Positioned(
+              key: const ValueKey('home-header-line'),
+              left: 0,
+              right: 0,
+              top: HeaderCircle.defaultSize / 2 - 0.75,
+              height: 1.5,
+              child: ColoredBox(color: AppColors.designAccent),
+            ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Logo with the slogan under it in one small line (owner,
                 // 27.10.2026 — the big headline over the map is gone).
@@ -488,6 +674,7 @@ class _Hero extends ConsumerWidget {
               ],
             ),
           ),
+          ]),
           // The counters and "CANLI" on one line right under the slogan,
           // above the map (owner's picture, 23.11.2026: "sol tərəfə … yazının
           // həmən altında, Canlı sağ tərəfdə eyni hizada"). Three live
@@ -495,6 +682,33 @@ class _Hero extends ConsumerWidget {
           // istifadəçi · Daşıyıcılar bölməsindəki daşıyıcı (22.11.2026); never
           // cut, a long number only shrinks the row on a very narrow phone.
           const SizedBox(height: kStatRowTop),
+          // The designed phone page (owner's picture, 14.12.2026: "sayğac
+          // olmasın, sadəcə yük sayı"): only the number of loads, in a small
+          // grey design pill under the slogan; a tap goes to the list.
+          if (plain)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Tooltip(
+                  message: strings.t('home_stat_active'),
+                  child: GestureDetector(
+                    key: const ValueKey('stat-loads'),
+                    onTap: () => _scrollToFeed(),
+                    child: DesignFace(
+                      on: false,
+                      radius: 14,
+                      rim: 2.5,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+                        child: Text(vLoads, style: TextStyle(fontSize: 15, color: AppColors.textSoft)),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            )
+          else
           Padding(
             key: const ValueKey('stat-row'),
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -562,8 +776,12 @@ class _Hero extends ConsumerWidget {
           // Full width, edge to edge; edges fade into the page colour.
           // Only the city lights blink (owner, 17.11.2026: "animasiyanı azalt,
           // sadəcə şəhərlərdə işıqlar yanıb sönsün, hərəkət edən marşrutları sil").
-          LiveMap(liveLabel: strings.t('map_live_badge'), routes: false, showBadge: false),
+          if (plain)
+            SizedBox(key: const ValueKey('home-map-room'), height: MediaQuery.sizeOf(context).width * 0.42)
+          else
+            LiveMap(liveLabel: strings.t('map_live_badge'), routes: false, showBadge: false),
           _CloudScene(
+            plain: plain,
             asset: '${scene}_bottom.jpg',
             alignment: Alignment.topCenter,
             child: Column(
@@ -574,7 +792,7 @@ class _Hero extends ConsumerWidget {
           // "Yük hovuzu" (+), the add-load button (/cargo/create),
           // right-aligned (owner, 21.10.2026).
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: EdgeInsets.only(left: 16 + SideRailRoom.of(context), right: 16),
             child: Row(
               children: [
                 JobCenterMapButton(strings: strings),
@@ -614,10 +832,14 @@ class _CloudScene extends StatelessWidget {
   final Alignment alignment;
   final Widget child;
 
-  const _CloudScene({required this.asset, required this.alignment, required this.child});
+  /// On the owner's page background: only [child], no picture.
+  final bool plain;
+
+  const _CloudScene({required this.asset, required this.alignment, required this.child, this.plain = false});
 
   @override
   Widget build(BuildContext context) {
+    if (plain) return child;
     // The outer edge (top of the title area, bottom of the counters area)
     // also fades softly into the page colour behind [child], so the clouds
     // never end in a line, whatever the screen width or text size.
@@ -692,6 +914,40 @@ class _AddLoadButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The designed phone page (owner's picture, 14.12.2026): the plate is a
+    // design face (orange at night, white by day) and the "+" the design's
+    // ring with its colour run, a bit bigger.
+    if (SideRailRoom.of(context) > 0) {
+      final night = !AppColors.isDay;
+      return Semantics(
+        button: true,
+        label: label,
+        child: GestureDetector(
+          key: const ValueKey('add-load-designed'),
+          onTap: onTap,
+          child: Stack(alignment: Alignment.centerRight, children: [
+            Padding(
+              padding: const EdgeInsets.only(right: 34),
+              child: DesignFace(
+                on: night,
+                radius: 22,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 7, 28, 7),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(label,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: TextStyle(fontSize: 15, color: night ? Colors.white : AppColors.text, fontWeight: FontWeight.w400)),
+                  ),
+                ),
+              ),
+            ),
+            const DesignPlusCircle(size: 56),
+          ]),
+        ),
+      );
+    }
     return Semantics(
       button: true,
       label: label,
@@ -954,7 +1210,10 @@ class _ErrorState extends StatelessWidget {
 /// current route. Filters the list below instantly — no scrolling.
 class _RouteSearch extends ConsumerWidget {
   final AppStrings strings;
-  const _RouteSearch({required this.strings});
+
+  /// The rail's room on the left (0 = the page as before).
+  final double left;
+  const _RouteSearch({required this.strings, this.left = 0});
 
   Future<void> _pick(BuildContext context, WidgetRef ref, {required bool isFrom}) async {
     final lang = ref.read(currentLocaleProvider).languageCode;
@@ -1025,7 +1284,41 @@ class _RouteSearch extends ConsumerWidget {
     final saved = ref.watch(savedRoutesProvider);
     final isSaved = saved.contains(filter.key);
 
+    // Owner's pictures (14.12.2026): one box, "Hardan ⇄ Haraya" as two
+    // round buttons, a chosen one filled orange; no title line.
+    final designed = left > 0;
+    Widget pill({required bool isFrom}) {
+      final code = isFrom ? filter.from : filter.to;
+      final city = isFrom ? filter.fromCity : filter.toCity;
+      final on = code != null;
+      return Expanded(
+        child: DesignFace(
+          on: on,
+          child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(9),
+            key: ValueKey(isFrom ? 'route-from' : 'route-to'),
+            onTap: () => _pick(context, ref, isFrom: isFrom),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 32),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              alignment: Alignment.center,
+              child: Text(
+                on ? _label(code, city, lang, '') : strings.t(isFrom ? 'route_from' : 'route_to'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w400, color: on ? Colors.white : AppColors.textSoft),
+              ),
+            ),
+          ),
+          ),
+        ),
+      );
+    }
+
     Widget countryButton({required bool isFrom}) {
+      if (designed) return pill(isFrom: isFrom);
       final code = isFrom ? filter.from : filter.to;
       final city = isFrom ? filter.fromCity : filter.toCity;
       return Expanded(
@@ -1061,14 +1354,23 @@ class _RouteSearch extends ConsumerWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-      child: Card(
+      padding: EdgeInsets.fromLTRB(16 + left, designed ? 10 : 14, 16, 0),
+      child: _RouteBox(
+        designed: designed,
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: EdgeInsets.all(designed ? 8 : 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
+              if (designed && filter.isActive)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => ref.read(routeFilterProvider.notifier).state = const RouteFilter(),
+                    child: Text(strings.t('route_clear')),
+                  ),
+                ),
+              if (!designed) Row(
                 children: [
                   Icon(Icons.search, size: 18, color: AppColors.accent),
                   const SizedBox(width: 6),
@@ -1082,7 +1384,7 @@ class _RouteSearch extends ConsumerWidget {
                     ),
                 ],
               ),
-              const SizedBox(height: 8),
+              if (!designed) const SizedBox(height: 8),
               Row(
                 children: [
                   countryButton(isFrom: true),
@@ -1139,6 +1441,19 @@ class _RouteSearch extends ConsumerWidget {
 }
 
 
+
+/// The route search's box: the old Card, or on the designed phone page the
+/// design's box (owner's picture, 14.12.2026: a rounded face with a dark
+/// rim, dark grey at night, light by day).
+class _RouteBox extends StatelessWidget {
+  final bool designed;
+  final Widget child;
+  const _RouteBox({required this.designed, required this.child});
+
+  @override
+  Widget build(BuildContext context) =>
+      designed ? DesignBox(radius: 18, child: child) : Card(child: child);
+}
 
 /// Space between all load cards, across and down: 3 mm (owner,
 /// 23.10.2026; about 19 points on a phone).

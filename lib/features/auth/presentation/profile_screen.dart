@@ -16,6 +16,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/age.dart';
 import '../../../core/utils/gif.dart';
 import '../../../core/widgets/framed_image.dart';
+import '../../../core/widgets/design_face.dart';
 import '../../../core/widgets/published_notice.dart';
 import '../../../core/widgets/image_frame_editor.dart';
 import '../../../core/widgets/birth_date_field.dart';
@@ -42,6 +43,8 @@ import '../../tirpark/domain/tir_park.dart';
 import '../../finance/presentation/finance_providers.dart';
 import '../../admin/presentation/head_admin.dart';
 import '../../support/support.dart';
+import '../../../core/router/side_rail_nav.dart' show RailDesign, SideRailRoom;
+import 'profile_design.dart';
 
 /// Profile (owner's design): title + settings gear, a card with photo,
 /// name, role · country and badges, a contact card (e-mail / phone), the
@@ -82,7 +85,12 @@ class ProfileScreen extends ConsumerWidget {
     final userAsync = ref.watch(authStateProvider);
     final strings = ref.watch(stringsProvider);
 
+    // The phone's design (owner's pictures, 14.12.2026): only on the Profil
+    // page under the left rail; the computer and the sub-pages unchanged.
+    final rail = SideRailRoom.of(context);
+    final design = RailDesign.of(context) && rail > 0;
     return Scaffold(
+      backgroundColor: design ? profileDesignGround() : null,
       body: userAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text(strings.error(null))),
@@ -91,6 +99,7 @@ class ProfileScreen extends ConsumerWidget {
             return Center(child: Text(strings.t('profile_not_logged_in')));
           }
           final isAdmin = user.role == AppConstants.roleAdmin;
+          if (design) return _designBody(context, ref, strings, user, isAdmin, rail);
           return SafeArea(
             bottom: false,
             child: ListView(
@@ -280,17 +289,193 @@ class ProfileScreen extends ConsumerWidget {
   }
 }
 
+/// The width the text size picker needs with the app's font.
+const double kTextSizePickerWidth = 270;
+
+/// Profil on the phone's design (owner's pictures, 14.12.2026): the same
+/// entries as the classic page, in the same order, drawn to the design.
+Widget _designBody(BuildContext context, WidgetRef ref, AppStrings strings, AppUser user, bool isAdmin, double rail) {
+  return SafeArea(
+    bottom: false,
+    child: ListView(
+      key: const ValueKey('pf-design'),
+      cacheExtent: kProfileCacheExtent,
+      padding: EdgeInsets.only(bottom: 32 + MediaQuery.paddingOf(context).bottom),
+      children: [
+        DecoratedBox(
+          decoration: profileDesignBand(),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            ProfileDesignHeader(s: strings),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 14, 14),
+              child: _ProfileCard(
+                userId: user.id,
+                fallbackName: user.fullName,
+                fallbackPhone: user.phone,
+                email: user.email,
+                roleLabel: _roleLine(ref, strings, user),
+                strings: strings,
+                details: false,
+                design: true,
+                // "Bəyənmə" only for admins for now (owner, 14.12.2026).
+                showLikes: isAdmin,
+              ),
+            ),
+          ]),
+        ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(rail + 12, 18, 14, 0),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            ProfileDesignRow(
+              key: const ValueKey('pf-personal'),
+              icon: Icons.person,
+              iconColor: AppColors.accent,
+              title: strings.t('pf_personal'),
+              subtitle: strings.t('pf_personal_sub'),
+              onTap: () => context.pushOnce('/profile/personal'),
+            ),
+            ProfileDesignRow(
+              key: const ValueKey('pf-activity'),
+              icon: Icons.layers_outlined,
+              iconColor: AppColors.blue,
+              title: strings.t('pf_activity'),
+              subtitle: strings.t('pf_activity_sub'),
+              onTap: () => context.pushOnce('/profile/activity'),
+            ),
+            if (kParkManagementOn) ...[
+              Consumer(builder: (context, ref, _) => ProfileDesignRow(
+                    key: const ValueKey('pf-tirpark'),
+                    icon: Icons.local_parking,
+                    iconColor: AppColors.accent,
+                    title: strings.t('pf_tirpark'),
+                    subtitle: strings.t('pf_tirpark_sub'),
+                    badge: tirParkWaitingCount(ref),
+                    onTap: () => context.pushOnce('/profile/tirpark'),
+                  )),
+              ProfileDesignRow(
+                key: const ValueKey('pf-bookings'),
+                icon: Icons.event_available_outlined,
+                iconColor: AppColors.accent,
+                title: strings.t('tpb_my'),
+                subtitle: strings.t('tpb_my_sub'),
+                onTap: () => context.pushOnce('/tirpark/bookings'),
+              ),
+            ],
+            const AdbizProfileEntry(design: true),
+            if (isAdmin) _HeadAdminCard(strings: strings, design: true),
+            ProfileDesignGroup(
+              key: const ValueKey('pf-account-group'),
+              icon: Icons.settings,
+              iconColor: AppColors.text,
+              title: strings.t('pf_account_group'),
+              children: [
+                Container(
+                  key: const ValueKey('profile-text-size'),
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                  decoration: DesignBox.decoration(radius: 14),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Row(children: [
+                      Icon(Icons.format_size, size: 20, color: AppColors.accent),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(strings.t('text_size_title'),
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: AppColors.text)),
+                      ),
+                    ]),
+                    const SizedBox(height: 8),
+                    // The picker needs ~260 pt; in the indented group on a
+                    // narrow phone it is scaled down whole, never cut.
+                    LayoutBuilder(
+                      builder: (context, c) => c.maxWidth >= kTextSizePickerWidth
+                          ? const TextSizePicker()
+                          : FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: const SizedBox(width: kTextSizePickerWidth, child: TextSizePicker()),
+                            ),
+                    ),
+                  ]),
+                ),
+                ProfileDesignSmallRow(
+                  key: const ValueKey('pf-feedback'),
+                  icon: Icons.lightbulb_outline,
+                  iconColor: AppColors.blue,
+                  title: strings.t('sup_title'),
+                  onTap: () => openSupportForm(context),
+                ),
+                ProfileDesignSmallRow(
+                  key: const ValueKey('pf-settings'),
+                  icon: Icons.settings,
+                  iconColor: AppColors.text,
+                  title: strings.t('settings_title'),
+                  onTap: () => context.pushOnce('/settings'),
+                ),
+                ProfileDesignSmallRow(
+                  key: const ValueKey('pf-sign-out'),
+                  icon: Icons.logout,
+                  iconColor: AppColors.danger,
+                  title: strings.t('pf_sign_out'),
+                  titleColor: AppColors.danger,
+                  onTap: () async {
+                    if (await confirmSignOut(context, strings)) {
+                      await ref.read(authRepositoryProvider).signOut();
+                    }
+                  },
+                ),
+              ],
+            ),
+          ]),
+        ),
+      ],
+    ),
+  );
+}
+
 /// UTEP Reklam in Profil (owner, 10.11.2026, 0110): nothing for an account
 /// the Baş admin has not switched on. A worker: "Reklam iş dəftəri"; an
 /// owner: his business page too; the Baş admin: "Reklam idarəetməsi".
 class AdbizProfileEntry extends ConsumerWidget {
-  const AdbizProfileEntry({super.key});
+  /// The phone's Profil design: each entry a round icon over a capsule.
+  final bool design;
+  const AdbizProfileEntry({super.key, this.design = false});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(adbizMeProvider).valueOrNull;
     if (me == null || (!me.chief && !me.isMember)) return const SizedBox.shrink();
     final strings = ref.watch(stringsProvider);
+    if (design) {
+      return Column(key: const ValueKey('pf-adbiz'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (me.isMember)
+          ProfileDesignRow(
+            key: const ValueKey('pf-adbiz-notebook'),
+            icon: Icons.edit_note,
+            iconColor: AppColors.accent,
+            title: strings.t('adb_notebook'),
+            subtitle: me.companyName ?? strings.t('adb_notebook_sub'),
+            onTap: () => context.pushOnce('/profile/adbiz'),
+          ),
+        if (me.isOwner)
+          ProfileDesignRow(
+            key: const ValueKey('pf-adbiz-business'),
+            icon: Icons.insights_outlined,
+            iconColor: AppColors.blue,
+            title: strings.t('adb_business'),
+            subtitle: me.companyName ?? strings.t('adb_business_sub'),
+            onTap: () => context.pushOnce('/profile/adbiz/company/${me.companyId}'),
+          ),
+        if (me.chief)
+          ProfileDesignRow(
+            key: const ValueKey('pf-adbiz-admin'),
+            icon: Icons.admin_panel_settings_outlined,
+            iconColor: AppColors.accent,
+            title: strings.t('adb_admin'),
+            subtitle: strings.t('adb_admin_sub'),
+            onTap: () => context.pushOnce('/profile/adbiz/admin'),
+          ),
+      ]);
+    }
     return Padding(
       key: const ValueKey('pf-adbiz'),
       padding: const EdgeInsets.only(top: 14),
@@ -363,11 +548,45 @@ class _GroupTitle extends StatelessWidget {
 /// (users.role = admin) gets Admin Panel; Maliyyə only the finance owner.
 class _HeadAdminCard extends ConsumerWidget {
   final AppStrings strings;
-  const _HeadAdminCard({required this.strings});
+  final bool design;
+  const _HeadAdminCard({required this.strings, this.design = false});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final head = ref.watch(isHeadAdminProvider).valueOrNull == true;
+    if (design) {
+      return ProfileDesignGroup(
+        key: const ValueKey('pf-head-admin'),
+        icon: Icons.settings_suggest,
+        iconColor: AppColors.textSoft,
+        title: strings.t(head ? 'pf_head_admin_short' : 'pf_admin_short'),
+        children: [
+          if (ref.watch(isFinanceAdminProvider).valueOrNull == true)
+            ProfileDesignSmallRow(
+              key: const ValueKey('pf-finance'),
+              icon: Icons.account_balance_wallet_outlined,
+              iconColor: AppColors.accent,
+              title: strings.t('pf_finance'),
+              onTap: () => context.pushOnce('/finance'),
+            ),
+          ProfileDesignSmallRow(
+            key: const ValueKey('pf-admin-reports'),
+            icon: Icons.notifications_active_outlined,
+            iconColor: AppColors.accent,
+            title: strings.t('sup_admin_title'),
+            badge: ref.watch(adminSupportCountProvider).valueOrNull ?? 0,
+            onTap: () => context.pushOnce('/admin-reports'),
+          ),
+          ProfileDesignSmallRow(
+            key: const ValueKey('pf-admin'),
+            icon: Icons.admin_panel_settings_outlined,
+            iconColor: AppColors.accent,
+            title: strings.t('admin_panel_title'),
+            onTap: () => context.go('/admin'),
+          ),
+        ],
+      );
+    }
     return Container(
       key: const ValueKey('pf-head-admin'),
       decoration: BoxDecoration(
@@ -714,6 +933,10 @@ class _ProfileCard extends ConsumerStatefulWidget {
   /// false on the Profil page (picture, name, role, badges); true on
   /// "Şəxsi məlumatlarım" (+ name, e-mail, phone, birth date to edit).
   final bool details;
+  /// The phone's Profil design (owner's pictures, 14.12.2026).
+  final bool design;
+  /// "Bəyənmə" (admins only for now, no value yet — owner, 14.12.2026).
+  final bool showLikes;
   const _ProfileCard({
     required this.userId,
     required this.fallbackName,
@@ -722,6 +945,8 @@ class _ProfileCard extends ConsumerStatefulWidget {
     required this.roleLabel,
     required this.strings,
     this.details = true,
+    this.design = false,
+    this.showLikes = false,
   });
 
   @override
@@ -1065,6 +1290,137 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
   static const double _coverHeight = 120;
   static const double _avatarRadius = 44;
 
+  /// The phone's design: the picture with the name and role pills, the
+  /// cover box with its camera on the right, "Bəyənmə" (admins), then the
+  /// verified pill and the country (owner's pictures, 14.12.2026). The
+  /// picture and cover editors are the same as before.
+  Widget _summaryDesign({
+    required AppStrings strings,
+    required PublicProfile? profile,
+    required String name,
+    required String initials,
+    required String? country,
+    required bool verified,
+  }) {
+    final cover = ref.watch(profileDetailsProvider(widget.userId)).valueOrNull?.coverUrl;
+    // The cover keeps the classic page's frame (it is shown there too).
+    final coverAspect = (MediaQuery.sizeOf(context).width - 32) / _coverHeight;
+    const photo = 78.0;
+    return Column(key: const ValueKey('profile-summary'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(
+          flex: 11,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              GestureDetector(
+                key: const ValueKey('profile-summary-photo'),
+                behavior: HitTestBehavior.opaque,
+                onTap: _uploading ? null : () => _photoMenu(profile?.avatarUrl),
+                child: SizedBox(
+                  width: photo,
+                  height: photo,
+                  child: Stack(clipBehavior: Clip.none, children: [
+                    Positioned.fill(
+                      child: DesignFace(
+                        on: false,
+                        circle: true,
+                        rim: 5,
+                        child: Center(child: UserAvatar(imageUrl: profile?.avatarUrl, initials: initials, radius: photo / 2 - 7)),
+                      ),
+                    ),
+                    if (_uploading)
+                      Positioned.fill(child: Center(child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent))),
+                    if (verified) const Positioned(right: 0, bottom: 2, child: VerifiedPhotoBadge(size: 26)),
+                  ]),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  ProfileDesignPill(key: const ValueKey('profile-summary-name'), text: name),
+                  if (widget.roleLabel.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    ProfileDesignPill(key: const ValueKey('profile-summary-role'), text: widget.roleLabel),
+                  ],
+                ]),
+              ),
+            ]),
+            if (widget.showLikes) ...[const SizedBox(height: 10), ProfileLikesPreview(s: strings)],
+          ]),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          flex: 9,
+          child: SizedBox(
+            key: const ValueKey('profile-design-cover'),
+            height: widget.showLikes ? 116 : 84,
+            child: Container(
+              decoration: DesignBox.decoration(radius: 14),
+              clipBehavior: Clip.antiAlias,
+              child: Stack(fit: StackFit.expand, children: [
+                if ((cover ?? '').isNotEmpty)
+                  FramedImage(
+                    key: const ValueKey('profile-tab-cover'),
+                    image: ResizeImage(NetworkImage(cover!), width: 900, policy: ResizeImagePolicy.fit),
+                    framing: ImageFraming.of(cover),
+                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                  ),
+                Positioned(
+                  right: 6,
+                  top: 6,
+                  child: Material(
+                    color: AppColors.designAccent.withValues(alpha: 0.35),
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      key: const ValueKey('profile-tab-cover-edit'),
+                      customBorder: const CircleBorder(),
+                      onTap: () => editProfileCover(
+                          context: context, ref: ref, s: strings, userId: widget.userId, current: cover, aspect: coverAspect),
+                      child: Tooltip(
+                        message: strings.t('profile_change_cover'),
+                        child: const Padding(padding: EdgeInsets.all(7), child: Icon(Icons.photo_camera_outlined, size: 20, color: Colors.white)),
+                      ),
+                    ),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      ]),
+      const SizedBox(height: 12),
+      Row(children: [
+        // The pill takes most of the line (owner's picture: the slogan and
+        // the button side by side), the country the rest.
+        Expanded(flex: 7, child: VerifiedAccountBlock(s: strings, userId: widget.userId, legacyVerified: verified, design: true)),
+        const SizedBox(width: 8),
+        Expanded(
+          flex: 3,
+          child: country == null
+              ? const SizedBox.shrink()
+              : Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Icon(Icons.location_on_outlined, size: 18, color: AppColors.textSoft),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(country,
+                        key: const ValueKey('profile-design-country'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 15, color: AppColors.textSoft)),
+                  ),
+                ]),
+        ),
+      ]),
+      if (profile?.isEarlyMember == true) ...[
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: _Badge(icon: Icons.star_rounded, label: strings.t('badge_early_member'), color: AppColors.accent),
+        ),
+      ],
+    ]);
+  }
+
   Widget _summary({
     required AppStrings strings,
     required String lang,
@@ -1221,6 +1577,9 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
 
     // Profil (owner's picture, 04.11.2026): the cover on top, the photo half
     // over its edge, name, roles, country and badges — from the account.
+    if (!widget.details && widget.design) {
+      return _summaryDesign(strings: strings, profile: profile, name: name, initials: initials, country: country?.name(lang), verified: verified);
+    }
     if (!widget.details) {
       return _summary(
         strings: strings,

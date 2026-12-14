@@ -9,12 +9,15 @@ import 'package:latlong2/latlong.dart';
 import '../../../core/widgets/my_location_dot.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_controller.dart';
+import '../../../core/router/side_rail_nav.dart' show RailDesign;
+import '../../../core/widgets/design_face.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/service_models.dart';
 import '../../../services/geo_service.dart';
 import '../data/services_repository.dart';
 import 'service_search_logic.dart';
 import 'service_widgets.dart';
+import 'service_design_card.dart';
 import 'services_providers.dart';
 import '../../../core/router/safe_navigation.dart';
 import '../../../core/widgets/map_tiles.dart';
@@ -419,6 +422,90 @@ class _ServicesMapScreenState extends ConsumerState<ServicesMapScreen>
           .valueOrNull;
     }
 
+    // The phone's design (owner's picture, 14.12.2026): Park · Servis ·
+    // Mağaza above the map, the search (with its suggestions) at the top
+    // of the list, the list open at the start.
+    final design = RailDesign.of(context);
+    Widget searchRow() => Row(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          height: 50,
+                          alignment: Alignment.center,
+                          decoration: RailDesign.of(context)
+                              ? DesignBox.decoration(radius: 16)
+                              : BoxDecoration(
+                                  color: AppColors.card.withValues(alpha: 0.96),
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(color: AppColors.line),
+                                ),
+                          child: TextField(
+                            controller: _searchCtrl,
+                            focusNode: _searchFocus,
+                            textInputAction: TextInputAction.search,
+                            onSubmitted: (_) => _submitSearch(),
+                            style: const TextStyle(fontSize: 14),
+                            decoration: InputDecoration(
+                              isDense: true,
+                              hintText: s.t(widget.shops ? 'svc_search_shop_hint' : 'svc_search_place_hint'),
+                              prefixIcon: const Icon(Icons.search, size: 20),
+                              suffixIcon: _geocoding
+                                  ? const Padding(
+                                      padding: EdgeInsets.all(12),
+                                      child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                                    )
+                                  : (_searchCtrl.text.isEmpty
+                                      ? null
+                                      : IconButton(
+                                          icon: const Icon(Icons.close, size: 18),
+                                          onPressed: () => setState(() {
+                                            _searchCtrl.clear();
+                                            _picked = null;
+                                          }),
+                                        )),
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              filled: false,
+                              contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                            ),
+                            onChanged: (_) => setState(() {}),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      _RoundButton(
+                        icon: Icons.tune,
+                        tooltip: s.t('svc_filters'),
+                        highlighted: _query.minRating > 0 || _query.onlyActive || _query.kind != null || (_query.text ?? '').isNotEmpty || _query.radiusKm != 100,
+                        onTap: () => _openFilters(s),
+                      ),
+                    ],
+                  );
+    final tabs = ParksServicesSwitch(
+        parks: false,
+        shops: widget.shops,
+        s: s,
+        onParks: () => context.go('/tirpark'),
+        onServices: () => context.go('/services'),
+        onShops: () => context.go('/services?shops=1'));
+    Widget searchBlock() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+          searchRow(),
+          if (_searchFocus.hasFocus && _searchCtrl.text.trim().length >= 2) TextFieldTapRegion(
+                      child: _SearchSuggestions(
+                        s: s,
+                        lang: lang,
+                        query: _searchCtrl.text.trim(),
+                        // Mağazalar: no service categories, only shops (owner, 05.11.2026).
+                        categories: widget.shops ? const [] : cats,
+                        shopsOnly: widget.shops,
+                        onPlace: _pickPlace,
+                        onService: _pickService,
+                        onCategory: _pickCategory,
+                      ),
+                    ),
+        ]);
+
     return Scaffold(
       body: Column(children: [
         // No banner any more (owner, 20.11.2026, the "Xəritə" tab):
@@ -428,6 +515,7 @@ class _ServicesMapScreenState extends ConsumerState<ServicesMapScreen>
           child: Column(children: [
             MapPageHeader(s: s),
             MapFleetSwitch(s: s, fleet: false, onMap: () {}, onFleet: () => context.go('/fleet')),
+            if (design) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: tabs),
           ]),
         ),
         // The map and its controls under the banner (no second top inset).
@@ -440,6 +528,13 @@ class _ServicesMapScreenState extends ConsumerState<ServicesMapScreen>
             // 20.11.2026, as on Parklar).
             final peek = (kTirParkSheetPeek / box.maxHeight).clamp(0.08, 0.5).toDouble();
             _peek = peek;
+            final start = design ? math.max(peek, tirParkDesignSheetStart(context, box.maxHeight)) : peek;
+            // Until the list reports its place: where it starts.
+            if (_extent.value == 0) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted && _extent.value == 0) _extent.value = start;
+              });
+            }
             return Stack(
         children: [
           Positioned.fill(
@@ -505,73 +600,13 @@ class _ServicesMapScreenState extends ConsumerState<ServicesMapScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Container(
-                          height: 50,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: AppColors.card.withValues(alpha: 0.96),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: AppColors.line),
-                          ),
-                          child: TextField(
-                            controller: _searchCtrl,
-                            focusNode: _searchFocus,
-                            textInputAction: TextInputAction.search,
-                            onSubmitted: (_) => _submitSearch(),
-                            style: const TextStyle(fontSize: 14),
-                            decoration: InputDecoration(
-                              isDense: true,
-                              hintText: s.t(widget.shops ? 'svc_search_shop_hint' : 'svc_search_place_hint'),
-                              prefixIcon: const Icon(Icons.search, size: 20),
-                              suffixIcon: _geocoding
-                                  ? const Padding(
-                                      padding: EdgeInsets.all(12),
-                                      child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
-                                    )
-                                  : (_searchCtrl.text.isEmpty
-                                      ? null
-                                      : IconButton(
-                                          icon: const Icon(Icons.close, size: 18),
-                                          onPressed: () => setState(() {
-                                            _searchCtrl.clear();
-                                            _picked = null;
-                                          }),
-                                        )),
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              filled: false,
-                              contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                            ),
-                            onChanged: (_) => setState(() {}),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      _RoundButton(
-                        icon: Icons.tune,
-                        tooltip: s.t('svc_filters'),
-                        highlighted: _query.minRating > 0 || _query.onlyActive || _query.kind != null || (_query.text ?? '').isNotEmpty || _query.radiusKm != 100,
-                        onTap: () => _openFilters(s),
-                      ),
-                    ],
-                  ),
+                  if (!design) searchRow(),
                   // "Parklar | Servislər" (owner, 31.10.2026): back to TIRPark.
-                  const SizedBox(height: 8),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: ParksServicesSwitch(
-                        parks: false,
-                        shops: widget.shops,
-                        s: s,
-                        onParks: () => context.go('/tirpark'),
-                        onServices: () => context.go('/services'),
-                        onShops: () => context.go('/services?shops=1')),
-                  ),
-                  if (_searchFocus.hasFocus && _searchCtrl.text.trim().length >= 2)
+                  if (!design) ...[
+                    const SizedBox(height: 8),
+                    Align(alignment: Alignment.centerLeft, child: tabs),
+                  ],
+                  if (!design && _searchFocus.hasFocus && _searchCtrl.text.trim().length >= 2)
                     TextFieldTapRegion(
                       child: _SearchSuggestions(
                         s: s,
@@ -660,6 +695,7 @@ class _ServicesMapScreenState extends ConsumerState<ServicesMapScreen>
                   MapAddRoundButton(
                     buttonKey: 'svc-add',
                     tooltip: s.t(widget.shops ? 'svc_add_shop' : 'svc_add'),
+                    label: s.t(widget.shops ? 'svc_add_shop' : 'svc_add'),
                     onTap: () => context.pushOnce(widget.shops ? kShopAddRoute : kServiceAddRoute),
                   ),
                 ]),
@@ -675,12 +711,16 @@ class _ServicesMapScreenState extends ConsumerState<ServicesMapScreen>
             },
             child: DraggableScrollableSheet(
             controller: _sheet,
-            initialChildSize: peek,
+            initialChildSize: start,
             minChildSize: peek,
             maxChildSize: 0.88,
             snap: false,
-            builder: (context, scroll) => _ResultsSheet(
+            builder: (context, scroll) => ValueListenableBuilder<double>(
+              valueListenable: _extent,
+              builder: (context, extent, _) => _ResultsSheet(
               scroll: scroll,
+              search: design ? searchBlock() : null,
+              left: design ? railRoomFor(context, extent, box.maxHeight) : 0,
               s: s,
               lang: lang,
               results: results,
@@ -696,6 +736,7 @@ class _ServicesMapScreenState extends ConsumerState<ServicesMapScreen>
               onRetry: () => ref.invalidate(serviceNearbyProvider(_query)),
               onWiden: () => setState(() => _query = _query.copyWith(radiusKm: math.min(_query.radiusKm * 2.5, 1000))),
               onToggle: _toggleList,
+            ),
             ),
           ),
           ),
@@ -718,22 +759,25 @@ class _RoundButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.card,
-      shape: CircleBorder(side: BorderSide(color: AppColors.line)),
+    // The phone's design (owner, 14.12.2026): a grey design button, no shadow.
+    final design = RailDesign.of(context);
+    final button = Material(
+      color: design ? Colors.transparent : AppColors.card,
+      shape: CircleBorder(side: design ? BorderSide.none : BorderSide(color: AppColors.line)),
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: onTap,
         child: Tooltip(
           message: tooltip,
           child: SizedBox(
-            width: 50,
-            height: 50,
+            width: design ? 42 : 50,
+            height: design ? 42 : 50,
             child: Icon(icon, color: highlighted ? AppColors.accent : AppColors.text, size: 24),
           ),
         ),
       ),
     );
+    return design ? DesignFace(on: false, circle: true, rim: 4, child: button) : button;
   }
 }
 
@@ -746,12 +790,12 @@ class _CatChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: Material(
-        color: selected ? AppColors.accentFill : AppColors.hero.withValues(alpha: 0.95),
+    // The phone's design (owner, 14.12.2026): a design button, no shadow.
+    final design = RailDesign.of(context);
+    final chip = Material(
+        color: design ? Colors.transparent : (selected ? AppColors.accentFill : AppColors.hero.withValues(alpha: 0.95)),
         borderRadius: BorderRadius.circular(17),
-        elevation: 2,
+        elevation: design ? 0 : 2,
         child: InkWell(
           borderRadius: BorderRadius.circular(17),
           onTap: onTap,
@@ -767,7 +811,10 @@ class _CatChip extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      );
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: design ? DesignFace(on: selected, radius: 17, rim: 2.5, child: chip) : chip,
     );
   }
 }
@@ -827,7 +874,15 @@ class _ResultsSheet extends ConsumerWidget {
   /// A tap on the handle / count line opens or closes the list.
   final VoidCallback? onToggle;
 
+  /// The design's search under the count line (owner's picture, 14.12.2026).
+  final Widget? search;
+
+  /// Room on the left once the list is pulled up past the left rail.
+  final double left;
+
   const _ResultsSheet({
+    this.search,
+    this.left = 0,
     required this.scroll,
     required this.s,
     required this.lang,
@@ -873,7 +928,7 @@ class _ResultsSheet extends ConsumerWidget {
               behavior: HitTestBehavior.opaque,
               onTap: onToggle,
               child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+              padding: EdgeInsets.fromLTRB(16 + left, 8, 16, 6),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -904,6 +959,7 @@ class _ResultsSheet extends ConsumerWidget {
                       ),
                     ],
                   ),
+                  if (search != null) ...[const SizedBox(height: 8), search!],
                   if (!shops) ...[
                     const SizedBox(height: 4),
                     ServiceLegend(s: s),
@@ -962,7 +1018,7 @@ class _ResultsSheet extends ConsumerWidget {
             )
           else
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+              padding: EdgeInsets.fromLTRB(12 + left, 4, 12, 24),
               sliver: SliverList.separated(
                 itemCount: ordered.length,
                 separatorBuilder: (_, __) => const SizedBox(height: 8),
@@ -1037,10 +1093,62 @@ class ServiceListCard extends StatelessWidget {
     return h > 0 ? s.t('map_duration_hm', {'h': '$h', 'm': '$m'}) : s.t('map_duration_m', {'m': '$m'});
   }
 
+  /// While a pin selects it: the way there, Zəng et / Mesaj yaz, reviews.
+  Widget _selectedPart() => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(color: AppColors.routeSoft, borderRadius: BorderRadius.circular(10)),
+          child: Row(
+            children: [
+              Icon(Icons.route, size: 18, color: AppColors.route),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  !hasRealCoords(p.lat, p.lng)
+                      ? s.t('svc_no_pin')
+                      : !hasGps
+                      ? s.t('svc_route_need_gps')
+                      : route == null
+                          ? s.t('svc_route_loading')
+                          : route!.isRoad
+                              ? s.t('svc_route_info', {
+                                  'km': fmtKm(route!.distanceKm),
+                                  'time': route!.durationMin == null ? '—' : _duration(route!.durationMin!),
+                                })
+                              : s.t('svc_route_straight', {'km': fmtKm(route!.distanceKm)}),
+                  style: TextStyle(fontSize: 12.5, color: AppColors.newFg),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        ServiceContactBar(p: p, s: s, dense: true),
+        const SizedBox(height: 6),
+        ServiceReviewRow(p: p, s: s),
+        ],
+      );
+
   @override
   Widget build(BuildContext context) {
     final type = p.markerType;
     final cats = _catNames();
+    // The phone's design (owner, 14.12.2026): the park card's look.
+    if (RailDesign.of(context)) {
+      return ServiceDesignCard(
+        p: p,
+        s: s,
+        kindLine: [s.t(shop ? 'svc_shop' : serviceMarkerLabelKey(type)), if (cats.isNotEmpty) cats].join(' · '),
+        selected: selected,
+        promo: promo,
+        onTap: onTap,
+        footer: selected ? _selectedPart() : null,
+      );
+    }
     return Material(
       color: selected ? AppColors.cardAlt : AppColors.card,
       borderRadius: BorderRadius.circular(14),
@@ -1136,38 +1244,7 @@ class ServiceListCard extends StatelessWidget {
               ),
               if (selected) ...[
                 const SizedBox(height: 8),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  decoration: BoxDecoration(color: AppColors.routeSoft, borderRadius: BorderRadius.circular(10)),
-                  child: Row(
-                    children: [
-                      Icon(Icons.route, size: 18, color: AppColors.route),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          !hasRealCoords(p.lat, p.lng)
-                              ? s.t('svc_no_pin')
-                              : !hasGps
-                              ? s.t('svc_route_need_gps')
-                              : route == null
-                                  ? s.t('svc_route_loading')
-                                  : route!.isRoad
-                                      ? s.t('svc_route_info', {
-                                          'km': fmtKm(route!.distanceKm),
-                                          'time': route!.durationMin == null ? '—' : _duration(route!.durationMin!),
-                                        })
-                                      : s.t('svc_route_straight', {'km': fmtKm(route!.distanceKm)}),
-                          style: TextStyle(fontSize: 12.5, color: AppColors.newFg),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 8),
-                ServiceContactBar(p: p, s: s, dense: true),
-                const SizedBox(height: 6),
-                ServiceReviewRow(p: p, s: s),
+                _selectedPart(),
               ],
             ],
           ),
