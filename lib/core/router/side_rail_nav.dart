@@ -79,7 +79,7 @@ class SideRailNav extends StatelessWidget {
     // On the orange: dark marks at night, white ones by day (the design).
     final onRail = day ? Colors.white : Colors.black;
     final color = selected ? AppColors.designAccent : onRail;
-    Widget icon = Icon(selected ? it.selectedIcon : it.icon, color: color, size: selected ? 26 : 27);
+    Widget icon = Icon(selected ? it.selectedIcon : it.icon, color: color, size: selected ? 24 : 27);
     if (it.badge > 0) {
       icon = Badge(label: Text(it.badge > 99 ? '99+' : '${it.badge}'), child: icon);
     }
