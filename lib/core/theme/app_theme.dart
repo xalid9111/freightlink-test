@@ -203,6 +203,8 @@ class AppColors {
   static const Color designDayLight = Color(0xFFFFFFFF);
   static const Color designDayDark = Color(0xFFEBEAED);
   static const Color designCardLineNight = Color(0xFF4D4D4D);
+  static const Color designOrange = Color(0xFFFD740A);
+  static const Color designBrown = Color(0xFF633503);
 
   static const Color vipGold = Color(0xFFFFC83D);
   /// VIP medal: gold rim shade and the dark centre / ribbons.

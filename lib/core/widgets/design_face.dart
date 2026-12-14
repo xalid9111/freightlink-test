@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// The buttons of the owner's phone design (pictures, 14.12.2026). Measured
+/// The buttons of the owner's phone design (pictures, 14.12.2026). The
+/// light and dark parts are the button's own colour run, never a shadow:
+/// nothing is drawn outside the button (no shadow, blur or glow). Measured
 /// on his pictures: every button is a RIM and a FACE with opposite colour
 /// runs — the rim light at the top and dark at the bottom, the face dark at
 /// the top and light at the bottom — so it looks pressed into the page.
@@ -19,12 +21,14 @@ class DesignFace extends StatelessWidget {
   final bool circle;
   const DesignFace({super.key, required this.on, required this.child, this.radius = 11, this.rim = 5, this.circle = false});
 
-  /// Dark brown of the orange buttons.
-  static Color get brown => Color.lerp(AppColors.accent, Colors.black, 0.6)!;
+  /// The orange buttons' two colours, taken from the owner's picture
+  /// (14.12.2026: "göndərdiyim görüntünü rəng üçün nümunə götür").
+  static const Color orange = AppColors.designOrange;
+  static const Color brown = AppColors.designBrown;
 
   /// [light, dark] ends for this button.
   static List<Color> ends({required bool on}) => on
-      ? [AppColors.accent, brown]
+      ? const [orange, brown]
       : AppColors.isDay
           ? const [AppColors.designDayLight, AppColors.designDayDark]
           : const [AppColors.designNightLight, AppColors.designNightDark];
@@ -39,9 +43,6 @@ class DesignFace extends StatelessWidget {
         shape: circle ? BoxShape.circle : BoxShape.rectangle,
         borderRadius: circle ? null : BorderRadius.circular(radius),
         gradient: LinearGradient(begin: down[0], end: down[1], colors: e),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: AppColors.isDay ? 0.10 : 0.45), blurRadius: 5, offset: const Offset(0, 2)),
-        ],
       ),
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -70,9 +71,6 @@ class DesignBox extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: e),
         border: Border.all(color: AppColors.isDay ? AppColors.designDayDark : Colors.black, width: 1.2),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: AppColors.isDay ? 0.10 : 0.5), blurRadius: 8, offset: const Offset(0, 3)),
-        ],
       ),
       child: child,
     );
