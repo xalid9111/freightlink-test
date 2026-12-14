@@ -32,7 +32,7 @@ import 'providers/cargo_feed_pager.dart';
 import '../domain/vip_rows.dart';
 import '../../../core/widgets/country_picker.dart';
 import '../../../core/router/safe_navigation.dart';
-import '../../../core/router/side_rail_nav.dart' show SideRailRoom, yuklerDesignNight;
+import '../../../core/router/side_rail_nav.dart' show SideRailRoom;
 import '../../../core/widgets/design_face.dart';
 import '../../../core/layout/desktop_layout.dart';
 import '../../../core/widgets/user_avatar.dart';
@@ -191,7 +191,7 @@ class CargoMarketplaceScreen extends ConsumerWidget {
 
     final bg = useYuklerBackground(context);
     return Scaffold(
-      backgroundColor: bg ? Colors.black : null,
+      backgroundColor: bg ? yuklerBackgroundGround() : null,
       // "Add load" moved to the bottom navigation bar.
       body: YuklerBackground(
         on: bg,
@@ -330,11 +330,17 @@ class CargoMarketplaceScreen extends ConsumerWidget {
 /// The owner's page background for Yüklər (owner's picture, 14.12.2026):
 /// the world map with glowing cities at the top, dark clouds running down
 /// behind the whole page; it stands still while the page scrolls over it.
-/// Night only for now (the day picture comes later); on the designed phone
-/// page only (the computer and the other pages unchanged).
-bool useYuklerBackground(BuildContext context) => yuklerDesignNight(context);
+/// Night and day (the day picture: owner, 14.12.2026 — the light blue-white
+/// map); on the designed phone page only (the computer and the other pages
+/// unchanged).
+bool useYuklerBackground(BuildContext context) => SideRailRoom.of(context) > 0;
 
 const kYuklerBackgroundNight = 'assets/images/yukler_bg_night.webp';
+const kYuklerBackgroundDay = 'assets/images/yukler_bg_day.webp';
+
+/// The page ground under the picture: black at night; by day the colour of
+/// the day picture's own lower edge, so the picture runs into it unseen.
+Color yuklerBackgroundGround() => AppColors.isDay ? const Color(0xFFD8DCEC) : Colors.black;
 
 /// Height / width of the owner's background pictures (941 × 1672).
 const kYuklerBackgroundAspect = 1672 / 941;
@@ -354,7 +360,7 @@ class YuklerBackground extends StatelessWidget {
     // "buludlu fon aşağıya doğru qara fonla təbii qarışsın … kəsik xətt
     // olmasın"), so no line where the picture ends.
     final h = size.width * kYuklerBackgroundAspect;
-    final ground = AppColors.isDay ? AppColors.designDayGround : Colors.black;
+    final ground = yuklerBackgroundGround();
     return Stack(children: [
       Positioned.fill(child: ColoredBox(color: ground)),
       Positioned(
@@ -367,7 +373,7 @@ class YuklerBackground extends StatelessWidget {
             Image(
               key: const ValueKey('yukler-bg'),
               // Decoded at the shown width (never bigger than the picture).
-              image: ResizeImage(const AssetImage(kYuklerBackgroundNight),
+              image: ResizeImage(AssetImage(AppColors.isDay ? kYuklerBackgroundDay : kYuklerBackgroundNight),
                   width: (size.width * dpr).round().clamp(1, 941), policy: ResizeImagePolicy.fit),
               fit: BoxFit.fill,
               gaplessPlayback: true,
