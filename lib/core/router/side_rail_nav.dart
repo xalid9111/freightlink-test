@@ -179,7 +179,7 @@ class SideRailRoom extends InheritedWidget {
 
 /// The phone with the left rail (owner's design, 14.12.2026): pages whose
 /// buttons are drawn to the design ask it, whether or not their tab is in
-/// [kRailDesignedTabs] (the computer has none, so it stays unchanged).
+/// [kRailDesignedPaths] (the computer has none, so it stays unchanged).
 class RailDesign extends InheritedWidget {
   const RailDesign({super.key, required super.child});
 
@@ -189,10 +189,17 @@ class RailDesign extends InheritedWidget {
   bool updateShouldNotify(RailDesign old) => false;
 }
 
-/// The tabs already drawn to the design (they read [SideRailRoom]); the
-/// others are moved right as a whole by the shell until their turn.
-/// 0 = Yüklər.
+/// The tabs already drawn to the design as a whole (they read
+/// [SideRailRoom] and keep the whole width, the rail over them). 0 = Yüklər.
 const Set<int> kRailDesignedTabs = {0};
+
+/// Pages drawn to the design inside a tab that holds other pages too (the
+/// Xəritə tab: Parklar, Servislər / Mağazalar — owner's pictures,
+/// 14.12.2026; not Maşınlarım or a park's page). Every other page is moved
+/// right as a whole until its turn.
+const Set<String> kRailDesignedPaths = {'/tirpark', '/services'};
+
+bool railDesigned(int tab, String location) => kRailDesignedTabs.contains(tab) || (tab == 5 && kRailDesignedPaths.contains(location));
 
 /// The phone's Yüklər page at night drawn on the owner's background
 /// (14.12.2026): its cards and boxes are dark grey instead of the palette's.

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/localization/app_strings.dart';
-import '../../../core/router/side_rail_nav.dart' show RailDesign;
+import '../../../core/router/side_rail_nav.dart' show RailDesign, SideRail, SideRailRoom;
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/design_face.dart';
 import '../../../services/geo_service.dart';
@@ -335,33 +335,9 @@ class ParksServicesSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Three separate pills (owner's picture, 20.11.2026): the chosen one
-    // filled orange, the others outlined. On the phone's design (owner,
-    // 14.12.2026) each pill is a design button (orange / grey colour run).
+    // filled orange, the others outlined.
     final design = RailDesign.of(context);
-    Widget seg(String key, IconData icon, String label, bool on, VoidCallback tap) => design
-        ? DesignFace(
-            on: on,
-            radius: 20,
-            rim: 3,
-            child: Material(
-              type: MaterialType.transparency,
-              child: InkWell(
-                key: ValueKey(key),
-                borderRadius: BorderRadius.circular(17),
-                onTap: on ? null : tap,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(icon, size: 17, color: on ? Colors.white : AppColors.text),
-                    const SizedBox(width: 7),
-                    Text(label,
-                        style: TextStyle(fontSize: 14, fontWeight: on ? FontWeight.w500 : FontWeight.w400, color: on ? Colors.white : AppColors.text)),
-                  ]),
-                ),
-              ),
-            ),
-          )
-        : Material(
+    Widget seg(String key, IconData icon, String label, bool on, VoidCallback tap) => Material(
           color: on ? AppColors.accentFill : AppColors.card.withValues(alpha: 0.96),
           shape: StadiumBorder(side: BorderSide(color: on ? AppColors.accentFill : AppColors.line)),
           clipBehavior: Clip.antiAlias,
@@ -379,6 +355,49 @@ class ParksServicesSwitch extends StatelessWidget {
             ),
           ),
         );
+    // The phone's design (owner's picture, 14.12.2026): three equal buttons
+    // across the page with short names — Park · Servis · Mağaza.
+    if (design) {
+      Widget cell(String key, IconData icon, String label, bool on, VoidCallback tap) => Expanded(
+            child: DesignFace(
+              on: on,
+              radius: 12,
+              rim: 3,
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  key: ValueKey(key),
+                  borderRadius: BorderRadius.circular(9),
+                  onTap: on ? null : tap,
+                  child: SizedBox(
+                    height: 32,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(icon, size: 18, color: on ? Colors.white : AppColors.textSoft),
+                          const SizedBox(width: 6),
+                          Text(label,
+                              style: TextStyle(fontSize: 15, fontWeight: on ? FontWeight.w500 : FontWeight.w400, color: on ? Colors.white : AppColors.textSoft)),
+                        ]),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+      return Row(key: const ValueKey('tp-tabs-design'), children: [
+        cell('tp-tab-parks', Icons.local_parking, s.t('tp_tab_park'), parks, onParks),
+        const SizedBox(width: 10),
+        cell('tp-tab-services', Icons.build_outlined, s.t('tp_tab_service'), !parks && !shops, onServices),
+        if (onShops != null) ...[
+          const SizedBox(width: 10),
+          cell('tp-tab-shops', Icons.storefront_outlined, s.t('tp_tab_shop'), shops, onShops!),
+        ],
+      ]);
+    }
     return FittedBox(
       fit: BoxFit.scaleDown,
       alignment: Alignment.centerLeft,
@@ -401,7 +420,11 @@ class ParksServicesSwitch extends StatelessWidget {
 class MapAddRoundButton extends StatelessWidget {
   final String buttonKey, tooltip;
   final VoidCallback onTap;
-  const MapAddRoundButton({super.key, required this.buttonKey, required this.tooltip, required this.onTap});
+
+  /// The words beside the + on the phone's design ("Park əlavə et", owner's
+  /// picture 14.12.2026); null = the round + alone.
+  final String? label;
+  const MapAddRoundButton({super.key, required this.buttonKey, required this.tooltip, required this.onTap, this.label});
 
   @override
   Widget build(BuildContext context) => Tooltip(
@@ -411,7 +434,29 @@ class MapAddRoundButton extends StatelessWidget {
           label: tooltip,
           // The phone's design (owner, 14.12.2026): the design's orange +,
           // no shadow.
-          child: RailDesign.of(context)
+          child: RailDesign.of(context) && label != null
+              ? GestureDetector(
+                  key: ValueKey(buttonKey),
+                  onTap: onTap,
+                  child: Stack(alignment: Alignment.centerRight, children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 34),
+                      child: DesignFace(
+                        on: true,
+                        radius: 22,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 7, 28, 7),
+                          child: Text(label!,
+                              maxLines: 1,
+                              softWrap: false,
+                              style: const TextStyle(fontSize: 15, color: Colors.white, fontWeight: FontWeight.w400)),
+                        ),
+                      ),
+                    ),
+                    const DesignPlusCircle(size: 56),
+                  ]),
+                )
+              : RailDesign.of(context)
               ? Material(
                   type: MaterialType.transparency,
                   child: InkWell(
@@ -495,6 +540,29 @@ const kTirParkSheetMin = 0.2;
 /// it opens it.
 const kTirParkSheetPeek = 58.0;
 const kTirParkSheetOpen = 0.55;
+
+/// Where the design's list starts (owner's picture, 14.12.2026): open right
+/// under the left rail (which stands over the map) with its title, the
+/// search and the nearest card; [boxHeight] = the map + list area, ending at
+/// the screen's bottom.
+double tirParkDesignSheetStart(BuildContext context, double boxHeight) {
+  final screen = MediaQuery.sizeOf(context).height;
+  final railBottom = screen / 2 + SideRail.height(5) / 2;
+  return ((screen - railBottom - 8) / boxHeight).clamp(0.24, 0.5).toDouble();
+}
+
+/// The left room the list needs once it is pulled up past the left rail
+/// (the rail stands over the map, centred on the screen): none while the
+/// list is under the rail. [extent] = the list's share of [boxHeight]; the
+/// box ends at the screen's bottom.
+double railRoomFor(BuildContext context, double extent, double boxHeight) {
+  final room = SideRailRoom.of(context);
+  if (room <= 0) return 0;
+  final screen = MediaQuery.sizeOf(context).height;
+  final railBottom = screen / 2 + SideRail.height(5) / 2;
+  final listTop = screen - extent * boxHeight;
+  return listTop < railBottom - 2 ? room - 8 : 0;
+}
 
 class AboveSheet extends StatelessWidget {
   final double sheet, gap;

@@ -149,7 +149,7 @@ class MainShell extends ConsumerWidget {
     // it, the page moves its lists right by SideRailRoom); the others are
     // moved right as a whole until their turn.
     final outer = MediaQuery.of(context);
-    final designed = kRailDesignedTabs.contains(navigationShell.currentIndex);
+    final designed = railDesigned(navigationShell.currentIndex, location);
     final base = outer.removeViewInsets(removeBottom: true);
     final pageData = designed
         ? base
