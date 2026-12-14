@@ -1,7 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import '../../../../core/router/side_rail_nav.dart' show yuklerDesignNight;
+import '../../../../core/router/side_rail_nav.dart' show SideRailRoom, yuklerDesignNight;
+import '../../../../core/widgets/design_face.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import '../../../../core/constants/cities.dart';
@@ -569,8 +570,11 @@ class CargoListRow extends ConsumerWidget {
     // Owner's picture (14.12.2026): the heart and "Paylaş" on the card's
     // upper right edge; the route on top; a thin line across; under it the
     // type, "12 T 📅 31 dek" and the price with its currency badge and ›.
-    // At night on the owner's background: dark grey cards (his picture).
-    final grey = yuklerDesignNight(context);
+    // The designed phone page (owner's pictures, 14.12.2026): the card is a
+    // colour run, dark → lighter at night, light grey → white by day, and the
+    // round buttons are the design's.
+    final grey = SideRailRoom.of(context) > 0;
+    final dnight = yuklerDesignNight(context);
     final card = Material(
       color: grey ? Colors.transparent : AppColors.card,
       borderRadius: BorderRadius.circular(16),
@@ -582,12 +586,17 @@ class CargoListRow extends ConsumerWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             gradient: grey
-                ? const LinearGradient(
+                ? LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [AppColors.yuklerCardNight, AppColors.yuklerCardNightEnd])
+                    // Dark at the top, lighter at the bottom (measured on
+                    // the owner's picture: #0D0D0D → #2B2B2B).
+                    colors: dnight
+                        ? const [AppColors.designNightDark, AppColors.designNightLight]
+                        : const [AppColors.designDayDark, AppColors.designDayLight])
                 : null,
-            border: Border.all(color: grey ? AppColors.yuklerLineNight : AppColors.tileLine, width: 1),
+            border: Border.all(
+                color: grey ? (dnight ? AppColors.designCardLineNight : AppColors.designDayDark) : AppColors.tileLine, width: 1),
           ),
           padding: const EdgeInsets.fromLTRB(12, 16, 4, 10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
@@ -604,7 +613,7 @@ class CargoListRow extends ConsumerWidget {
             const SizedBox(height: 7),
             Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: Container(height: 1, color: AppColors.line),
+              child: Container(height: 1, color: dnight ? AppColors.designCardLineNight : AppColors.line),
             ),
             const SizedBox(height: 7),
             Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
@@ -627,14 +636,16 @@ class CargoListRow extends ConsumerWidget {
       ),
     );
 
-    Widget roundButton({required Key key, required Widget child, String? tooltip}) => Container(
+    Widget roundButton({required Key key, required Widget child, String? tooltip}) => grey
+        ? SizedBox(key: key, width: sideSize, height: sideSize, child: DesignFace(on: false, circle: true, rim: 3, child: Center(child: child)))
+        : Container(
           key: key,
           width: sideSize,
           height: sideSize,
           decoration: BoxDecoration(
-            color: grey ? AppColors.yuklerCardNight : AppColors.card,
+            color: AppColors.card,
             shape: BoxShape.circle,
-            border: Border.all(color: grey ? AppColors.yuklerLineNight : AppColors.tileLine),
+            border: Border.all(color: AppColors.tileLine),
           ),
           alignment: Alignment.center,
           child: child,

@@ -1312,7 +1312,7 @@ class _RouteBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      designed ? DesignFace(on: false, radius: 18, child: child) : Card(child: child);
+      designed ? DesignBox(radius: 18, child: child) : Card(child: child);
 }
 
 /// Space between all load cards, across and down: 3 mm (owner,

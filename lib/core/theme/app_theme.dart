@@ -196,19 +196,13 @@ class AppColors {
   static const Color adbBonusBox = Color(0xFF0C1322);
   static const Color adbBonusGift = Color(0xFFFF6B6B);
   static const Color adbBonusText = Color(0xFFFFFFFF);
-  /// The phone's Yüklər page at night on the owner's background (owner's
-  /// picture, 14.12.2026): dark grey cards / boxes with a light grey edge.
-  static const Color yuklerCardNight = Color(0xFF262626);
-  static const Color yuklerCardNightEnd = Color(0xFF141414);
-  static const Color yuklerLineNight = Color(0xFF5A5A5A);
-
-  /// The design's buttons (owner's picture, 14.12.2026; DesignFace).
-  static const Color designFaceDayTop = Color(0xFFFFFFFF);
-  static const Color designFaceDayBottom = Color(0xFFE9E9E9);
-  static const Color designRimDay = Color(0xFFD6D6D6);
-  static const Color designFaceNightTop = Color(0xFF2E2E2E);
-  static const Color designFaceNightBottom = Color(0xFF181818);
-  static const Color designRimNight = Color(0xFF050505);
+  /// The design's buttons (owner's pictures, 14.12.2026; DesignFace): the
+  /// light and dark ends of their colour runs, measured on his pictures.
+  static const Color designNightLight = Color(0xFF2B2B2B);
+  static const Color designNightDark = Color(0xFF0E0E0E);
+  static const Color designDayLight = Color(0xFFFFFFFF);
+  static const Color designDayDark = Color(0xFFEBEAED);
+  static const Color designCardLineNight = Color(0xFF4D4D4D);
 
   static const Color vipGold = Color(0xFFFFC83D);
   /// VIP medal: gold rim shade and the dark centre / ribbons.

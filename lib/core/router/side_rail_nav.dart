@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../widgets/design_face.dart';
 import 'floating_nav.dart' show FloatingNavItem;
 
 /// The phone's left orange rail (owner's design, 14.12.2026 — replaces the
@@ -107,19 +108,25 @@ class SideRailNav extends StatelessWidget {
           child: selected
               ? Padding(
                   padding: const EdgeInsets.only(left: 2),
-                  child: Container(
+                  // The design's round button (owner's pictures, 14.12.2026):
+                  // a rim and a face with opposite colour runs; by day an
+                  // orange ring inside it.
+                  child: SizedBox(
                     width: SideRail.knob,
                     height: SideRail.knob,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: day ? AppColors.card : AppColors.hero,
-                      border: Border.all(color: day ? AppColors.accent : AppColors.line, width: day ? 2.5 : 2),
-                      boxShadow: [
-                        BoxShadow(color: Colors.black.withValues(alpha: day ? 0.18 : 0.45), blurRadius: 8, offset: const Offset(0, 3)),
-                      ],
+                    child: DesignFace(
+                      on: false,
+                      circle: true,
+                      rim: 4,
+                      child: Container(
+                        margin: const EdgeInsets.all(2),
+                        decoration: day
+                            ? BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppColors.accent, width: 2))
+                            : null,
+                        alignment: Alignment.center,
+                        child: mark,
+                      ),
                     ),
-                    alignment: Alignment.center,
-                    child: mark,
                   ),
                 )
               : SizedBox(width: SideRail.width, child: Center(child: mark)),
