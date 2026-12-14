@@ -188,9 +188,13 @@ class CargoMarketplaceScreen extends ConsumerWidget {
           more: !feed.complete, onMore: () => ref.read(cargoFeedPagerProvider.notifier).loadMore());
     }
 
+    final bg = useYuklerBackground(context);
     return Scaffold(
+      backgroundColor: bg ? Colors.black : null,
       // "Add load" moved to the bottom navigation bar.
-      body: RefreshIndicator(
+      body: YuklerBackground(
+        on: bg,
+        child: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(marketplaceProvider);
           ref.invalidate(cargoFeedPagerProvider);
@@ -317,7 +321,48 @@ class CargoMarketplaceScreen extends ConsumerWidget {
         ),
         ),
       ),
+      ),
     );
+  }
+}
+
+/// The owner's page background for Yüklər (owner's picture, 14.12.2026):
+/// the world map with glowing cities at the top, dark clouds running down
+/// behind the whole page; it stands still while the page scrolls over it.
+/// Night only for now (the day picture comes later); on the designed phone
+/// page only (the computer and the other pages unchanged).
+bool useYuklerBackground(BuildContext context) => SideRailRoom.of(context) > 0 && !AppColors.isDay;
+
+const kYuklerBackgroundNight = 'assets/images/yukler_bg_night.webp';
+
+class YuklerBackground extends StatelessWidget {
+  final bool on;
+  final Widget child;
+  const YuklerBackground({super.key, required this.on, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!on) return child;
+    final size = MediaQuery.sizeOf(context);
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    return Stack(children: [
+      Positioned.fill(
+        child: RepaintBoundary(
+          child: Image(
+            key: const ValueKey('yukler-bg'),
+            // Decoded at the shown width (never bigger than the picture).
+            image: ResizeImage(const AssetImage(kYuklerBackgroundNight),
+                width: (size.width * dpr).round().clamp(1, 941), policy: ResizeImagePolicy.fit),
+            // The whole map across the screen; the picture's dark clouds
+            // end in the black page ground below.
+            fit: BoxFit.fitWidth,
+            alignment: Alignment.topCenter,
+            gaplessPlayback: true,
+          ),
+        ),
+      ),
+      child,
+    ]);
   }
 }
 
@@ -451,9 +496,13 @@ class _Hero extends ConsumerWidget {
     final day = AppColors.isDay;
     final scene = day ? 'assets/images/world_map_day_v3' : 'assets/images/world_map_night_v4';
     final topPad = MediaQuery.of(context).padding.top + 10;
+    // The owner's own background (14.12.2026, night): the page stands on it
+    // (YuklerBackground), so the hero draws no clouds and no map of its own
+    // and keeps the map's room empty for the picture's map to show.
+    final plain = useYuklerBackground(context);
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.hero,
+        color: plain ? Colors.transparent : AppColors.hero,
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(26)),
       ),
       padding: const EdgeInsets.only(bottom: 16),
@@ -461,6 +510,7 @@ class _Hero extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _CloudScene(
+            plain: plain,
             asset: '${scene}_top.jpg',
             alignment: Alignment.bottomCenter,
             child: Padding(
@@ -585,8 +635,12 @@ class _Hero extends ConsumerWidget {
           // Full width, edge to edge; edges fade into the page colour.
           // Only the city lights blink (owner, 17.11.2026: "animasiyanı azalt,
           // sadəcə şəhərlərdə işıqlar yanıb sönsün, hərəkət edən marşrutları sil").
-          LiveMap(liveLabel: strings.t('map_live_badge'), routes: false, showBadge: false),
+          if (plain)
+            SizedBox(key: const ValueKey('home-map-room'), height: MediaQuery.sizeOf(context).width * 0.42)
+          else
+            LiveMap(liveLabel: strings.t('map_live_badge'), routes: false, showBadge: false),
           _CloudScene(
+            plain: plain,
             asset: '${scene}_bottom.jpg',
             alignment: Alignment.topCenter,
             child: Column(
@@ -637,10 +691,14 @@ class _CloudScene extends StatelessWidget {
   final Alignment alignment;
   final Widget child;
 
-  const _CloudScene({required this.asset, required this.alignment, required this.child});
+  /// On the owner's page background: only [child], no picture.
+  final bool plain;
+
+  const _CloudScene({required this.asset, required this.alignment, required this.child, this.plain = false});
 
   @override
   Widget build(BuildContext context) {
+    if (plain) return child;
     // The outer edge (top of the title area, bottom of the counters area)
     // also fades softly into the page colour behind [child], so the clouds
     // never end in a line, whatever the screen width or text size.
