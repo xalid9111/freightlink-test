@@ -117,7 +117,7 @@ class SideRailNav extends StatelessWidget {
                     child: DesignFace(
                       on: false,
                       circle: true,
-                      rim: 4,
+                      rim: 5,
                       child: Container(
                         margin: const EdgeInsets.all(2),
                         decoration: day

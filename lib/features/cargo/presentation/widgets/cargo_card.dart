@@ -637,7 +637,7 @@ class CargoListRow extends ConsumerWidget {
     );
 
     Widget roundButton({required Key key, required Widget child, String? tooltip}) => grey
-        ? SizedBox(key: key, width: sideSize, height: sideSize, child: DesignFace(on: false, circle: true, rim: 3, child: Center(child: child)))
+        ? SizedBox(key: key, width: sideSize, height: sideSize, child: DesignFace(on: false, circle: true, rim: 4, child: Center(child: child)))
         : Container(
           key: key,
           width: sideSize,

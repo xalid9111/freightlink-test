@@ -17,7 +17,7 @@ class DesignFace extends StatelessWidget {
 
   /// Round (the heart / share / rail buttons).
   final bool circle;
-  const DesignFace({super.key, required this.on, required this.child, this.radius = 10, this.rim = 3.5, this.circle = false});
+  const DesignFace({super.key, required this.on, required this.child, this.radius = 11, this.rim = 5, this.circle = false});
 
   /// Dark brown of the orange buttons.
   static Color get brown => Color.lerp(AppColors.accent, Colors.black, 0.6)!;
@@ -92,7 +92,7 @@ class DesignPlusCircle extends StatelessWidget {
         child: DesignFace(
           on: true,
           circle: true,
-          rim: size * 0.09,
+          rim: size * 0.12,
           child: Icon(Icons.add, color: Colors.white, size: size * 0.6),
         ),
       );
