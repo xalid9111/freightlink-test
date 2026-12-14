@@ -175,7 +175,12 @@ class ChatDesignRow extends StatelessWidget {
     // The two text lines need ~50 pt at normal size; the row grows with a
     // bigger text size so they never overflow.
     final textRoom = MediaQuery.textScalerOf(context).scale(50) + 20;
+    // The whole width: the swipe-to-delete (Dismissible with a background)
+    // lays the row out in a Stack with a loose width — without this the row
+    // shrank to the picture and the capsule vanished (owner's iPhone,
+    // 14.12.2026).
     return SizedBox(
+      width: double.infinity,
       height: textRoom > avatarSize + 6 ? textRoom : avatarSize + 6,
       child: Stack(alignment: Alignment.centerLeft, children: [
         Positioned(

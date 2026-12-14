@@ -111,4 +111,27 @@ void main() {
       expect(t.takeException(), isNull);
     });
   }
+
+  // Owner's iPhone, 14.12.2026: inside the swipe-to-delete (Dismissible with
+  // a background = a Stack with a loose width) the row shrank to the picture
+  // and the capsule with the name and the message was gone.
+  testWidgets('a chat row inside swipe-to-delete keeps the whole width', (t) async {
+    await t.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: ListView(padding: const EdgeInsets.fromLTRB(70, 10, 14, 10), children: [
+      Dismissible(
+          key: const ValueKey('d'),
+          direction: DismissDirection.endToStart,
+          background: Container(color: Colors.red),
+          child: ChatDesignRow(
+              key: const ValueKey('row'),
+              avatar: const CircleAvatar(radius: 27),
+              title: const Text('Ad Soyad'),
+              subtitle: 'Bakı → İstanbul',
+              onTap: () {})),
+    ]))));
+    expect(t.takeException(), isNull);
+    expect(t.getSize(find.byKey(const ValueKey('row'))).width, 800 - 70 - 14);
+    expect(find.text('Ad Soyad').hitTestable(), findsOneWidget);
+  });
 }
