@@ -171,7 +171,7 @@ class MainShell extends ConsumerWidget {
                     data: pageData,
                     child: SideRailRoom(
                       left: designed ? SideRail.room : 0,
-                      child: FloatingNavScope(space: 0, child: navigationShell),
+                      child: RailDesign(child: FloatingNavScope(space: 0, child: navigationShell)),
                     ),
                   ),
                 ),

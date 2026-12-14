@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/localization/app_strings.dart';
+import '../../../core/router/side_rail_nav.dart' show RailDesign;
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/design_face.dart';
 import '../../../core/widgets/tirlink_wordmark.dart';
 import '../../cargo/presentation/widgets/cargo_picture.dart' show HeaderCircle;
 import '../../favorites/favorites.dart' show openFavorites, FavTab;
@@ -67,9 +69,13 @@ class MapFleetSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The phone's design (owner, 14.12.2026): the chosen half is the orange
+    // design button, the switch the design's box; no shadow.
+    final design = RailDesign.of(context);
+    Widget face(bool on, Widget child) => design && on ? DesignFace(on: true, radius: 16, rim: 3.5, child: child) : child;
     Widget half(String key, IconData icon, String label, bool on, VoidCallback tap) => Expanded(
-          child: Material(
-            color: on ? AppColors.accentFill : Colors.transparent,
+          child: face(on, Material(
+            color: on && !design ? AppColors.accentFill : Colors.transparent,
             borderRadius: BorderRadius.circular(16),
             child: InkWell(
               key: ValueKey(key),
@@ -89,18 +95,20 @@ class MapFleetSwitch extends StatelessWidget {
                 ]),
               ),
             ),
-          ),
+          )),
         );
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
       child: Container(
         key: const ValueKey('map-fleet-switch'),
         padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(19),
-          border: Border.all(color: AppColors.line),
-        ),
+        decoration: design
+            ? DesignBox.decoration(radius: 19)
+            : BoxDecoration(
+                color: AppColors.card,
+                borderRadius: BorderRadius.circular(19),
+                border: Border.all(color: AppColors.line),
+              ),
         child: Row(children: [
           half('switch-map', Icons.place, s.t('nav_map'), !fleet, onMap),
           const SizedBox(width: 4),

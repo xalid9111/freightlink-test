@@ -177,6 +177,18 @@ class SideRailRoom extends InheritedWidget {
   bool updateShouldNotify(SideRailRoom old) => old.left != left;
 }
 
+/// The phone with the left rail (owner's design, 14.12.2026): pages whose
+/// buttons are drawn to the design ask it, whether or not their tab is in
+/// [kRailDesignedTabs] (the computer has none, so it stays unchanged).
+class RailDesign extends InheritedWidget {
+  const RailDesign({super.key, required super.child});
+
+  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<RailDesign>() != null;
+
+  @override
+  bool updateShouldNotify(RailDesign old) => false;
+}
+
 /// The tabs already drawn to the design (they read [SideRailRoom]); the
 /// others are moved right as a whole by the shell until their turn.
 /// 0 = Yüklər.

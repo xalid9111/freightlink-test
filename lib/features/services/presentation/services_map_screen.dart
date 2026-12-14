@@ -9,6 +9,8 @@ import 'package:latlong2/latlong.dart';
 import '../../../core/widgets/my_location_dot.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_controller.dart';
+import '../../../core/router/side_rail_nav.dart' show RailDesign;
+import '../../../core/widgets/design_face.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/service_models.dart';
 import '../../../services/geo_service.dart';
@@ -511,11 +513,13 @@ class _ServicesMapScreenState extends ConsumerState<ServicesMapScreen>
                         child: Container(
                           height: 50,
                           alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: AppColors.card.withValues(alpha: 0.96),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: AppColors.line),
-                          ),
+                          decoration: RailDesign.of(context)
+                              ? DesignBox.decoration(radius: 16)
+                              : BoxDecoration(
+                                  color: AppColors.card.withValues(alpha: 0.96),
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(color: AppColors.line),
+                                ),
                           child: TextField(
                             controller: _searchCtrl,
                             focusNode: _searchFocus,
@@ -718,22 +722,25 @@ class _RoundButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.card,
-      shape: CircleBorder(side: BorderSide(color: AppColors.line)),
+    // The phone's design (owner, 14.12.2026): a grey design button, no shadow.
+    final design = RailDesign.of(context);
+    final button = Material(
+      color: design ? Colors.transparent : AppColors.card,
+      shape: CircleBorder(side: design ? BorderSide.none : BorderSide(color: AppColors.line)),
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: onTap,
         child: Tooltip(
           message: tooltip,
           child: SizedBox(
-            width: 50,
-            height: 50,
+            width: design ? 42 : 50,
+            height: design ? 42 : 50,
             child: Icon(icon, color: highlighted ? AppColors.accent : AppColors.text, size: 24),
           ),
         ),
       ),
     );
+    return design ? DesignFace(on: false, circle: true, rim: 4, child: button) : button;
   }
 }
 
@@ -746,12 +753,12 @@ class _CatChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: Material(
-        color: selected ? AppColors.accentFill : AppColors.hero.withValues(alpha: 0.95),
+    // The phone's design (owner, 14.12.2026): a design button, no shadow.
+    final design = RailDesign.of(context);
+    final chip = Material(
+        color: design ? Colors.transparent : (selected ? AppColors.accentFill : AppColors.hero.withValues(alpha: 0.95)),
         borderRadius: BorderRadius.circular(17),
-        elevation: 2,
+        elevation: design ? 0 : 2,
         child: InkWell(
           borderRadius: BorderRadius.circular(17),
           onTap: onTap,
@@ -767,7 +774,10 @@ class _CatChip extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      );
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: design ? DesignFace(on: selected, radius: 17, rim: 2.5, child: chip) : chip,
     );
   }
 }

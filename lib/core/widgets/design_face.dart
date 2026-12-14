@@ -64,21 +64,20 @@ class DesignBox extends StatelessWidget {
   final double radius;
   const DesignBox({super.key, required this.child, this.radius = 16});
 
-  @override
-  Widget build(BuildContext context) {
-    final day = AppColors.isDay;
-    final e = day
+  /// The box's look alone, for a container that keeps its own size.
+  static BoxDecoration decoration({double radius = 16}) {
+    final e = AppColors.isDay
         ? const [AppColors.designDayLight, AppColors.designDayDark]
         : const [AppColors.designBoxNightTop, AppColors.designBoxNightBottom];
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(radius),
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: e),
-        border: Border.all(color: AppColors.isDay ? AppColors.designDayDark : Colors.black, width: 1.2),
-      ),
-      child: child,
+    return BoxDecoration(
+      borderRadius: BorderRadius.circular(radius),
+      gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: e),
+      border: Border.all(color: AppColors.isDay ? AppColors.designDayDark : Colors.black, width: 1.2),
     );
   }
+
+  @override
+  Widget build(BuildContext context) => Container(decoration: decoration(radius: radius), child: child);
 }
 
 /// The design's round "+": an orange rim (orange → dark brown) round a face

@@ -10,6 +10,8 @@ import '../../../core/widgets/my_location_dot.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/router/safe_navigation.dart';
+import '../../../core/router/side_rail_nav.dart' show RailDesign;
+import '../../../core/widgets/design_face.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/map_tiles.dart';
 import '../../../core/constants/app_constants.dart';
@@ -452,11 +454,13 @@ class _TirParkScreenState extends ConsumerState<TirParkScreen> with SingleTicker
                         Expanded(
                           child: Container(
                             height: 50,
-                            decoration: BoxDecoration(
-                              color: AppColors.card.withValues(alpha: 0.96),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: AppColors.line),
-                            ),
+                            decoration: RailDesign.of(context)
+                                ? DesignBox.decoration(radius: 16)
+                                : BoxDecoration(
+                                    color: AppColors.card.withValues(alpha: 0.96),
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(color: AppColors.line),
+                                  ),
                             child: TextField(
                               key: const ValueKey('tp-search'),
                               controller: _search,
@@ -676,23 +680,28 @@ class _RoundButton extends StatelessWidget {
   const _RoundButton({required this.buttonKey, required this.icon, required this.tooltip, required this.onTap, this.badge = 0});
 
   @override
-  Widget build(BuildContext context) => Material(
-        color: AppColors.card,
-        shape: CircleBorder(side: BorderSide(color: AppColors.line)),
-        child: InkWell(
-          key: ValueKey(buttonKey),
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: Tooltip(
-            message: tooltip,
-            child: SizedBox(
-              width: 50,
-              height: 50,
-              child: Badge(isLabelVisible: badge > 0, label: Text('$badge'), child: Icon(icon, color: AppColors.text)),
-            ),
+  Widget build(BuildContext context) {
+    // The phone's design (owner, 14.12.2026): a grey design button, no shadow.
+    final design = RailDesign.of(context);
+    final button = Material(
+      color: design ? Colors.transparent : AppColors.card,
+      shape: CircleBorder(side: design ? BorderSide.none : BorderSide(color: AppColors.line)),
+      child: InkWell(
+        key: ValueKey(buttonKey),
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: Tooltip(
+          message: tooltip,
+          child: SizedBox(
+            width: design ? 42 : 50,
+            height: design ? 42 : 50,
+            child: Badge(isLabelVisible: badge > 0, label: Text('$badge'), child: Icon(icon, color: AppColors.text)),
           ),
         ),
-      );
+      ),
+    );
+    return design ? DesignFace(on: false, circle: true, rim: 4, child: button) : button;
+  }
 }
 
 class _FilterSheet extends StatefulWidget {

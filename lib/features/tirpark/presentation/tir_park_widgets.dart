@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/localization/app_strings.dart';
+import '../../../core/router/side_rail_nav.dart' show RailDesign;
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/design_face.dart';
 import '../../../services/geo_service.dart';
 import '../../services/presentation/services_providers.dart' show fmtKm;
 import '../domain/tir_park.dart';
@@ -333,8 +335,33 @@ class ParksServicesSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Three separate pills (owner's picture, 20.11.2026): the chosen one
-    // filled orange, the others outlined.
-    Widget seg(String key, IconData icon, String label, bool on, VoidCallback tap) => Material(
+    // filled orange, the others outlined. On the phone's design (owner,
+    // 14.12.2026) each pill is a design button (orange / grey colour run).
+    final design = RailDesign.of(context);
+    Widget seg(String key, IconData icon, String label, bool on, VoidCallback tap) => design
+        ? DesignFace(
+            on: on,
+            radius: 20,
+            rim: 3,
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                key: ValueKey(key),
+                borderRadius: BorderRadius.circular(17),
+                onTap: on ? null : tap,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(icon, size: 17, color: on ? Colors.white : AppColors.text),
+                    const SizedBox(width: 7),
+                    Text(label,
+                        style: TextStyle(fontSize: 14, fontWeight: on ? FontWeight.w500 : FontWeight.w400, color: on ? Colors.white : AppColors.text)),
+                  ]),
+                ),
+              ),
+            ),
+          )
+        : Material(
           color: on ? AppColors.accentFill : AppColors.card.withValues(alpha: 0.96),
           shape: StadiumBorder(side: BorderSide(color: on ? AppColors.accentFill : AppColors.line)),
           clipBehavior: Clip.antiAlias,
@@ -382,7 +409,19 @@ class MapAddRoundButton extends StatelessWidget {
         child: Semantics(
           button: true,
           label: tooltip,
-          child: Material(
+          // The phone's design (owner, 14.12.2026): the design's orange +,
+          // no shadow.
+          child: RailDesign.of(context)
+              ? Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    key: ValueKey(buttonKey),
+                    customBorder: const CircleBorder(),
+                    onTap: onTap,
+                    child: const DesignPlusCircle(size: 56),
+                  ),
+                )
+              : Material(
             color: AppColors.accentFill,
             shape: const CircleBorder(),
             elevation: 4,
