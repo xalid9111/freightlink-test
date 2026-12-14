@@ -3,7 +3,6 @@ import '../../notices/notices.dart' show NoticeBell;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show ScrollDirection;
 import '../../promo/promo_cross.dart' show PlaceCrossStrip;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -220,7 +219,7 @@ class CargoMarketplaceScreen extends ConsumerWidget {
     ];
     final top = [...hideable, ...pinned];
     final fixedTop = rail > 0;
-    Widget feedList(List<Widget> slivers) => RefreshIndicator(
+    Widget feedList(List<Widget> slivers, {bool nested = false}) => RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(marketplaceProvider);
           ref.invalidate(cargoFeedPagerProvider);
@@ -234,6 +233,9 @@ class CargoMarketplaceScreen extends ConsumerWidget {
         // 22.10.2026); only the detent haptic stays.
         child: WheelScope(
           child: CustomScrollView(
+          // Inside the designed top's NestedScrollView the ads are its inner
+          // (primary) scroll view.
+          primary: nested ? true : null,
           cacheExtent: kFeedCacheExtent,
           // iOS-style momentum everywhere: long, soft glide and no hard stop.
           physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
@@ -334,7 +336,7 @@ class CargoMarketplaceScreen extends ConsumerWidget {
         on: bg,
         child: !fixedTop
             ? feedList(slivers)
-            : YuklerCollapsingTop(hideable: hideable, pinned: pinned, list: feedList(slivers)),
+            : YuklerCollapsingTop(hideable: hideable, pinned: pinned, list: feedList(slivers, nested: true)),
       ),
     );
   }
@@ -343,8 +345,16 @@ class CargoMarketplaceScreen extends ConsumerWidget {
 /// The designed phone page's top over the ads (owner, 14.12.2026): the
 /// header, map and load types ([hideable]) slide away while the ads are
 /// scrolled up, so the ads get the whole screen; the route search and
-/// Yüklər | Daşıyıcılar ([pinned]) always stay. A small pull down brings
-/// the top back at once, and it is always there at the list's start.
+/// Yüklər | Daşıyıcılar ([pinned]) always stay. Pulling down brings the top
+/// back, and it is always there at the list's start.
+///
+/// It moves WITH the finger (owner, 14.12.2026: "kartları yuxarı kaydırmaq
+/// çətin olur, anidən çıxır, orta panel yuxarı çox sürətli qalxır"): the
+/// top used to fold away in 240 ms at the first move, so the ads ran up
+/// twice as fast as the finger. Now a NestedScrollView takes the scroll
+/// into the top first, 1 : 1 with the finger, then into the ads; the ads
+/// stay below the pinned part (never under it), and the top floats back
+/// on a pull down pushing the ads down (snap: scroll, never over them).
 class YuklerCollapsingTop extends StatefulWidget {
   final List<Widget> hideable, pinned;
   final Widget list;
@@ -355,58 +365,41 @@ class YuklerCollapsingTop extends StatefulWidget {
 }
 
 class _YuklerCollapsingTopState extends State<YuklerCollapsingTop> {
-  bool _shown = true;
+  final _outer = ScrollController();
 
-  void _show(bool v) {
-    if (v != _shown) setState(() => _shown = v);
-  }
-
-  bool _onScroll(ScrollNotification n) {
-    // Only the ads list itself (not a row scrolled sideways inside it).
-    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
-    if (n.metrics.pixels <= 0) {
-      _show(true);
-    } else if (n is UserScrollNotification) {
-      if (n.direction == ScrollDirection.reverse) _show(false);
-      if (n.direction == ScrollDirection.forward) _show(true);
-    }
-    return false;
+  @override
+  void dispose() {
+    _outer.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final mq = MediaQuery.of(context);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      // Never more than ~78 % of the screen (a small phone / big text):
-      // then the top itself scrolls a little, never cut.
-      ConstrainedBox(
-        key: const ValueKey('yukler-fixed-top'),
-        constraints: BoxConstraints(maxHeight: mq.size.height * 0.78),
-        child: SingleChildScrollView(
-          physics: const ClampingScrollPhysics(),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-            ClipRect(
-              child: AnimatedAlign(
-                key: const ValueKey('yukler-top-hideable'),
-                alignment: Alignment.bottomCenter,
-                heightFactor: _shown ? 1 : 0,
-                duration: const Duration(milliseconds: 240),
-                curve: Curves.easeOutCubic,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: widget.hideable),
-              ),
-            ),
-            // The status bar's room when the header has stepped aside.
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 240),
-              curve: Curves.easeOutCubic,
-              height: _shown ? 0 : mq.padding.top,
-            ),
-            ...widget.pinned,
-          ]),
+    final statusTop = MediaQuery.paddingOf(context).top;
+    return NestedScrollView(
+      key: const ValueKey('yukler-fixed-top'),
+      controller: _outer,
+      floatHeaderSlivers: true,
+      physics: const ClampingScrollPhysics(),
+      headerSliverBuilder: (context, _) => [
+        SliverFloatingHeader(
+          key: const ValueKey('yukler-top-hideable'),
+          snapMode: FloatingHeaderSnapMode.scroll,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: widget.hideable),
         ),
-      ),
-      Expanded(child: NotificationListener<ScrollNotification>(onNotification: _onScroll, child: widget.list)),
-    ]);
+      ],
+      body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        // The status bar's room when the header has stepped aside (none on
+        // the phones of today — the bar is solid — kept as before).
+        if (statusTop > 0)
+          AnimatedBuilder(
+            animation: _outer,
+            builder: (_, __) => SizedBox(height: _outer.hasClients && _outer.offset > 0 ? statusTop : 0),
+          ),
+        ...widget.pinned,
+        Expanded(child: widget.list),
+      ]),
+    );
   }
 }
 
