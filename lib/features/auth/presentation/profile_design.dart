@@ -206,6 +206,8 @@ class ProfileDesignRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: SizedBox(
+        // Always the whole width (a loose parent shrank the Mesajlar rows).
+        width: double.infinity,
         height: textRoom > circle + 6 ? textRoom : circle + 6,
         child: Stack(alignment: Alignment.centerLeft, children: [
           Positioned(
