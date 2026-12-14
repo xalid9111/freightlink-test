@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../../../../core/router/side_rail_nav.dart' show yuklerDesignNight;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import '../../../../core/constants/cities.dart';
@@ -568,8 +569,10 @@ class CargoListRow extends ConsumerWidget {
     // Owner's picture (14.12.2026): the heart and "Paylaş" on the card's
     // upper right edge; the route on top; a thin line across; under it the
     // type, "12 T 📅 31 dek" and the price with its currency badge and ›.
+    // At night on the owner's background: dark grey cards (his picture).
+    final grey = yuklerDesignNight(context);
     final card = Material(
-      color: AppColors.card,
+      color: grey ? Colors.transparent : AppColors.card,
       borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -578,7 +581,13 @@ class CargoListRow extends ConsumerWidget {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.tileLine, width: 1),
+            gradient: grey
+                ? const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [AppColors.yuklerCardNight, AppColors.yuklerCardNightEnd])
+                : null,
+            border: Border.all(color: grey ? AppColors.yuklerLineNight : AppColors.tileLine, width: 1),
           ),
           padding: const EdgeInsets.fromLTRB(12, 16, 4, 10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
@@ -623,9 +632,9 @@ class CargoListRow extends ConsumerWidget {
           width: sideSize,
           height: sideSize,
           decoration: BoxDecoration(
-            color: AppColors.card,
+            color: grey ? AppColors.yuklerCardNight : AppColors.card,
             shape: BoxShape.circle,
-            border: Border.all(color: AppColors.tileLine),
+            border: Border.all(color: grey ? AppColors.yuklerLineNight : AppColors.tileLine),
           ),
           alignment: Alignment.center,
           child: child,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/router/side_rail_nav.dart' show yuklerDesignNight;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
@@ -54,7 +55,7 @@ class LoadsSectionSwitch extends ConsumerWidget {
       final on = now == v;
       return Expanded(
         child: Material(
-          color: on ? AppColors.accentFill : AppColors.card,
+          color: on ? AppColors.accentFill : (yuklerDesignNight(context) ? AppColors.yuklerCardNight : AppColors.card),
           shape: StadiumBorder(side: on ? BorderSide(color: AppColors.accent, width: 1.5) : BorderSide.none),
           elevation: on ? 2 : 0,
           clipBehavior: Clip.antiAlias,

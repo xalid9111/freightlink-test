@@ -32,7 +32,7 @@ import 'providers/cargo_feed_pager.dart';
 import '../domain/vip_rows.dart';
 import '../../../core/widgets/country_picker.dart';
 import '../../../core/router/safe_navigation.dart';
-import '../../../core/router/side_rail_nav.dart' show SideRailRoom;
+import '../../../core/router/side_rail_nav.dart' show SideRailRoom, yuklerDesignNight;
 import '../../../core/layout/desktop_layout.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../../../repositories/profile_repository.dart';
@@ -331,7 +331,7 @@ class CargoMarketplaceScreen extends ConsumerWidget {
 /// behind the whole page; it stands still while the page scrolls over it.
 /// Night only for now (the day picture comes later); on the designed phone
 /// page only (the computer and the other pages unchanged).
-bool useYuklerBackground(BuildContext context) => SideRailRoom.of(context) > 0 && !AppColors.isDay;
+bool useYuklerBackground(BuildContext context) => yuklerDesignNight(context);
 
 const kYuklerBackgroundNight = 'assets/images/yukler_bg_night.webp';
 
@@ -1118,8 +1118,9 @@ class _RouteSearch extends ConsumerWidget {
       final on = code != null;
       return Expanded(
         child: Material(
-          color: on ? AppColors.accentFill : AppColors.background,
-          shape: StadiumBorder(side: BorderSide(color: on ? AppColors.accent : AppColors.line)),
+          color: on ? AppColors.accentFill : (yuklerDesignNight(context) ? AppColors.yuklerCardNight : AppColors.background),
+          shape: StadiumBorder(
+              side: BorderSide(color: on ? AppColors.accent : (yuklerDesignNight(context) ? AppColors.yuklerLineNight : AppColors.line))),
           clipBehavior: Clip.antiAlias,
           elevation: AppColors.isDay ? 1 : 0,
           child: InkWell(
@@ -1180,7 +1181,12 @@ class _RouteSearch extends ConsumerWidget {
     return Padding(
       padding: EdgeInsets.fromLTRB(16 + left, designed ? 10 : 14, 16, 0),
       child: Card(
-        shape: designed ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)) : null,
+        color: yuklerDesignNight(context) ? AppColors.yuklerCardNightEnd : null,
+        shape: designed
+            ? RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+                side: yuklerDesignNight(context) ? const BorderSide(color: AppColors.yuklerLineNight) : BorderSide.none)
+            : null,
         child: Padding(
           padding: EdgeInsets.all(designed ? 8 : 12),
           child: Column(

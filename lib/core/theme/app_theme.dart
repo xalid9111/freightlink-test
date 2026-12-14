@@ -196,6 +196,12 @@ class AppColors {
   static const Color adbBonusBox = Color(0xFF0C1322);
   static const Color adbBonusGift = Color(0xFFFF6B6B);
   static const Color adbBonusText = Color(0xFFFFFFFF);
+  /// The phone's Yüklər page at night on the owner's background (owner's
+  /// picture, 14.12.2026): dark grey cards / boxes with a light grey edge.
+  static const Color yuklerCardNight = Color(0xFF262626);
+  static const Color yuklerCardNightEnd = Color(0xFF141414);
+  static const Color yuklerLineNight = Color(0xFF5A5A5A);
+
   static const Color vipGold = Color(0xFFFFC83D);
   /// VIP medal: gold rim shade and the dark centre / ribbons.
   static const Color vipGoldDark = Color(0xFF7A5200);

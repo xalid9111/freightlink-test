@@ -174,3 +174,7 @@ class SideRailRoom extends InheritedWidget {
 /// others are moved right as a whole by the shell until their turn.
 /// 0 = Yüklər.
 const Set<int> kRailDesignedTabs = {0};
+
+/// The phone's Yüklər page at night drawn on the owner's background
+/// (14.12.2026): its cards and boxes are dark grey instead of the palette's.
+bool yuklerDesignNight(BuildContext context) => SideRailRoom.of(context) > 0 && !AppColors.isDay;
