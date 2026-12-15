@@ -90,7 +90,7 @@ void main() {
     expect(AppFonts.buttonFallback.first, AppFonts.family);
     expect(AppFonts.buttonFallback, containsAll(AppFonts.fallback));
     final theme = File('lib/core/theme/app_theme.dart').readAsStringSync();
-    expect('fontFamilyFallback: AppFonts.buttonFallback'.allMatches(theme).length, 2);
+    expect('fontFamilyFallback: AppFonts.buttonFallback'.allMatches(theme).length, 3, reason: 'filled, outlined, chips');
     final t = AppTheme.current;
     expect(t.filledButtonTheme.style!.textStyle!.resolve({})!.fontFamilyFallback, AppFonts.buttonFallback);
     expect(t.outlinedButtonTheme.style!.textStyle!.resolve({})!.fontFamilyFallback, AppFonts.buttonFallback);

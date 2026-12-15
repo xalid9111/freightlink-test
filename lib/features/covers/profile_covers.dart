@@ -15,6 +15,7 @@ import '../../core/widgets/image_frame_editor.dart';
 import '../../core/widgets/mouse_drag_scroll.dart';
 import '../auth/presentation/providers/auth_providers.dart';
 import '../../repositories/profile_page_repository.dart';
+import '../../core/utils/light_image.dart' show LightNetworkImage;
 
 /// Profile backgrounds — "Fon şəklini dəyiş" (owner, 05.11.2026, 0096).
 /// One flow for a TIR park, a service and a shop (the seller's page): the
@@ -502,7 +503,8 @@ class PlaceCoverHeader extends StatelessWidget {
                 (coverUrl ?? '').isNotEmpty
                     ? FramedImage(
                         key: const ValueKey('place-cover'),
-                        image: NetworkImage(coverUrl!),
+                        image: LightNetworkImage(coverUrl!,
+                            (box.maxWidth * MediaQuery.devicePixelRatioOf(context) * ImageFraming.of(coverUrl).z).round()),
                         framing: ImageFraming.of(coverUrl),
                         errorBuilder: (_, __, ___) => fallback,
                       )
@@ -634,4 +636,7 @@ const double kPlaceCoverAspect = 2.6;
 /// A round picture with its place / zoom, or [fallback].
 Widget roundPicture(String? url, Widget fallback) => (url ?? '').isEmpty
     ? fallback
-    : FramedImage(image: NetworkImage(url!), framing: ImageFraming.of(url), errorBuilder: (_, __, ___) => fallback);
+    : FramedImage(
+        image: LightNetworkImage(url!, (384 * ImageFraming.of(url).z).round()),
+        framing: ImageFraming.of(url),
+        errorBuilder: (_, __, ___) => fallback);

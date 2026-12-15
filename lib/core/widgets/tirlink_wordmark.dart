@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../brand/site_logos.dart';
 import '../theme/app_theme.dart';
+import '../utils/light_image.dart' show LightNetworkImage;
 
 /// The site's address shown under the wordmark.
 const String kTirLinkSite = 'www.tirlink.app';
@@ -79,7 +80,7 @@ class TirLinkWordmark extends StatelessWidget {
               key: const ValueKey('tirlink-logo'),
               decoration: BoxDecoration(
                 image: DecorationImage(
-                  image: url == null ? AssetImage(themedLogoAsset) as ImageProvider : NetworkImage(url),
+                  image: url == null ? AssetImage(themedLogoAsset) as ImageProvider : LightNetworkImage(url, 256),
                   fit: BoxFit.contain,
                   filterQuality: FilterQuality.medium,
                   // A missing / undecodable file never breaks the header.

@@ -16,11 +16,12 @@ class UserAvatar extends StatefulWidget {
 
   /// Ask the image service for the photo at its drawn size (WebP) instead
   /// of the full upload, falling back to the original address once if that
-  /// fails (owner, 13.12.2026: Yüklər rows; [avatarLightUrl]). Off = as
-  /// before.
+  /// fails (owner, 13.12.2026: Yüklər rows; [avatarLightUrl]). On for
+  /// every avatar since 15.12.2026 (an ad page / profile downloaded the
+  /// whole ~1 MB upload for a small circle). Off = the original file.
   final bool light;
 
-  const UserAvatar({super.key, this.imageUrl, required this.initials, this.radius = 19, this.online, this.light = false});
+  const UserAvatar({super.key, this.imageUrl, required this.initials, this.radius = 19, this.online, this.light = true});
 
   @override
   State<UserAvatar> createState() => _UserAvatarState();

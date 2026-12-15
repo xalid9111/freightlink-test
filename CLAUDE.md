@@ -830,6 +830,20 @@ files to the owner separately (they are run by hand in the SQL editor).
   phone map's lights step together on one beat (LightsBeat, every 66 ms):
   the standing Yüklər page asks for ~15 frames a second instead of 60+15
   (idle_frames_fonts_test.dart).
+  Pictures at their shown size, stage 2 (owner, 15.12.2026: "başqasının
+  profili 3.6 MB … şəkillər orijinal ölçüdə … elanın böyük şəkli qara
+  qalır"): LightNetworkImage / storageLightUrl (core/utils/light_image.dart)
+  ask the image service for ANY public storage picture at about its drawn
+  size (WebP, the whole picture, v kept, frame values applied in the app as
+  before; a GIF / other site / a refusal = the original file) — every
+  UserAvatar (light: true by default), the Profil / public profile covers,
+  service / shop / park covers and round logos, a service's photos, the
+  header logo; the ad page's thumbnails are light, its big photo stays the
+  original but shows its list-card light copy (kMarketPreviewWidth) while
+  it comes instead of an empty box. Chips carry AppFonts.buttonFallback.
+  Measured (live → new): ad page pictures 1632 → 539 KB, another person's
+  profile 2549 → 252 KB, a service page 2867 → 563 KB + no Noto Sans
+  (light_pages_test.dart).
   Turbo.az-style loading (owner, 09.11.2026): Yüklər shows its first rows
   from a small first answer (every VIP / Premium / İrəli çək load + the 24
   newest, cargo_feed_first.dart) while the full feed (unchanged) loads; only
