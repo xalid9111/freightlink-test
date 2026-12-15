@@ -56,7 +56,11 @@ void main() {
     final m = src('lib/features/cargo/presentation/widgets/live_map.dart');
     expect(m, contains('if (!widget.routes || _speed.slow == true) return _startCalm();'));
     expect(m, contains('_calm = Timer.periodic(every, (_) {'));
-    expect(m, contains('_advance(step, trucks: widget.routes ? _liteTrucks : 0);'));
+    expect(m, contains('_advance(step, trucks: _liteTrucks);'));
+    // Lights only (the phone): the same calm pace on the beat shared with
+    // "CANLI" (15.12.2026).
+    expect(m, contains('LightsBeat.join(_lightsStep);'));
+    expect(m, contains('_advance(LiveMap.kLightsEvery.inMicroseconds / 1e6, trucks: 0);'));
     expect(m, isNot(contains('_stillIn(')), reason: 'no more standing still after a show');
     expect(m, contains("duration: const Duration(milliseconds: 1100), value: 1);"), reason: 'lit until it moves');
     expect(m, contains('..value = 1;'), reason: 'resting = lit');

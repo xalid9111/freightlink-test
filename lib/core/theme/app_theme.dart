@@ -305,6 +305,12 @@ class AppFonts {
   /// from Google for them any more).
   static const fallback = [kFlagFontFamily, 'TirLinkSigns', 'TirLinkCheck'];
 
+  /// Filled / outlined button labels name no font (the engine's default
+  /// draws them, as always). Letters it lacks (ə, ş …) came from a 194 KB
+  /// Noto Sans download from Google on TIR Bazarı — now from the app's own
+  /// Arial, already loaded (performance, 15.12.2026).
+  static const buttonFallback = [family, ...fallback];
+
   static TextStyle display({double size = 22, Color? color, FontWeight weight = FontWeight.w600, double? height}) =>
       TextStyle(fontFamily: family, fontFamilyFallback: fallback, fontSize: size, color: color, fontWeight: weight, height: height, letterSpacing: 0.2);
 
@@ -407,7 +413,7 @@ class AppTheme {
           shadowColor: glow > 0 ? AppColors.accentFill.withValues(alpha: 0.7) : null,
           minimumSize: const Size(48, 48),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          textStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 15),
+          textStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 15, fontFamilyFallback: AppFonts.buttonFallback),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -416,7 +422,7 @@ class AppTheme {
           side: BorderSide(color: AppColors.line),
           minimumSize: const Size(48, 48),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          textStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 15),
+          textStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 15, fontFamilyFallback: AppFonts.buttonFallback),
         ),
       ),
       textButtonTheme: TextButtonThemeData(

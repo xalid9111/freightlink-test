@@ -511,6 +511,7 @@ class _LiveMapState extends State<LiveMap> with TickerProviderStateMixin {
   /// A slow device's calm movement (owner, 16.11.2026: "animasiya azalsın
   /// amma davam etsin, dayanmasın"): a few frames a second instead of 60.
   Timer? _calm;
+  bool _onBeat = false;
   int _colorTurn = 0;
   int _flashTurn = 0;
   double _nextPing = 0.5;
@@ -543,6 +544,7 @@ class _LiveMapState extends State<LiveMap> with TickerProviderStateMixin {
     SchedulerBinding.instance.removeTimingsCallback(_onTimings);
     WheelSignals.scrolling.removeListener(_onScrolling);
     _calm?.cancel();
+    if (_onBeat) LightsBeat.leave(_lightsStep);
     _ticker.dispose();
     _badge.dispose();
     _time.dispose();
@@ -570,20 +572,37 @@ class _LiveMapState extends State<LiveMap> with TickerProviderStateMixin {
   void _startCalm() {
     if (_ticker.isActive) _ticker.stop();
     _badge.stop();
-    if (_calm != null) return;
-    final every = widget.routes ? _speed.calmEvery : LiveMap.kLightsEvery;
+    if (_calm != null || _onBeat) return;
+    if (!widget.routes) {
+      // Lights only (the phone): on the beat shared with "CANLI", so both
+      // are drawn in ONE frame (performance, 15.12.2026).
+      _onBeat = true;
+      LightsBeat.join(_lightsStep);
+      return;
+    }
+    final every = _speed.calmEvery;
     final step = every.inMicroseconds / 1e6;
     _calm = Timer.periodic(every, (_) {
       if (!mounted) return;
-      _advance(step, trucks: widget.routes ? _liteTrucks : 0);
+      _advance(step, trucks: _liteTrucks);
       _badge.value = 0.5 + 0.5 * math.sin(_time.value * math.pi / 1.1);
     });
+  }
+
+  void _lightsStep() {
+    if (!mounted) return;
+    _advance(LiveMap.kLightsEvery.inMicroseconds / 1e6, trucks: 0);
+    _badge.value = 0.5 + 0.5 * math.sin(_time.value * math.pi / 1.1);
   }
 
   /// Stands still (out of view / scrolling): nothing is redrawn; "CANLI" lit.
   void _stand() {
     _calm?.cancel();
     _calm = null;
+    if (_onBeat) {
+      _onBeat = false;
+      LightsBeat.leave(_lightsStep);
+    }
     if (!mounted) return;
     if (_ticker.isActive) _ticker.stop();
     _badge
@@ -994,6 +1013,43 @@ class LiveMapSpeed {
       Duration(microseconds: ((3 * avgGap).clamp(0.12, 0.8) * 1e6).round());
 }
 
+/// One calm beat (every [LiveMap.kLightsEvery], ~15 a second) shared by the
+/// phone's map lights and the "CANLI" light, so they are drawn together in
+/// one frame; the timer runs only while somebody listens.
+class LightsBeat {
+  LightsBeat._();
+  static final List<VoidCallback> _steps = [];
+  static Timer? _timer;
+
+  static bool get running => _timer != null;
+
+  static void join(VoidCallback step) {
+    if (!_steps.contains(step)) _steps.add(step);
+    _timer ??= Timer.periodic(LiveMap.kLightsEvery, (_) {
+      for (final s in List.of(_steps)) {
+        s();
+      }
+    });
+  }
+
+  static void leave(VoidCallback step) {
+    _steps.remove(step);
+    if (_steps.isEmpty) {
+      _timer?.cancel();
+      _timer = null;
+    }
+  }
+}
+
+/// The breath's value [seconds] after it started: 1 → 0 → 1 … in 1.1 s each
+/// way, starting lit — exactly what `repeat(reverse: true)` from 1 drew.
+@visibleForTesting
+double breathAt(double seconds) {
+  const half = 1.1;
+  final p = (seconds % (2 * half)) / half; // 0 … 2
+  return p <= 1 ? 1 - p : p - 1;
+}
+
 /// "CANLI" as a capsule on the counters' line (owner's picture, 23.11.2026):
 /// the StatCapsule look — dark ground, a full green border, the same height
 /// — with the breathing green light; a still light for less motion.
@@ -1021,6 +1077,13 @@ class _LiveCapsuleState extends State<LiveCapsule> with SingleTickerProviderStat
 
   bool _still = false;
 
+  /// The breath is stepped on [LightsBeat] (~15 a second) instead of every
+  /// screen frame (60 a second): the same 1.1 s in / 1.1 s out, but the
+  /// standing Yüklər page is no longer redrawn 60 times a second
+  /// (performance, 15.12.2026).
+  bool _onBeat = false;
+  int _beats = 0;
+
   @override
   void initState() {
     super.initState();
@@ -1040,17 +1103,33 @@ class _LiveCapsuleState extends State<LiveCapsule> with SingleTickerProviderStat
   void _sync() {
     if (!mounted) return;
     if (liveCapsuleBreathes(still: _still, scrolling: WheelSignals.scrolling.value, offset: WheelSignals.offset)) {
-      if (!_c.isAnimating) _c.repeat(reverse: true);
+      if (!_onBeat) {
+        _onBeat = true;
+        _beats = 0;
+        LightsBeat.join(_breathe);
+      }
     } else {
-      _c
-        ..stop()
-        ..value = 1;
+      _rest();
+      _c.value = 1;
     }
+  }
+
+  void _breathe() {
+    if (!mounted) return;
+    _beats++;
+    _c.value = breathAt(_beats * LiveMap.kLightsEvery.inMicroseconds / 1e6);
+  }
+
+  void _rest() {
+    if (!_onBeat) return;
+    _onBeat = false;
+    LightsBeat.leave(_breathe);
   }
 
   @override
   void dispose() {
     WheelSignals.scrolling.removeListener(_sync);
+    _rest();
     _c.dispose();
     super.dispose();
   }

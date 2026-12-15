@@ -95,13 +95,15 @@ void main() {
       expect(File('assets/fonts/flags/OFL.txt').existsSync(), isTrue);
       expect(File('pubspec.yaml').readAsStringSync().contains('- assets/fonts/flags/'), isTrue);
     });
-    test('theme falls back to it and main loads it after the first frame', () {
+    test('theme falls back to it and main starts loading it before runApp, never waiting', () {
       final theme = File('lib/core/theme/app_theme.dart').readAsStringSync();
       expect(theme.contains('fontFamilyFallback: AppFonts.fallback'), isTrue);
       final main = File('lib/main.dart').readAsStringSync();
-      final afterFrame = main.indexOf('WidgetsBinding.instance.addPostFrameCallback((_) {');
-      expect(afterFrame > main.indexOf('runApp(\n    ProviderScope('), isTrue);
-      expect(main.indexOf('    loadFlagFont();') > afterFrame, isTrue);
+      // 15.12.2026: started after the first frame, the cards' flags came
+      // first and the engine downloaded Google's emoji font as well.
+      final load = main.indexOf('  unawaited(loadFlagFont());');
+      expect(load > 0 && load < main.indexOf('runApp(\n    ProviderScope('), isTrue);
+      expect(main.contains('await loadFlagFont'), isFalse);
     });
   });
 

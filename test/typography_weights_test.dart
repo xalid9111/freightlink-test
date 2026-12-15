@@ -36,7 +36,7 @@ void main() {
     final t = File('lib/core/theme/app_theme.dart').readAsStringSync();
     expect(t, contains('FontWeight weight = FontWeight.w600, double? height}) =>')); // display
     expect(t, contains('FontWeight weight = FontWeight.w500, double letterSpacing = 0.6}) =>')); // mono
-    expect(RegExp(r'textStyle: const TextStyle\(fontWeight: FontWeight\.w500, fontSize: 15\)').allMatches(t).length, 2);
+    expect(RegExp(r'textStyle: const TextStyle\(fontWeight: FontWeight\.w500, fontSize: 15[,)]').allMatches(t).length, 2);
     expect(t, contains('labelStyle: TextStyle(color: AppColors.text, fontWeight: FontWeight.w400'));
     expect(t, contains("static const family = 'Arial';"));
   });

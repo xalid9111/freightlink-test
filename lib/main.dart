@@ -84,6 +84,13 @@ Future<void> main() async {
     PageHeroMemory.load(),
   ]);
 
+  // Flags font: its download starts now, in the background (never waited
+  // for). Started after the first screen, the Yüklər cards drew their flags
+  // before it was there and the engine fetched Google's whole emoji font
+  // (692 KB + 2 more fonts) as well — downloaded and read twice, a freeze
+  // (performance, 15.12.2026).
+  unawaited(loadFlagFont());
+
   // 6. Yüklər: the open-loads request leaves now (it waits for the network
   // while the rest starts); the page takes this answer (CargoFeedPrefetch).
   await supabaseReady;
@@ -122,8 +129,6 @@ Future<void> main() async {
     hideStartupSplash();
     StartupMeter.mark('frame');
     if (kIsWeb) unawaited(StartupAnimations.load());
-    // Flags font: in the background, after the first screen.
-    loadFlagFont();
     // The other languages, a little later (the first screen's own requests
     // go first on a slow network).
     Future.delayed(const Duration(seconds: 3), catalog.loadRest);
