@@ -63,8 +63,7 @@ class _MarketDetailScreenState extends ConsumerState<MarketDetailScreen> {
 
   Future<String?> _openChat(AppStrings s, MarketListing l) async {
     try {
-      // The chat remembers the ad (0155): Mesajlar → Tır Bazarı.
-      final conv = await ref.read(groupRepositoryProvider).openMarketAd(l.id, l.ownerId);
+      final conv = await ref.read(groupRepositoryProvider).openDirect(l.ownerId);
       return conv.id;
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('chat_open_failed'))));

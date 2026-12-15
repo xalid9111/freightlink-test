@@ -265,7 +265,7 @@ void main() {
 
     test('the Loads page: the switch under the route search; the + keeps its place, its name follows the choice', () {
       final m = src('lib/features/cargo/presentation/cargo_marketplace_screen.dart');
-      final route = m.indexOf('_RouteSearch(strings: strings, left: rail),');
+      final route = m.indexOf('SliverToBoxAdapter(child: _RouteSearch(strings: strings)),');
       final sw = m.indexOf('LoadsSectionSwitch(strings: strings');
       expect(route, greaterThan(0));
       expect(sw, greaterThan(route));

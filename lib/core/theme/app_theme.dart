@@ -196,27 +196,6 @@ class AppColors {
   static const Color adbBonusBox = Color(0xFF0C1322);
   static const Color adbBonusGift = Color(0xFFFF6B6B);
   static const Color adbBonusText = Color(0xFFFFFFFF);
-  /// The design's buttons (owner's reference screenshot, 14.12.2026;
-  /// DesignFace): the ends of their colour runs, measured on it.
-  static const Color designNightLight = Color(0xFF3D3C3C);
-  static const Color designNightDark = Color(0xFF0E0E0E);
-  static const Color designBoxNightTop = Color(0xFF313131);
-  static const Color designBoxNightBottom = Color(0xFF0D0D0D);
-  static const Color designCardNightTop = Color(0xFF121212);
-  static const Color designCardNightBottom = Color(0xFF2C2C2C);
-  static const Color designDayLight = Color(0xFFFFFFFF);
-  static const Color designDayDark = Color(0xFFEBEAED);
-  static const Color designDayGround = Color(0xFFF4F7FD);
-  static const Color designCardLineNight = Color(0xFF4D4D4D);
-  static const Color designOrangeLight = Color(0xFFFE8402);
-  static const Color designOrange = Color(0xFFFD7603);
-  static const Color designBrown = Color(0xFF7A3200);
-
-  /// The design's orange for the rail, the header line and the prices,
-  /// measured on the owner's screenshots (14.12.2026: night #FD730A, day
-  /// #FD7100) — never the red-orange of the night palette.
-  static Color get designAccent => isDay ? const Color(0xFFFD7100) : const Color(0xFFFD730A);
-
   static const Color vipGold = Color(0xFFFFC83D);
   /// VIP medal: gold rim shade and the dark centre / ribbons.
   static const Color vipGoldDark = Color(0xFF7A5200);

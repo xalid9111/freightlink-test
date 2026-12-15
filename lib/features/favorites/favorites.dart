@@ -66,10 +66,7 @@ class LikeHeart extends ConsumerStatefulWidget {
   final double size;
   /// Drawn on a picture: a dark round backing (like the load cards' heart).
   final bool onPhoto;
-  /// Only the icon, for a small round button around it (the phone's park
-  /// cards, owner's picture 14.12.2026).
-  final bool compact;
-  const LikeHeart({super.key, required this.kind, required this.id, this.size = 24, this.onPhoto = false, this.compact = false});
+  const LikeHeart({super.key, required this.kind, required this.id, this.size = 24, this.onPhoto = false});
 
   @override
   ConsumerState<LikeHeart> createState() => _LikeHeartState();
@@ -122,16 +119,6 @@ class _LikeHeartState extends ConsumerState<LikeHeart> {
               child: Icon(on ? Icons.favorite : Icons.favorite_border, size: widget.size, color: on ? AppColors.accent : Colors.white),
             ),
           ),
-        ),
-      );
-    }
-    if (widget.compact) {
-      return Tooltip(
-        message: s.t(on ? 'fav_remove' : 'fav_add'),
-        child: InkResponse(
-          key: ValueKey('fav-${widget.kind.name}-${widget.id}'),
-          onTap: () => _toggle(on, s),
-          child: Icon(on ? Icons.favorite : Icons.favorite_border, size: widget.size, color: on ? AppColors.accent : AppColors.text),
         ),
       );
     }

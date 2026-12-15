@@ -50,7 +50,7 @@ void main() {
     expect(card.contains('VipPictureFrame('), isFalse);
     expect(card, contains("MarketPromoMarks(l, key: const ValueKey('feed-marks'))"));
     final home = File('lib/features/market/presentation/market_home_screen.dart').readAsStringSync();
-    expect(home, contains('mainAxisExtent: MarketFeedCard.extentFor(context, design: design),'));
+    expect(home, contains('mainAxisExtent: MarketFeedCard.extentFor(context),'));
     expect(home, contains('mainAxisSpacing: 18,'));
   });
 }
