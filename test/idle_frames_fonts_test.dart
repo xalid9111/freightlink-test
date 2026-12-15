@@ -50,7 +50,7 @@ void main() {
     expect(LightsBeat.running, isFalse);
   });
 
-  testWidgets('"CANLI" standing still asks for about 15 frames a second, not 60', (tester) async {
+  testWidgets('"CANLI" standing still asks for about 4 frames a second, not 60', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: Center(child: LiveCapsule(label: 'CANLI'))));
     // One second of a 60 Hz screen: count the frames in which the light
     // changed (the old frame-clock breath changed in every one of them).
@@ -64,7 +64,7 @@ void main() {
       if (now != last) frames++;
       last = now;
     }
-    expect(frames, inInclusiveRange(10, 20), reason: 'about 1000 / 66 ms');
+    expect(frames, inInclusiveRange(3, 5), reason: 'about 1000 / 250 ms (owner, 15.12.2026: 3–4 a second)');
     await tester.pumpWidget(const SizedBox());
     expect(LightsBeat.running, isFalse);
   });

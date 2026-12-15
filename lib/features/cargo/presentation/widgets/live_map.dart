@@ -51,8 +51,10 @@ class LiveMap extends StatefulWidget {
   const LiveMap(
       {super.key, this.liveLabel = 'CANLI', this.badgeTop = 6, this.routes = true, this.showBadge = true});
 
-  /// How often the lights-only map moves on (about 15 a second).
-  static const kLightsEvery = Duration(milliseconds: 66);
+  /// How often the lights-only map moves on: 4 a second (owner, 15.12.2026,
+  /// "A — saniyədə 15 dəfə yox, 3-4 dəfə yanması kifayətdir"; was 66 ms ≈ 15).
+  /// "CANLI"'s breath steps on the same beat.
+  static const kLightsEvery = Duration(milliseconds: 250);
 
   /// From this scroll offset on the map (and "CANLI") is out of view and rests.
   static const kRestBelow = 420.0;
@@ -1013,7 +1015,7 @@ class LiveMapSpeed {
       Duration(microseconds: ((3 * avgGap).clamp(0.12, 0.8) * 1e6).round());
 }
 
-/// One calm beat (every [LiveMap.kLightsEvery], ~15 a second) shared by the
+/// One calm beat (every [LiveMap.kLightsEvery], 4 a second) shared by the
 /// phone's map lights and the "CANLI" light, so they are drawn together in
 /// one frame; the timer runs only while somebody listens.
 class LightsBeat {

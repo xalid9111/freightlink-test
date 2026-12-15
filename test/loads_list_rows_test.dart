@@ -211,7 +211,7 @@ void main() {
     final lm = src('lib/features/cargo/presentation/widgets/live_map.dart');
     expect(lm, contains('if (!routes) return;'), reason: 'no trucks / roads / bursts');
     expect(lm, contains('if (!widget.routes || _speed.slow == true) return _startCalm();'), reason: 'a calm timer, not every frame');
-    expect(lm, contains('static const kLightsEvery = Duration(milliseconds: 66);'));
+    expect(lm, contains('static const kLightsEvery = Duration(milliseconds: 250);'), reason: 'owner 15.12.2026: 3–4 a second');
     expect(src('lib/features/cargo/presentation/cargo_marketplace_desktop.dart'), contains("LiveMap(liveLabel: strings.t('map_live_badge'))"),
         reason: 'the computer keeps its moving map');
     // The load types open on the page again (owner, 17.11.2026); no filter button.

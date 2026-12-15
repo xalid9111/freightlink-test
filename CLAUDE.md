@@ -830,6 +830,10 @@ files to the owner separately (they are run by hand in the SQL editor).
   phone map's lights step together on one beat (LightsBeat, every 66 ms):
   the standing Yüklər page asks for ~15 frames a second instead of 60+15
   (idle_frames_fonts_test.dart).
+  Then (owner, 15.12.2026, choice A: "saniyədə 15 dəfə yox, 3-4 dəfə
+  yanması kifayətdir"): the beat is 250 ms (LiveMap.kLightsEvery) — the
+  city lights and "CANLI"'s breath step 4 times a second; measured (CPU ×4)
+  the standing Yüklər page 152 → 40 frames / 10 s, main thread 4.9 → 1.5 s.
   Pictures at their shown size, stage 2 (owner, 15.12.2026: "başqasının
   profili 3.6 MB … şəkillər orijinal ölçüdə … elanın böyük şəkli qara
   qalır"): LightNetworkImage / storageLightUrl (core/utils/light_image.dart)
