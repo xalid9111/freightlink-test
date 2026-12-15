@@ -24,22 +24,24 @@ void main() {
     expect(liveCapsuleBreathes(still: true, scrolling: false, offset: 0), isFalse);
   });
 
-  testWidgets('"CANLI" asks for no frames while the feed scrolls, breathes again after', (tester) async {
+  testWidgets('"CANLI" breathes on the calm beat only while the feed stands at the top', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: Center(child: LiveCapsule(label: 'CANLI'))));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(tester.binding.hasScheduledFrame, isTrue);
+    expect(LightsBeat.running, isTrue);
     WheelSignals.scrolling.value = true;
     await tester.pump();
     await tester.pump();
+    expect(LightsBeat.running, isFalse);
     expect(tester.binding.hasScheduledFrame, isFalse);
     WheelSignals.scrolling.value = false;
     await tester.pump();
-    expect(tester.binding.hasScheduledFrame, isTrue);
+    expect(LightsBeat.running, isTrue);
     WheelSignals.offset = LiveMap.kRestBelow + 1;
     WheelSignals.scrolling.value = true;
     WheelSignals.scrolling.value = false;
     await tester.pump();
     await tester.pump();
+    expect(LightsBeat.running, isFalse);
     expect(tester.binding.hasScheduledFrame, isFalse);
     await tester.pumpWidget(const SizedBox());
   });

@@ -820,6 +820,16 @@ files to the owner separately (they are run by hand in the SQL editor).
   slower). The 709 KB flags font is NOT preloaded or registered earlier —
   measured slower on a slow network / on repeat visits; it stays after the
   first frame.
+  Changed (owner, 15.12.2026: "sayt aşırı yavaşlayıb … səbəbini tap"): the
+  flags font is still not preloaded or waited for, but main() starts its
+  load before runApp (not after the first frame) — the Yüklër cards drew
+  their flags first and the engine also downloaded Google's emoji font
+  (692 KB) + Noto Sans Symbols + Noto Sans, read on the main thread. Filled /
+  outlined button labels carry AppFonts.buttonFallback (ə, ş … from the
+  app's Arial, no 194 KB Noto Sans on TIR Bazarı). "CANLI"'s breath and the
+  phone map's lights step together on one beat (LightsBeat, every 66 ms):
+  the standing Yüklər page asks for ~15 frames a second instead of 60+15
+  (idle_frames_fonts_test.dart).
   Turbo.az-style loading (owner, 09.11.2026): Yüklər shows its first rows
   from a small first answer (every VIP / Premium / İrəli çək load + the 24
   newest, cargo_feed_first.dart) while the full feed (unchanged) loads; only
