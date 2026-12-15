@@ -39,17 +39,6 @@ class MarketRepository {
       final v = params[k] as String?;
       if (v != null) params[k] = Cities.find(v)?.en ?? v;
     }
-    // The quick filters "Premium" / "Kredit" (0154): their own search with
-    // the same rules; before 0154 is run nothing is found (their buttons
-    // stay grey, [quickFiltersReady]).
-    if (params.containsKey('p_premium_only') || params.containsKey('p_credit')) {
-      try {
-        return _list(await _c.rpc('market_search_flags', params: params).timeout(_timeout));
-      } on PostgrestException catch (e) {
-        if (e.code == 'PGRST202' || e.code == '42883') return const [];
-        rethrow;
-      }
-    }
     try {
       return _list(await _c.rpc('market_search', params: params).timeout(_timeout));
     } on PostgrestException catch (e) {
@@ -69,19 +58,6 @@ class MarketRepository {
       return _list(await _c
           .rpc('market_search', params: {...params}..removeWhere((k, _) => added.contains(k)))
           .timeout(_timeout));
-    }
-  }
-
-  /// Has SQL 0154 been run (market_search_flags there)? Any other answer
-  /// (a network error …) counts as yes: only a missing function says no.
-  Future<bool> quickFiltersReady() async {
-    try {
-      await _c.rpc('market_search_flags', params: {'p_limit': 1}).timeout(_timeout);
-      return true;
-    } on PostgrestException catch (e) {
-      return !(e.code == 'PGRST202' || e.code == '42883');
-    } catch (_) {
-      return true;
     }
   }
 

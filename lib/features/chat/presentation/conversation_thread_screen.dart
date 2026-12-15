@@ -624,10 +624,6 @@ class _LoadOlder {
 /// page (0100); null for other chats.
 String? chatPageLabel(ConversationModel c, AppStrings strings) {
   if (!c.isPageChat) return null;
-  if (c.isMarketChat) {
-    final title = (c.marketTitle ?? '').trim();
-    return strings.t('chat_ctx_market', {'name': title.isEmpty ? '—' : title});
-  }
   final name = (c.serviceName ?? '').trim();
   return strings.t(c.serviceKind == 'shop' ? 'chat_ctx_shop' : 'chat_ctx_service', {'name': name.isEmpty ? '—' : name});
 }
@@ -640,20 +636,18 @@ class ChatPageBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final market = conversation.isMarketChat;
     final shop = conversation.serviceKind == 'shop';
-    final id = market ? conversation.marketListingId : conversation.serviceId;
+    final id = conversation.serviceId;
     return Material(
       color: AppColors.card,
       child: InkWell(
         key: const ValueKey('chat-page-banner'),
-        onTap: id == null ? null : () => context.pushOnce(market ? '/market/l/$id' : '/service/$id'),
+        onTap: id == null ? null : () => context.pushOnce('/service/$id'),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
           child: Row(children: [
-            Icon(market ? Icons.local_shipping_outlined : (shop ? Icons.storefront_outlined : Icons.home_repair_service_outlined),
-                color: AppColors.accent, size: 20),
+            Icon(shop ? Icons.storefront_outlined : Icons.home_repair_service_outlined, color: AppColors.accent, size: 20),
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [

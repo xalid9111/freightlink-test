@@ -304,7 +304,7 @@ void main() {
     expect(src('lib/features/tirpark/presentation/tir_park_screen.dart'), contains("onServices: () => context.go('/services')"));
     // The same switch on Servislər, back to the parks, and "Servis əlavə et" there (owner, 31.10.2026).
     final svc = src('lib/features/services/presentation/services_map_screen.dart');
-    expect(svc, contains('ParksServicesSwitch(\n        parks: false,'));
+    expect(svc, contains('ParksServicesSwitch(\n                        parks: false,'));
     expect(svc, contains("onParks: () => context.go('/tirpark'),"));
     expect(svc, contains("onShops: () => context.go('/services?shops=1')"), reason: 'Mağazalar (05.11.2026)');
     expect(svc, contains("buttonKey: 'svc-add',"));
@@ -329,13 +329,11 @@ void main() {
     // One form for both pages: the same header, sheet and button places;
     // only the names change (owner, 31.10.2026). No banner, the panel stays
     // where the finger leaves it (owner, 20.11.2026).
-    // Parklar rests closed at the bottom (its peek in points, owner 20.11.2026);
-    // on the phone's design it starts open under the left rail (owner's
-    // picture, 14.12.2026), the lowest place is still the peek.
-    expect(tp, contains('initialChildSize: design ? math.max(peek, tirParkDesignSheetStart(context, box.maxHeight)) : peek,'));
-    expect(svc, contains('final start = design ? math.max(peek, tirParkDesignSheetStart(context, box.maxHeight)) : peek;'));
-    expect(svc, contains('initialChildSize: start,'));
+    // Parklar rests closed at the bottom (its peek in points, owner 20.11.2026).
+    expect(tp, contains('initialChildSize: peek,'));
+    expect(tp, contains('minChildSize: peek,'));
     for (final page in [svc, tp]) {
+      expect(page, contains('initialChildSize: peek,'));
       expect(page, contains('minChildSize: peek,'));
       expect(page, contains('snap: false,'));
       expect(page, contains('MapPageHeader(s: s)'));

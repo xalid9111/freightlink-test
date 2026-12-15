@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -11,8 +10,6 @@ import '../../../core/widgets/my_location_dot.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/router/safe_navigation.dart';
-import '../../../core/router/side_rail_nav.dart' show RailDesign;
-import '../../../core/widgets/design_face.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/map_tiles.dart';
 import '../../../core/constants/app_constants.dart';
@@ -30,7 +27,6 @@ import 'tir_park_add_sheet.dart';
 import 'osm_parks.dart';
 import 'tir_park_booking.dart';
 import 'tir_park_widgets.dart';
-import 'tir_park_design_card.dart';
 import '../../promo/place_promo.dart';
 import '../../promo/premium_pin.dart';
 
@@ -307,52 +303,6 @@ class _TirParkScreenState extends ConsumerState<TirParkScreen> with SingleTicker
       route = ref.watch(routeInfoProvider((aLat: me.latitude, aLng: me.longitude, bLat: selected.lat, bLng: selected.lng))).valueOrNull;
     }
 
-    // The phone's design (owner's picture, 14.12.2026): Park · Servis ·
-    // Mağaza above the map, the search at the top of the list under it, the
-    // list open at the start, the new park cards.
-    final design = RailDesign.of(context);
-    Widget searchRow() => Row(children: [
-          Expanded(
-            child: Container(
-              height: 50,
-              decoration: design
-                  ? DesignBox.decoration(radius: 16)
-                  : BoxDecoration(
-                      color: AppColors.card.withValues(alpha: 0.96),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.line),
-                    ),
-              child: TextField(
-                key: const ValueKey('tp-search'),
-                controller: _search,
-                focusNode: _searchFocus,
-                textInputAction: TextInputAction.search,
-                onChanged: (v) => setState(() => _query = v),
-                onSubmitted: (_) => _submitSearch(parks),
-                decoration: InputDecoration(
-                  filled: false,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  prefixIcon: Icon(Icons.search, color: AppColors.textSoft),
-                  hintText: s.t('tp_search_hint'),
-                  contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          _RoundButton(
-            buttonKey: 'tp-filter',
-            icon: Icons.tune,
-            badge: _needs.length,
-            tooltip: s.t('tp_filter'),
-            onTap: () => _openFilter(s),
-          ),
-        ]);
-    final tabs = ParksServicesSwitch(
-        parks: true, s: s, onParks: () {}, onServices: () => context.go('/services'), onShops: () => context.go('/services?shops=1'));
-
     // While a place is being chosen, "back" leaves that mode first.
     return PopScope(
       canPop: !_adding,
@@ -366,7 +316,6 @@ class _TirParkScreenState extends ConsumerState<TirParkScreen> with SingleTicker
             // No banner any more (owner, 20.11.2026): TırLink · Xəritə · 🔔 · ❤️.
             MapPageHeader(s: s),
             MapFleetSwitch(s: s, fleet: false, onMap: () {}, onFleet: () => context.go('/fleet')),
-            if (design) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: tabs),
             Expanded(
               child: LayoutBuilder(builder: (context, box) {
                 // The nearby list's lowest place in points (owner, 20.11.2026:
@@ -374,13 +323,6 @@ class _TirParkScreenState extends ConsumerState<TirParkScreen> with SingleTicker
                 // handle, title and "n park · 100 km" show above the bottom bar.
                 final peek = (kTirParkSheetPeek / box.maxHeight).clamp(0.08, 0.5).toDouble();
                 _peek = peek;
-                // Until the list reports its place: where it starts.
-                if (_extent.value == 0) {
-                  final start = design ? math.max(peek, tirParkDesignSheetStart(context, box.maxHeight)) : peek;
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (mounted && _extent.value == 0) _extent.value = start;
-                  });
-                }
                 return Stack(children: [
                   Positioned.fill(
                     child: FlutterMap(
@@ -500,17 +442,55 @@ class _TirParkScreenState extends ConsumerState<TirParkScreen> with SingleTicker
                         ),
                       ),
                     ),
-                  // Search · filter, and Parklar | Servislər (on the phone's
-                  // design both stand elsewhere: above the map / in the list).
-                  if (!design)
+                  // Search · filter, and Parklar | Servislər.
                   Positioned(
                     left: 12,
                     right: 12,
                     top: 10,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      searchRow(),
+                      Row(children: [
+                        Expanded(
+                          child: Container(
+                            height: 50,
+                            decoration: BoxDecoration(
+                              color: AppColors.card.withValues(alpha: 0.96),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: AppColors.line),
+                            ),
+                            child: TextField(
+                              key: const ValueKey('tp-search'),
+                              controller: _search,
+                              focusNode: _searchFocus,
+                              textInputAction: TextInputAction.search,
+                              onChanged: (v) => setState(() => _query = v),
+                              onSubmitted: (_) => _submitSearch(parks),
+                              decoration: InputDecoration(
+                                filled: false,
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                prefixIcon: Icon(Icons.search, color: AppColors.textSoft),
+                                hintText: s.t('tp_search_hint'),
+                                contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        _RoundButton(
+                          buttonKey: 'tp-filter',
+                          icon: Icons.tune,
+                          badge: _needs.length,
+                          tooltip: s.t('tp_filter'),
+                          onTap: () => _openFilter(s),
+                        ),
+                      ]),
                       const SizedBox(height: 8),
-                      Align(alignment: Alignment.centerLeft, child: tabs),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: ParksServicesSwitch(
+                            parks: true, s: s, onParks: () {}, onServices: () => context.go('/services'), onShops: () => context.go('/services?shops=1')),
+                      ),
                     ]),
                   ),
                   // "TIR parkı əlavə et +" and my position sit right on top of
@@ -531,7 +511,7 @@ class _TirParkScreenState extends ConsumerState<TirParkScreen> with SingleTicker
                           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
                             _RoundButton(buttonKey: 'tp-locate', icon: Icons.my_location, tooltip: s.t('svc_my_location'), onTap: () => _locate()),
                             const SizedBox(height: 10),
-                            MapAddRoundButton(buttonKey: 'tp-add', tooltip: s.t('tp_add'), label: s.t('tp_add_short'), onTap: _startAdding),
+                            MapAddRoundButton(buttonKey: 'tp-add', tooltip: s.t('tp_add'), onTap: _startAdding),
                           ]),
                         );
                       },
@@ -586,9 +566,7 @@ class _TirParkScreenState extends ConsumerState<TirParkScreen> with SingleTicker
                       },
                       child: DraggableScrollableSheet(
                         controller: _sheet,
-                        // The design's list stands open under the map at the
-                        // start (title, search, the nearest park).
-                        initialChildSize: design ? math.max(peek, tirParkDesignSheetStart(context, box.maxHeight)) : peek,
+                        initialChildSize: peek,
                         minChildSize: peek,
                         maxChildSize: 0.92,
                         snap: false,
@@ -598,20 +576,11 @@ class _TirParkScreenState extends ConsumerState<TirParkScreen> with SingleTicker
                             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
                             border: Border(top: BorderSide(color: AppColors.line)),
                           ),
-                          // Pulled up past the left rail, the cards move right
-                          // of it so the rail never covers them.
-                          child: ValueListenableBuilder<double>(
-                            valueListenable: _extent,
-                            builder: (context, extent, list) => AnimatedPadding(
-                              duration: const Duration(milliseconds: 160),
-                              padding: EdgeInsets.only(left: design ? railRoomFor(context, extent, box.maxHeight) : 0),
-                              child: list,
-                            ),
-                            child: ListView.builder(
+                          child: ListView.builder(
                             key: const ValueKey('tp-list'),
                             controller: scroll,
                             // Room under the last card for the floating bottom bar.
-                            padding: EdgeInsets.fromLTRB(14, 8, 14, design ? 24 : 110),
+                            padding: const EdgeInsets.fromLTRB(14, 8, 14, 110),
                             itemCount: list.length + 1,
                             itemBuilder: (context, i) {
                               // "Bugünkü plan" (Maşınlarım, 0130) over the nearby parks.
@@ -622,29 +591,12 @@ class _TirParkScreenState extends ConsumerState<TirParkScreen> with SingleTicker
                                     key: const ValueKey('tp-list-head'),
                                     behavior: HitTestBehavior.opaque,
                                     onTap: _toggleList,
-                                    child: _ListHead(
-                                        s: s, count: list.length, async: async, small: design, search: design ? searchRow() : null),
+                                    child: _ListHead(s: s, count: list.length, async: async),
                                   ),
                                   FleetTodayCard(s: s),
                                 ]);
                               }
                               final (p, km) = list[i - 1];
-                              if (design) {
-                                return Padding(
-                                  padding: const EdgeInsets.only(bottom: 12),
-                                  child: TirParkDesignCard(
-                                    park: p,
-                                    km: km,
-                                    s: s,
-                                    selected: p.id == _selectedId,
-                                    onTap: () => _select(p),
-                                    onOpen: () => context.pushOnce('/tirpark/p/${p.id}'),
-                                    booking: kParkManagementOn && p.isManaged ? TirParkCardBooking(park: p, s: s) : null,
-                                    badge: (promos[p.id]?.isPromoted ?? false) ? PlacePromoTag(s: s, promo: promos[p.id]!) : null,
-                                    footer: TirParkRouteRow(s: s, route: route, hasGps: me != null, onNavigate: () => _navigate(p, s)),
-                                  ),
-                                );
-                              }
                               return Padding(
                                 padding: const EdgeInsets.only(bottom: 10),
                                 child: TirParkCard(
@@ -664,7 +616,6 @@ class _TirParkScreenState extends ConsumerState<TirParkScreen> with SingleTicker
                               );
                             },
                           ),
-                          ),
                         ),
                       ),
                     ),
@@ -682,11 +633,7 @@ class _ListHead extends StatelessWidget {
   final AppStrings s;
   final int count;
   final AsyncValue<List<TirPark>> async;
-  /// The design's small grey title (owner's picture, 14.12.2026).
-  final bool small;
-  /// The design's search, right under the title (before any message).
-  final Widget? search;
-  const _ListHead({required this.s, required this.count, required this.async, this.small = false, this.search});
+  const _ListHead({required this.s, required this.count, required this.async});
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -703,18 +650,13 @@ class _ListHead extends StatelessWidget {
         Row(children: [
           Expanded(
             child: Text(s.t('tp_nearby'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: small
-                    ? TextStyle(fontSize: 14, color: AppColors.textSoft)
-                    : TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600, color: AppColors.text)),
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600, color: AppColors.text)),
           ),
           const SizedBox(width: 8),
           Text(s.t('tp_nearby_count', {'n': '$count', 'km': kTirParkRadiusKm.round().toString()}),
               key: const ValueKey('tp-count'), style: TextStyle(fontSize: 13.5, color: AppColors.textSoft)),
         ]),
-        SizedBox(height: small ? 10 : 14),
-        if (search != null) ...[search!, const SizedBox(height: 14)],
+        const SizedBox(height: 14),
         if (async.isLoading && !async.hasValue)
           const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator()))
         else if (async.error is TirParkNotReady)
@@ -734,28 +676,23 @@ class _RoundButton extends StatelessWidget {
   const _RoundButton({required this.buttonKey, required this.icon, required this.tooltip, required this.onTap, this.badge = 0});
 
   @override
-  Widget build(BuildContext context) {
-    // The phone's design (owner, 14.12.2026): a grey design button, no shadow.
-    final design = RailDesign.of(context);
-    final button = Material(
-      color: design ? Colors.transparent : AppColors.card,
-      shape: CircleBorder(side: design ? BorderSide.none : BorderSide(color: AppColors.line)),
-      child: InkWell(
-        key: ValueKey(buttonKey),
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: Tooltip(
-          message: tooltip,
-          child: SizedBox(
-            width: design ? 42 : 50,
-            height: design ? 42 : 50,
-            child: Badge(isLabelVisible: badge > 0, label: Text('$badge'), child: Icon(icon, color: AppColors.text)),
+  Widget build(BuildContext context) => Material(
+        color: AppColors.card,
+        shape: CircleBorder(side: BorderSide(color: AppColors.line)),
+        child: InkWell(
+          key: ValueKey(buttonKey),
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: Tooltip(
+            message: tooltip,
+            child: SizedBox(
+              width: 50,
+              height: 50,
+              child: Badge(isLabelVisible: badge > 0, label: Text('$badge'), child: Icon(icon, color: AppColors.text)),
+            ),
           ),
         ),
-      ),
-    );
-    return design ? DesignFace(on: false, circle: true, rim: 4, child: button) : button;
-  }
+      );
 }
 
 class _FilterSheet extends StatefulWidget {

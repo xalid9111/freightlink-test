@@ -10,7 +10,6 @@ import '../../auth/presentation/providers/auth_providers.dart';
 import '../../../core/presence/online_users.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/user_avatar.dart';
-import '../../../core/widgets/design_face.dart' show DesignBox;
 import '../../../models/group_models.dart';
 import '../../../repositories/profile_repository.dart';
 import '../data/chat_delete_repository.dart';
@@ -22,9 +21,6 @@ import 'widgets/message_actions.dart';
 import 'providers/group_providers.dart';
 import '../../../core/router/safe_navigation.dart';
 import 'conversation_thread_screen.dart' show chatPageLabel;
-import 'conversations_design.dart';
-import '../../../core/router/side_rail_nav.dart' show RailDesign, SideRailRoom;
-import '../../../models/message_model.dart' show ConversationModel;
 
 /// Bottom-nav "Messages" tab: search box on top, then groups and chats
 /// (newest activity first). Typing a name filters the list AND shows
@@ -49,15 +45,6 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
   final _searchCtrl = TextEditingController();
   String _query = '';
   String? _opening; // user id whose direct chat is being opened
-
-  /// The chosen tab on the phone's design (owner, 14.12.2026).
-  ChatTab _tab = ChatTab.direct;
-
-  static ChatTab _tabOf(ConversationModel c) => chatTabOf(
-        market: c.isMarketChat,
-        servicePage: c.isPageChat && !c.isMarketChat,
-        load: c.cargoId != null || c.shipmentId != null,
-      );
 
   @override
   void dispose() {
@@ -102,10 +89,6 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
     ref.listen(unreadByConversationProvider, (_, __) => ref.invalidate(chatActivityProvider));
 
     final entries = <_Entry>[];
-    // The phone's design: tabs; unread messages counted per tab.
-    final rail = SideRailRoom.of(context);
-    final design = RailDesign.of(context) && rail > 0;
-    final tabUnread = <ChatTab, int>{};
 
     Widget deletable({required Widget child, required String key, required String targetId, required String kind}) {
       return _Deletable(
@@ -119,8 +102,6 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
 
     // Groups
     for (final g in groups) {
-      tabUnread[ChatTab.direct] = (tabUnread[ChatTab.direct] ?? 0) + (groupUnread[g.id] ?? 0);
-      if (design && _tab != ChatTab.direct) continue;
       if (!_matches(g.name)) continue;
       final last = groupActivity[g.id] ?? g.createdAt;
       final cleared = clears[g.id];
@@ -132,7 +113,6 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
           targetId: g.id,
           kind: 'group',
           child: _GroupTile(
-            design: design,
             group: g,
             unread: groupUnread[g.id] ?? 0,
             label: strings.t('chat_group'),
@@ -151,10 +131,6 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
     final shownPartnerIds = <String>{};
     final byPartner = <String, List<ConversationWithCargo>>{};
     for (final item in items) {
-      final tab = _tabOf(item.conversation);
-      tabUnread[tab] = (tabUnread[tab] ?? 0) + (unreadByConversation[item.conversation.id] ?? 0);
-      // On the design only the chosen tab's chats make the rows.
-      if (design && tab != _tab) continue;
       final otherId = user == null ? item.conversation.carrierUserId : item.conversation.otherParticipant(user.id);
       (byPartner[otherId] ??= []).add(item);
     }
@@ -204,7 +180,6 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
           targetId: otherId,
           kind: 'direct',
           child: _ConversationTile(
-            design: design,
             otherUserId: otherId,
             route: route,
             roleLabel: strings.t(subtitleKey),
@@ -222,7 +197,53 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
     // People search (whole platform) while typing
     final people = _query.length >= 2 ? ref.watch(userSearchProvider(_query)) : null;
 
-    final body = RefreshIndicator(
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(strings.t('messages_placeholder_title')),
+        actions: [
+          // "Bildirişlər" left of the heart (owner, 17.11.2026).
+          NoticeBell(strings: strings, frame: NoticeBell.plain, size: 24),
+          // "Bəyəndiklərim" on the Mesajlar tab (owner, 07.11.2026).
+          IconButton(
+            key: const ValueKey('msg-favorites'),
+            tooltip: strings.t('fav_title'),
+            icon: const Icon(Icons.favorite_border),
+            onPressed: () => openFavorites(context, FavTab.chats),
+          ),
+          IconButton(
+            tooltip: strings.t('chat_new_group'),
+            icon: const Icon(Icons.group_add_outlined),
+            onPressed: () => context.pushOnce('/messages/new-group'),
+          ),
+          const SizedBox(width: 4),
+        ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(60),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+            child: TextField(
+              controller: _searchCtrl,
+              onChanged: (v) => setState(() => _query = v.trim()),
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                isDense: true,
+                prefixIcon: const Icon(Icons.search),
+                hintText: strings.t('chat_search_hint'),
+                suffixIcon: _query.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () {
+                          _searchCtrl.clear();
+                          setState(() => _query = '');
+                        },
+                      ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(myConversationsProvider);
           ref.invalidate(myGroupsProvider);
@@ -232,7 +253,6 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
         child: conversationsAsync.isLoading && entries.isEmpty
             ? const Center(child: CircularProgressIndicator())
             : _LazyList(
-                left: design ? rail + 6 : 14,
                 children: [
                   if (conversationsAsync.hasError && entries.isEmpty)
                     Padding(
@@ -295,116 +315,7 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
                   ],
                 ],
               ),
-      );
-
-    if (design) {
-      return Scaffold(
-        backgroundColor: chatsDesignGround(),
-        body: SafeArea(
-          bottom: false,
-          child: Column(children: [
-            DecoratedBox(
-              decoration: chatsDesignBand(),
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  ChatsDesignHeader(s: strings),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
-                    child: ChatTabsBar(s: strings, tab: _tab, unread: tabUnread, onTab: (t) => setState(() => _tab = t)),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Row(children: [
-                      Expanded(
-                        child: Container(
-                          height: 50,
-                          decoration: DesignBox.decoration(radius: 16),
-                          child: TextField(
-                            key: const ValueKey('msg-search'),
-                            controller: _searchCtrl,
-                            onChanged: (v) => setState(() => _query = v.trim()),
-                            textInputAction: TextInputAction.search,
-                            decoration: InputDecoration(
-                              filled: false,
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              prefixIcon: Icon(Icons.search, color: AppColors.textSoft),
-                              hintText: strings.t('chat_search_hint'),
-                              contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                              suffixIcon: _query.isEmpty
-                                  ? null
-                                  : IconButton(
-                                      icon: const Icon(Icons.close),
-                                      onPressed: () {
-                                        _searchCtrl.clear();
-                                        setState(() => _query = '');
-                                      },
-                                    ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      ChatsNewGroupButton(tooltip: strings.t('chat_new_group'), onTap: () => context.pushOnce('/messages/new-group')),
-                    ]),
-                  ),
-                ]),
-              ),
-            ),
-            Expanded(child: body),
-          ]),
-        ),
-      );
-    }
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(strings.t('messages_placeholder_title')),
-        actions: [
-          // "Bildirişlər" left of the heart (owner, 17.11.2026).
-          NoticeBell(strings: strings, frame: NoticeBell.plain, size: 24),
-          // "Bəyəndiklərim" on the Mesajlar tab (owner, 07.11.2026).
-          IconButton(
-            key: const ValueKey('msg-favorites'),
-            tooltip: strings.t('fav_title'),
-            icon: const Icon(Icons.favorite_border),
-            onPressed: () => openFavorites(context, FavTab.chats),
-          ),
-          IconButton(
-            tooltip: strings.t('chat_new_group'),
-            icon: const Icon(Icons.group_add_outlined),
-            onPressed: () => context.pushOnce('/messages/new-group'),
-          ),
-          const SizedBox(width: 4),
-        ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(60),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-            child: TextField(
-              controller: _searchCtrl,
-              onChanged: (v) => setState(() => _query = v.trim()),
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                isDense: true,
-                prefixIcon: const Icon(Icons.search),
-                hintText: strings.t('chat_search_hint'),
-                suffixIcon: _query.isEmpty
-                    ? null
-                    : IconButton(
-                        icon: const Icon(Icons.close),
-                        onPressed: () {
-                          _searchCtrl.clear();
-                          setState(() => _query = '');
-                        },
-                      ),
-              ),
-            ),
-          ),
-        ),
       ),
-      body: body,
     );
   }
 }
@@ -473,25 +384,10 @@ class _GroupTile extends StatelessWidget {
   final int unread;
   final String label;
   final VoidCallback onTap;
-  final bool design;
-  const _GroupTile({required this.group, required this.unread, required this.label, required this.onTap, this.design = false});
+  const _GroupTile({required this.group, required this.unread, required this.label, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    if (design) {
-      return ChatDesignRow(
-        avatar: CircleAvatar(
-          radius: 27,
-          backgroundColor: AppColors.routeSoft,
-          child: Icon(Icons.groups_2_outlined, color: AppColors.route, size: 28),
-        ),
-        title: Text(group.name,
-            maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500, color: AppColors.text)),
-        subtitle: label,
-        trailing: unread > 0 ? _UnreadBadge(unread) : null,
-        onTap: onTap,
-      );
-    }
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -538,9 +434,7 @@ class _ConversationTile extends ConsumerWidget {
   final int unread;
   final VoidCallback onTap;
   final bool favorite;
-  final bool design;
   const _ConversationTile({
-    this.design = false,
     required this.otherUserId,
     required this.route,
     required this.roleLabel,
@@ -556,32 +450,6 @@ class _ConversationTile extends ConsumerWidget {
     final hidden = ref.watch(blockedMeIdsProvider).valueOrNull?.contains(otherUserId) ?? false;
     final online = !hidden && ref.watch(isUserOnlineProvider(otherUserId));
     final name = (profile?.fullName.isNotEmpty ?? false) ? profile!.fullName : roleLabel;
-
-    if (design) {
-      return ChatDesignRow(
-        avatar: UserAvatar(
-          imageUrl: hidden ? null : profile?.avatarUrl,
-          initials: profile?.initials ?? '?',
-          radius: 27,
-          online: online,
-        ),
-        title: Row(children: [
-          Flexible(
-            child: Text(name,
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500, color: AppColors.text)),
-          ),
-          if (profile?.isVerified == true) ...[const SizedBox(width: 4), const VerifiedTick()],
-          if (favorite) ...[
-            const SizedBox(width: 4),
-            Icon(Icons.favorite, key: ValueKey('msg-fav-$otherUserId'), size: 14, color: AppColors.accent),
-          ],
-        ]),
-        subtitle: route,
-        trailing: unread > 0 ? _UnreadBadge(unread) : null,
-        onTap: onTap,
-        onAvatar: () => context.pushOnce('/user/$otherUserId'),
-      );
-    }
 
     return Card(
       child: InkWell(
@@ -653,14 +521,13 @@ class _ConversationTile extends ConsumerWidget {
 /// — long lists stay smooth on phones); looks the same as a plain ListView.
 class _LazyList extends StatelessWidget {
   final List<Widget> children;
-  final double left;
-  const _LazyList({required this.children, this.left = 14});
+  const _LazyList({required this.children});
 
   @override
   Widget build(BuildContext context) => ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         // The floating bar's room after the last chat (owner, 08.11.2026).
-        padding: EdgeInsets.fromLTRB(left, 14, 14, 14 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(14, 14, 14, 14 + MediaQuery.paddingOf(context).bottom),
         itemCount: children.length,
         itemBuilder: (_, i) => children[i],
       );

@@ -111,7 +111,7 @@ void main() {
     }
     final tp = src('lib/features/tirpark/presentation/tir_park_screen.dart');
     expect(tp, contains('TirParkAddSheet(lat: c.latitude, lng: c.longitude, s: s)'));
-    expect(tp, contains("MapAddRoundButton(buttonKey: 'tp-add', tooltip: s.t('tp_add'), label: s.t('tp_add_short'), onTap: _startAdding)"));
+    expect(tp, contains("MapAddRoundButton(buttonKey: 'tp-add', tooltip: s.t('tp_add'), onTap: _startAdding)"));
     expect(tp, contains('if (askSignIn(context)) return;'), reason: 'a visitor signs in first');
     expect(src('lib/core/router/app_router.dart'), contains('builder: (context, state) => const NavRoom(child: TirParkScreen()),'));
   });

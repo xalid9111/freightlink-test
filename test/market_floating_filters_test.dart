@@ -41,7 +41,6 @@ void main() {
     final src = File('lib/features/market/presentation/market_home_screen.dart').readAsStringSync();
     expect(src.contains('_checkFloatFilters(n.metrics)'), isTrue);
     expect(src.contains('key: _searchKey'), isTrue);
-    // Over the floating bar; on the phone's design (14.12.2026) over the "+".
-    expect(src.contains('bottom: MediaQuery.paddingOf(context).bottom + (design ? 88 : 12)'), isTrue);
+    expect(src.contains('bottom: MediaQuery.paddingOf(context).bottom + 12'), isTrue);
   });
 }

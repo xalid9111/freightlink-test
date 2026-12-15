@@ -219,48 +219,14 @@ files to the owner separately (they are run by hand in the SQL editor).
   sidebar. Option B (owner, 09.11.2026, "daha axıcı olsun"): no blur
   (BackdropFilter) behind the capsule, the glass 92 % dense instead —
   smoother scrolling on weak phones (measured 13 → 16 fps).
-- The phone's new design (owner's pictures, 14.12.2026; computer unchanged,
-  its design comes later): page by page — Yüklər, Xəritə, TIR Bazarı,
-  Mesajlar done, Profil next. The floating capsule is replaced on the phone
-  by the LEFT orange rail (core/router/side_rail_nav.dart, SideRailNav; a
-  sheet / dialog makes it step aside; the capsule widget stays). A page
-  drawn to the design (railDesigned: tabs Yüklər, TIR Bazarı; paths
-  /tirpark, /services, /messages) keeps the whole width under the rail and
-  moves its lists right by SideRailRoom; the other pages move right as a
-  whole until their turn. Design pieces: DesignFace / DesignBox /
-  DesignPlusCircle (core/widgets/design_face.dart), AppColors.design*.
-  Yüklər: the top (logo, map, load types) hides while the loads scroll,
-  Haradan / Haraya + "Yüklər | Daşıyıcılar" pills stay; only the load count
-  (no three counters) under the slogan; the row: no poster picture, gradient
-  card, price in designAccent. Xəritə: header bell · heart · profile,
-  "Xəritə | Maşınlarım" and Park · Servis · Mağaza over the map, the list
-  open at start; park, service and shop cards one look (PlaceDesignCard:
-  logo, name, km, heart, share, orange "Marşrut" when the place is real).
-  TIR Bazarı (SQL 0154, market_search_flags = market_search + Premium only
-  + Kredit): no banner; header, quick filters Premium · Yeni elanlar ·
-  Kredit (Premium / Kredit greyed until 0154), search, "Bütün elanlar (n) ·
-  Mənim elanlarım", design cards, round orange + (Elan yerləşdir); paid
-  Premium strips stay. Mesajlar (SQL 0155): tabs Şəxsi (groups too) · TIR
-  Bazarı · Mağaza/Servis · Yüklər with a red unread count each; search +
-  round new-group button; rows a capsule with the round picture over its
-  left end (grows with the text size). A TIR Bazarı ad's Mesaj yaz / Təklif
-  et opens the ad's own chat (conversations.market_listing_id / market_title,
-  set only by get_or_create_market_conversation; one chat per writer and
-  ad; not one's own ad); the thread shows the ad's banner; before 0155 the
-  personal chat as before; old chats stay in Şəxsi (chats_design_test,
-  market_home_design_test, SQL 186 / 187).
-  Profil (owner's pictures, 14.12.2026; only /profile, its sub-pages
-  unchanged): header "Profil" + ☀ | ☾ (DayNightSwitch = Ayarlar's
-  chooseTheme) + 🔔 + ❤️ (no gear; Ayarlar stays below); the picture in a
-  ring with the blue badge, name and role pills, the cover box with its
-  camera (same editors); "Bəyənmə" with five empty stars ONLY for admins
-  (no likes system yet — nothing made up); the verified pill: "Təsdiqlənmiş
-  Hesab", or "Təsdiq et, daha çox tanın" + orange "Abunə 20 AZN" (the
-  server's price, the same payment) and the country; every entry as a
-  round icon over a capsule (Şəxsi məlumatlar, Mənim fəaliyyətim, UTEP
-  rows), BAŞ ADMİN / ADMİN and HESAB VƏ GÖRÜNÜŞ as groups with small rows
-  (Maliyyə, Bildirişlər, Admin Panel; Yazı ölçüsü — scaled down whole when
-  narrow —, Təklif və iradlar, Ayarlar, Hesabdan çıxış). profile_design_test.
+- The phone's new design (owner's pictures, 14.12.2026: left orange rail,
+  Yüklər, Xəritə, TIR Bazarı, Mesajlar, Profil redrawn; PRs #346–#348) was
+  TAKEN BACK (owner, 15.12.2026, after a side-by-side comparison: "Köhnə
+  dizayn"): the app is again exactly as before #346 (floating capsule,
+  classic pages). SQL 0154 (market_search_flags) and 0155 (conversations.
+  market_listing_id / market_title, get_or_create_market_conversation)
+  stay in the database and in supabase/migrations (forward-only), unused by
+  the app. The design's code stays in git history (revert of the revert).
 - TırLink brand (owner, 13.11.2026): every visible "FreightLink" reads
   "TırLink" (Azerbaijani ı, all six languages, page title, Home Screen
   name, notifications). The wordmark (core/widgets/tirlink_wordmark.dart,

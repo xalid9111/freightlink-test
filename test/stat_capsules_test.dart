@@ -80,9 +80,7 @@ void main() {
 
   test('wired: the order, the data, the tap on carriers, phone and computer', () {
     final m = File('lib/features/cargo/presentation/cargo_marketplace_screen.dart').readAsStringSync();
-    // The classic three counters live in the stat-row (the designed phone
-    // page, 14.12.2026, has only its own loads pill before it).
-    final a = m.indexOf("ValueKey('stat-loads')", m.indexOf("ValueKey('stat-row')"));
+    final a = m.indexOf("ValueKey('stat-loads')");
     final b = m.indexOf("ValueKey('stat-users')");
     final c = m.indexOf("ValueKey('stat-carriers')");
     expect(a > 0 && a < b && b < c, isTrue, reason: 'aktiv yük · istifadəçi · daşıyıcı');

@@ -1,9 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import '../../../../core/router/side_rail_nav.dart' show SideRailRoom, yuklerDesignNight;
-import '../../../../core/widgets/design_face.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import '../../../../core/constants/cities.dart';
 import '../../../../core/constants/countries.dart';
@@ -515,68 +514,56 @@ class CargoListRow extends ConsumerWidget {
         : (truck.isEmpty ? null : truckTypeLabel(strings, truck));
     final night = Theme.of(context).brightness == Brightness.dark;
     final now = DateTime.now();
+    final poster = ref.watch(publicProfileProvider(cargo.ownerId)).valueOrNull;
+    final posterName = (poster?.fullName ?? '').trim();
     final meta = TextStyle(fontSize: 13.5, color: AppColors.text, height: 1.25);
+    Widget sep() => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Container(width: 1, height: 15, color: AppColors.line),
+        );
     Widget kindIcon() => kind == null
         ? Icon(Icons.local_shipping_outlined, size: 16, color: AppColors.textSoft)
         : Image.asset(categoryIconAsset(kind, night: night),
             key: ValueKey('row-kind-$kind'),
-            width: 34,
-            height: 18,
+            width: 24,
+            height: 14,
             fit: BoxFit.contain,
             errorBuilder: (_, __, ___) => Icon(Icons.local_shipping_outlined, size: 16, color: AppColors.textSoft));
 
-    // "12 T  📅 31 dek" (owner's picture, 14.12.2026): the type stands apart
-    // on the left (its truck icon with the short name under it); the
-    // tonnes and the date stay whole; only on a very narrow phone / a big
-    // text size the line scales down a little instead of running out.
+    // "22 T | <icon> Ref | 📅 3 noy": everything fits on a normal phone; on
+    // a very narrow one the type name shortens first ("…"), never overflows.
+    // The tonnes and the date stay whole; a long type name shortens ("…");
+    // only when even that does not fit (a very narrow phone / big text) the
+    // line scales down a little instead of running out.
     final metaLine = FittedBox(
       key: const ValueKey('row-meta'),
       fit: BoxFit.scaleDown,
       alignment: Alignment.centerLeft,
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Text(weight, maxLines: 1, style: meta),
-        const SizedBox(width: 10),
+        if (type != null) ...[
+          sep(),
+          kindIcon(),
+          const SizedBox(width: 5),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 110),
+            child: Text(type, maxLines: 1, overflow: TextOverflow.ellipsis, style: meta),
+          ),
+        ],
+        sep(),
         Icon(Icons.calendar_today_outlined, size: 15, color: AppColors.textSoft),
-        const SizedBox(width: 4),
+        const SizedBox(width: 5),
         Text(dateFmt.format(cargo.pickupDate), maxLines: 1, style: meta),
       ]),
-    );
-    // The load type: its truck icon with the short name under it.
-    final typeBlock = type == null
-        ? null
-        : ConstrainedBox(
-            key: const ValueKey('row-type'),
-            constraints: const BoxConstraints(maxWidth: 64),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              kindIcon(),
-              const SizedBox(height: 1),
-              Text(type, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textSoft, height: 1.1)),
-            ]),
-          );
-    // The currency in a small badge left of the price (owner's picture).
-    final currencyBadge = Container(
-      key: const ValueKey('row-currency'),
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-      decoration: BoxDecoration(
-        color: night ? Colors.black : AppColors.textSoft.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(4),
-        border: night ? Border.all(color: AppColors.text.withValues(alpha: 0.7)) : null,
-      ),
-      child: Text(cargo.currency, style: const TextStyle(fontSize: 11.5, color: Colors.white, fontWeight: FontWeight.w500, height: 1.1)),
     );
 
     final routeText =
         '${from?.flag ?? ''} ${Cities.label(cargo.pickupCity, localeCode)} → ${to?.flag ?? ''} ${Cities.label(cargo.destinationCity, localeCode)}'.trim();
-    // Owner's picture (14.12.2026): the heart and "Paylaş" on the card's
-    // upper right edge; the route on top; a thin line across; under it the
-    // type, "12 T 📅 31 dek" and the price with its currency badge and ›.
-    // The designed phone page (owner's pictures, 14.12.2026): the card is a
-    // colour run, dark → lighter at night, light grey → white by day, and the
-    // round buttons are the design's.
-    final grey = SideRailRoom.of(context) > 0;
-    final dnight = yuklerDesignNight(context);
+    // Owner's design (21.11.2026, "qarışıqlığı aradan qaldır"): the heart and
+    // "Paylaş" stand on the card's upper right edge; the route runs the whole
+    // width; the poster's picture stands left of the second line.
     final card = Material(
-      color: grey ? Colors.transparent : AppColors.card,
+      color: AppColors.card,
       borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -585,60 +572,70 @@ class CargoListRow extends ConsumerWidget {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            gradient: grey
-                ? LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    // Dark at the top, lighter at the bottom (measured on
-                    // the owner's picture: #0D0D0D → #2B2B2B).
-                    colors: dnight
-                        ? const [AppColors.designCardNightTop, AppColors.designCardNightBottom]
-                        : const [AppColors.designDayDark, AppColors.designDayLight])
-                : null,
-            border: Border.all(
-                color: grey ? (dnight ? AppColors.designCardLineNight : AppColors.designDayDark) : AppColors.tileLine, width: 1),
+            border: Border.all(color: AppColors.tileLine, width: 1),
           ),
-          padding: const EdgeInsets.fromLTRB(12, 16, 4, 10),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: Text(
-                routeText,
-                key: const ValueKey('row-route'),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.text, height: 1.25),
-              ),
-            ),
-            const SizedBox(height: 7),
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: Container(height: 1, color: dnight ? AppColors.designCardLineNight : AppColors.line),
-            ),
-            const SizedBox(height: 7),
-            Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-              if (typeBlock != null) ...[typeBlock, const SizedBox(width: 12)],
-              Expanded(child: metaLine),
-              const SizedBox(width: 8),
-              currencyBadge,
-              const SizedBox(width: 6),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 104),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(_num(cargo.offeredPrice), style: AppFonts.display(size: 24, color: grey ? AppColors.designAccent : AppColors.accent, height: 1.1)),
+          padding: const EdgeInsets.fromLTRB(12, 18, 4, 12),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text(
+                  routeText,
+                  key: const ValueKey('row-route'),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.text, height: 1.25),
                 ),
-              ),
-              Icon(Icons.chevron_right, size: 22, color: AppColors.textSoft),
-            ]),
+                const SizedBox(height: 6),
+                Row(children: [
+                  // The poster's own profile picture (owner, 17.11.2026).
+                  Container(
+                    key: const ValueKey('row-poster'),
+                    padding: const EdgeInsets.all(1.5),
+                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppColors.accent, width: 2)),
+                    child: UserAvatar(
+                      imageUrl: poster?.avatarUrl,
+                      initials: _initialsOf(posterName),
+                      radius: (sideSize - 7) / 2,
+                      // The photo at its drawn size, not the 1024 px upload
+                      // (owner, 13.12.2026: stops while scrolling).
+                      light: true,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                      Container(height: 1, color: AppColors.line),
+                      const SizedBox(height: 9),
+                      metaLine,
+                    ]),
+                  ),
+                ]),
+              ]),
+            ),
+            const SizedBox(width: 8),
+            // The price behind a thin upright line (owner's design).
+            Container(
+              padding: const EdgeInsets.fromLTRB(8, 10, 0, 10),
+              decoration: BoxDecoration(border: Border(left: BorderSide(color: AppColors.line))),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: [
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 92),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(_num(cargo.offeredPrice), style: AppFonts.display(size: 22, color: AppColors.accent, height: 1.1)),
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(cargo.currency, style: TextStyle(fontSize: 13, color: AppColors.textSoft)),
+              ]),
+            ),
+            Icon(Icons.chevron_right, size: 22, color: AppColors.textSoft),
           ]),
         ),
       ),
     );
 
-    Widget roundButton({required Key key, required Widget child, String? tooltip}) => grey
-        ? SizedBox(key: key, width: sideSize, height: sideSize, child: DesignFace(on: false, circle: true, rim: 4, child: Center(child: child)))
-        : Container(
+    Widget roundButton({required Key key, required Widget child, String? tooltip}) => Container(
           key: key,
           width: sideSize,
           height: sideSize,
@@ -720,6 +717,12 @@ String rowKindLabel(AppStrings s, String code, String lang) {
   var rest = raw.substring(first.length);
   if (lang == 'az' || lang == 'tr') rest = rest.replaceAll('İ', 'i').replaceAll('I', 'ı');
   return first + rest.toLowerCase();
+}
+
+String _initialsOf(String name) {
+  final parts = name.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+  if (parts.isEmpty) return '?';
+  return parts.take(2).map((p) => String.fromCharCode(p.runes.first).toUpperCase()).join();
 }
 
 /// Gold VIP medal (owner's design, 23.10.2026): a toothed gold disc with
