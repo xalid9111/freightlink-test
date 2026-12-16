@@ -848,6 +848,13 @@ files to the owner separately (they are run by hand in the SQL editor).
   Measured (live → new): ad page pictures 1632 → 539 KB, another person's
   profile 2549 → 252 KB, a service page 2867 → 563 KB + no Noto Sans
   (light_pages_test.dart).
+  Two files of every open (owner, 16.12.2026, "1-A, 2-A"): the flags font
+  is the same 259 flags with coarser outlines (units per em 128, specks
+  under ~2 % of a flag left out; scripts/shrink_flag_font.py) — 693 → 320
+  KB, the same look at the app's sizes, a little less sharp when very large;
+  index.html reads the Baş admin's phone icon from its 512 px light copy
+  (lightIconUrl, also "supabase.co//storage" addresses; the original when
+  refused) — 238 → 10 KB, the built icons the same (light_icon_flags_test).
   Turbo.az-style loading (owner, 09.11.2026): Yüklər shows its first rows
   from a small first answer (every VIP / Premium / İrəli çək load + the 24
   newest, cargo_feed_first.dart) while the full feed (unchanged) loads; only

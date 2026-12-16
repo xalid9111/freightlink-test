@@ -254,14 +254,28 @@
 
   // The stored upload stays opaque for iOS. Generate independent web sizes
   // so Windows and tabs get alpha while Android still gets a maskable icon.
+  // The Baş admin's icon is read from its light copy, 512 px (owner,
+  // 16.12.2026, "2-A": the full upload, ~240 KB, was downloaded on every open;
+  // no icon is bigger than 512). A refused light copy = the original file.
+  function lightIconUrl(url) {
+    var m = /^(https:\/\/[^\/]+)\/+storage\/v1\/object\/public\/([^?#]+)(?:\?([^#]*))?/.exec(url || '');
+    if (!m || /\.gif$/i.test(m[2])) return null;
+    var v = /(?:^|&)v=([^&]*)/.exec(m[3] || '');
+    return m[1] + '/storage/v1/render/image/public/' + m[2] + '?width=512&resize=contain&quality=90' + (v ? '&v=' + v[1] : '');
+  }
+
   function iconImage(url) {
-    return new Promise(function (resolve, reject) {
-      var image = new Image();
-      image.crossOrigin = 'anonymous';
-      image.onload = function () { resolve(image); };
-      image.onerror = reject;
-      image.src = url;
-    });
+    function load(src) {
+      return new Promise(function (resolve, reject) {
+        var image = new Image();
+        image.crossOrigin = 'anonymous';
+        image.onload = function () { resolve(image); };
+        image.onerror = reject;
+        image.src = src;
+      });
+    }
+    var light = lightIconUrl(url);
+    return light ? load(light).catch(function () { return load(url); }) : load(url);
   }
 
   // A rounded picture saved on a white square (owner, 04.12.2026: "kənarında
