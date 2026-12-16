@@ -37,6 +37,10 @@ class VipBadge extends StatelessWidget {
 }
 
 /// Photo or a neutral placeholder (never a fake picture).
+/// The light copy shown on the ad page while its original photo comes: the
+/// step a list card on a phone asks for (half a 390 pt screen × 3).
+const kMarketPreviewWidth = 640;
+
 class MarketPhoto extends StatelessWidget {
   final String? url;
   final BoxFit fit;
@@ -62,12 +66,21 @@ class MarketPhoto extends StatelessWidget {
     return LayoutBuilder(builder: (context, c) {
       final w = decodeWidthFor(c, MediaQuery.devicePixelRatioOf(context));
       if (!light) {
+        // The ad page keeps the original; while it comes, its light copy
+        // (the size of a list card — usually already loaded) stands in
+        // instead of an empty box (owner, 15.12.2026: "böyük şəkil bir neçə
+        // saniyə boş qara qalır").
+        final preview = lightImageUrl(src, kMarketPreviewWidth, photo: true);
+        final waiting = preview == src
+            ? placeholder
+            : Image.network(preview,
+                headers: kLightImageHeaders, fit: fit, errorBuilder: (_, __, ___) => placeholder);
         return Image.network(
           src,
           fit: fit,
           cacheWidth: w,
           errorBuilder: (_, __, ___) => placeholder,
-          loadingBuilder: (c, child, p) => p == null ? child : placeholder,
+          loadingBuilder: (c, child, p) => p == null ? child : waiting,
         );
       }
       return LightImage(

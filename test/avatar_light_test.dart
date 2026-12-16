@@ -50,8 +50,14 @@ void main() {
     expect((img as NetworkImage).headers, kLightImageHeaders);
   });
 
-  testWidgets('default (every other screen): the original, shrunk as before', (t) async {
+  testWidgets('default since 15.12.2026: every avatar is light too', (t) async {
     await t.pumpWidget(const MaterialApp(home: UserAvatar(imageUrl: photo, initials: 'AB', radius: 15.5)));
+    final img = t.widget<CircleAvatar>(find.byType(CircleAvatar)).foregroundImage;
+    expect((img! as NetworkImage).url, contains('/render/image/public/avatars/u1/avatar?width=96&'));
+  });
+
+  testWidgets('light: false still gives the original, shrunk as before', (t) async {
+    await t.pumpWidget(const MaterialApp(home: UserAvatar(imageUrl: photo, initials: 'AB', radius: 15.5, light: false)));
     final img = t.widget<CircleAvatar>(find.byType(CircleAvatar)).foregroundImage;
     expect(img, isA<ResizeImage>());
     expect(((img! as ResizeImage).imageProvider as NetworkImage).url, photo);

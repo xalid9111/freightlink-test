@@ -66,8 +66,10 @@ void main() {
     expect('MarketPhoto(url: l.cover, light: true)'.allMatches(card).length, 2);
     expect(src('lib/features/market/presentation/market_lists_screens.dart'), contains('MarketPhoto(url: l.cover, light: true)'));
     expect(src('lib/features/market/presentation/market_home_desktop.dart'), contains('MarketPhoto(url: l.cover, light: true)'));
-    expect(src('lib/features/market/presentation/market_detail_screen.dart'), isNot(contains('light: true')),
-        reason: 'the ad page keeps the original quality');
+    final detail = src('lib/features/market/presentation/market_detail_screen.dart');
+    expect(detail, contains('onTap: () => _fullscreen(l), child: MarketPhoto(url: l.photos[i])),'),
+        reason: 'the ad page\'s big photo keeps the original quality');
+    expect('light: true'.allMatches(detail).length, 1, reason: 'only the small thumbnails (15.12.2026)');
   });
 
   test('widths come in shared steps', () {

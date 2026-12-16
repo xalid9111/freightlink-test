@@ -397,7 +397,7 @@ class _MarketDetailScreenState extends ConsumerState<MarketDetailScreen> {
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: i == _page ? AppColors.accent : Colors.transparent, width: 2),
                   ),
-                  child: ClipRRect(borderRadius: BorderRadius.circular(8), child: MarketPhoto(url: l.photos[i])),
+                  child: ClipRRect(borderRadius: BorderRadius.circular(8), child: MarketPhoto(url: l.photos[i], light: true)),
                 ),
               ),
             )),

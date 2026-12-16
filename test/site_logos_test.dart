@@ -13,6 +13,7 @@ import 'package:freightlink/core/brand/site_logos.dart';
 import 'package:freightlink/core/widgets/framed_image.dart';
 import 'package:freightlink/core/widgets/tirlink_wordmark.dart';
 import 'package:freightlink/features/admin/data/rpc_migrations.dart';
+import 'package:freightlink/core/utils/light_image.dart' show LightNetworkImage;
 
 String src(String p) => File(p).readAsStringSync();
 
@@ -70,7 +71,7 @@ void main() {
     expect(img().image, isA<AssetImage>());
     SiteLogos.homeLogo.value = 'https://x.supabase.co/storage/v1/object/public/market-photos/a/logo.png';
     await t.pump();
-    expect(img().image, isA<NetworkImage>());
+    expect(img().image, isA<LightNetworkImage>(), reason: 'the light copy at its size (15.12.2026)');
   });
 
   test('wired everywhere: start-up page, icon links, app start, admin, login', () {

@@ -27,6 +27,7 @@ import '../../../core/router/safe_navigation.dart';
 import '../../auth/data/activities_repository.dart';
 import '../../auth/domain/activities.dart';
 import '../../../core/router/guest_access.dart';
+import '../../../core/utils/light_image.dart' show LightNetworkImage;
 
 /// A user's / company's FreightLink page, in the same design language as
 /// the Profile tab (title row, rounded cards, the same profile card, menu
@@ -248,7 +249,7 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                                       return (details?.coverUrl ?? '').isNotEmpty
                                           ? FramedImage(
                                               key: const ValueKey('profile-cover'),
-                                              image: NetworkImage(details!.coverUrl!),
+                                              image: LightNetworkImage(details!.coverUrl!, (c.maxWidth * MediaQuery.devicePixelRatioOf(context) * ImageFraming.of(details.coverUrl).z).round()),
                                               framing: ImageFraming.of(details.coverUrl),
                                               errorBuilder: (_, __, ___) => const ProfileCoverPlaceholder(),
                                             )

@@ -435,8 +435,10 @@ class AppTheme {
       chipTheme: base.chipTheme.copyWith(
         backgroundColor: AppColors.cardAlt,
         side: BorderSide(color: AppColors.line),
-        // Chips do not take the text theme's font list → flags fallback here too.
-        labelStyle: TextStyle(color: AppColors.text, fontWeight: FontWeight.w400, fontFamilyFallback: AppFonts.fallback),
+        // Chips do not take the text theme's font list → flags fallback here
+        // too, and the app's Arial for ə, ş … (15.12.2026: a service page
+        // downloaded Noto Sans from Google for them).
+        labelStyle: TextStyle(color: AppColors.text, fontWeight: FontWeight.w400, fontFamilyFallback: AppFonts.buttonFallback),
       ),
       dividerTheme: DividerThemeData(color: AppColors.line),
       bottomSheetTheme: BottomSheetThemeData(backgroundColor: AppColors.card, surfaceTintColor: Colors.transparent),

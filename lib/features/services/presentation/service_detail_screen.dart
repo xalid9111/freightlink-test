@@ -19,6 +19,7 @@ import '../../promo/place_promo.dart';
 import '../../covers/profile_covers.dart';
 import '../../../core/widgets/guest_sign_in.dart';
 import '../../../core/router/guest_access.dart';
+import '../../../core/utils/light_image.dart' show LightNetworkImage;
 
 /// Public page of one mechanic / service centre / tow truck: photos,
 /// trust badge, categories, hours, location, contact buttons and
@@ -357,8 +358,11 @@ class _Photos extends StatelessWidget {
           onTap: () => launchUrl(Uri.parse(urls[i]), mode: LaunchMode.externalApplication),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(12),
-            child: Image.network(
-              urls[i],
+            // The light copy at the shown size (15.12.2026: a service page
+            // downloaded ~0.4–0.9 MB per photo); a tap still opens the original.
+            child: Image(
+              image: LightNetworkImage(urls[i],
+                  ((urls.length == 1 ? MediaQuery.sizeOf(context).width - 32 : 260) * MediaQuery.devicePixelRatioOf(context)).round()),
               width: urls.length == 1 ? MediaQuery.sizeOf(context).width - 32 : 260,
               height: 190,
               fit: BoxFit.cover,

@@ -42,6 +42,7 @@ import '../../tirpark/domain/tir_park.dart';
 import '../../finance/presentation/finance_providers.dart';
 import '../../admin/presentation/head_admin.dart';
 import '../../support/support.dart';
+import '../../../core/utils/light_image.dart' show LightNetworkImage;
 
 /// Profile (owner's design): title + settings gear, a card with photo,
 /// name, role · country and badges, a contact card (e-mail / phone), the
@@ -1098,11 +1099,12 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
                         // Opened at the size it is shown (zoom included), not
                         // the whole upload: a big photo opened in one go made
                         // Profil stop for ~0.27 s (owner's meter, 16.11.2026).
-                        image: ResizeImage(NetworkImage(cover!),
-                            width: (c.maxWidth * MediaQuery.devicePixelRatioOf(context) * ImageFraming.of(cover).z)
+                        // Since 15.12.2026 the light copy of that size comes
+                        // from the image service (the original if it cannot).
+                        image: LightNetworkImage(cover!,
+                            (c.maxWidth * MediaQuery.devicePixelRatioOf(context) * ImageFraming.of(cover).z)
                                 .round()
-                                .clamp(320, 2400),
-                            policy: ResizeImagePolicy.fit),
+                                .clamp(320, 2400)),
                         framing: ImageFraming.of(cover),
                         errorBuilder: (_, __, ___) => const ProfileCoverPlaceholder(),
                       )

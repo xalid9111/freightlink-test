@@ -56,7 +56,7 @@ void main() {
     expect(settings, contains('DisplaySpeedSettings(s: s),'));
     expect(settings, isNot(contains("('render2',")), reason: 'the admin test switch became the real setting');
     final profile = src('lib/features/auth/presentation/profile_screen.dart');
-    expect(profile, contains('image: ResizeImage(NetworkImage(cover!),'));
+    expect(profile, contains('image: LightNetworkImage(cover!,'), reason: 'since 15.12.2026 the light copy of the shown size');
   });
 
   testWidgets('the two rows on an iPhone: 1x 2x 3x and 30 FPS · Maks; a change offers "İndi yenidən aç"', (t) async {
