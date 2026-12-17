@@ -313,6 +313,12 @@ files to the owner separately (they are run by hand in the SQL editor).
   white under the truck, and white over it as the page scrolls (260 pt), so
   the dark day texts stay readable. The computer keeps its moving map
   (home_road_scene_test.dart).
+  Night scrolls (owner, 17.12.2026: "Gecə fonunu sürüşən et. Rəsm sabit
+  qalmasın"): at night the picture moves up with the page by exactly the
+  scrolled distance (a pull-down never moves it down), its lower edge fading
+  into the page colour; the day stays choice B. "CANLI" is gone from the
+  phone's Yüklər page (owner, 17.12.2026: "Canlı knopkasını sil"); the
+  counters keep their place; the computer's map keeps its badge.
   Night colours (owner, 29.10.2026, 0076): only the admin changes them,
   in Admin → Dizayn və Rənglər (Klassik FreightLink = the old night,
   Bordo Premium, own named combinations; Önizlə on one device, Yayımla
