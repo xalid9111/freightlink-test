@@ -28,9 +28,16 @@ void main() {
     expect(html.contains('perf_translucent_bar_v2'), isTrue, reason: 'only named in the comment');
     expect(html.contains("localStorage.getItem('flutter.perf_translucent_bar_v2')"), isFalse);
     expect(html.contains('window.flStatusBarRoom'), isFalse);
-    expect(html.contains('window.flBottomRoom'), isFalse);
-    expect(html.contains("Object.defineProperty(document.documentElement, 'clientHeight'"), isFalse);
-    expect(html.contains('html.fl-full body'), isFalse);
+    // The whole height is given back again (owner, 17.12.2026: "Sadəcə
+    // aşağını düzəltmək lazımdır"), but only with the see-through bar of the
+    // Home Screen app, read from the meta itself (no switch).
+    final full = html.indexOf('window.flBottomRoom = check;');
+    expect(full, greaterThan(0));
+    final guard = html.lastIndexOf("if (!navigator.standalone || !bar || bar.getAttribute('content') !== 'black-translucent') return;", full);
+    expect(guard, greaterThan(0), reason: 'only standalone + the see-through bar');
+    expect(html, contains('html.fl-full,html.fl-full body{bottom:auto!important;height:var(--fl-full-h)!important;}'));
+    expect(html, contains('gap = portrait && g >= 18 && g <= 64 ? g : 0;'));
+    expect(html.contains('flStatusBarRoom'), isFalse, reason: 'the top is Flutter 3.50\'s own env() room');
     // Since Flutter 3.50 (owner, 17.12.2026): the see-through bar in the
     // meta itself, no JS switch / height tricks (navigation_pwa_test).
     expect(html, contains('<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'));

@@ -207,6 +207,79 @@
         document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').setAttribute('content', 'default');
       }
     } catch (e) {}
+    // The whole screen height in the Home Screen app (owner, 17.12.2026:
+    // "Sadəcə aşağını düzəltmək lazımdır. Yuxarı hissəsi əladır"). With the
+    // see-through (black-translucent) bar iOS reports the page short by the
+    // status bar's height (documentElement.clientHeight, which Flutter sizes
+    // itself by on iOS) and keeps Flutter's fixed body that short, so the
+    // app ended ~44 pt above the bottom edge on a straight line. Only then —
+    // standalone, portrait, the see-through bar — the body is made as tall
+    // as the screen and the missing height (a status bar's size, 18–64 px)
+    // is reported back; anything else is left exactly as it is. The top is
+    // untouched (Flutter 3.50 reads the bar's room from env()).
+    try {
+      (function () {
+        var bar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+        if (!navigator.standalone || !bar || bar.getAttribute('content') !== 'black-translucent') return;
+        var de = document.documentElement;
+        var css = document.createElement('style');
+        css.id = 'fl-full-height';
+        css.textContent = 'html.fl-full,html.fl-full body{bottom:auto!important;height:var(--fl-full-h)!important;}';
+        document.head.appendChild(css);
+        var nativeClient = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight');
+        if (!nativeClient || !nativeClient.get) return;
+        var gap = 0;
+        var timer = null;
+        var remeasure = function () {
+          if (timer) return;
+          timer = setTimeout(function () {
+            timer = null;
+            try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+            try { if (window.visualViewport) window.visualViewport.dispatchEvent(new Event('resize')); } catch (e) {}
+          }, 0);
+        };
+        var check = function () {
+          try {
+            var before = gap;
+            var portrait = window.innerWidth < window.innerHeight;
+            var full = Math.max(screen.width, screen.height);
+            var native = nativeClient.get.call(de);
+            var g = Math.round(full - native);
+            gap = portrait && g >= 18 && g <= 64 ? g : 0;
+            if (portrait) {
+              de.style.setProperty('--fl-full-h', full + 'px');
+              de.classList.add('fl-full');
+            } else {
+              de.classList.remove('fl-full');
+            }
+            if (gap !== before) remeasure();
+          } catch (e) {}
+          return gap;
+        };
+        window.flBottomRoom = check;
+        Object.defineProperty(de, 'clientHeight', {
+          configurable: true,
+          get: function () { var n = nativeClient.get.call(this); return this === de ? n + check() : n; }
+        });
+        try {
+          var vv = window.visualViewport;
+          var nativeVV = vv && Object.getOwnPropertyDescriptor(Object.getPrototypeOf(vv), 'height');
+          if (nativeVV && nativeVV.get) {
+            // The keyboard shrinks only the visual viewport: the same gap
+            // keeps its top edge right.
+            Object.defineProperty(vv, 'height', {
+              configurable: true,
+              get: function () { return nativeVV.get.call(this) + check(); }
+            });
+          }
+        } catch (e) {}
+        check();
+        window.addEventListener('load', check);
+        window.addEventListener('pageshow', check);
+        window.addEventListener('orientationchange', function () { setTimeout(check, 300); });
+        [300, 1000, 2500].forEach(function (ms) { setTimeout(check, ms); });
+      })();
+    } catch (e) {}
     // The see-through status bar test switch is gone (owner, 08.12.2026,
     // "A təsdiq": on the iPhone's Home Screen app it moved the whole page
     // ~44 pt down — a gap on top, the floating bar pressed to the bottom
