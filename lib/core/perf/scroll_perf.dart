@@ -404,11 +404,13 @@ String tappedKey(Offset at, int viewId) {
     WidgetsBinding.instance.hitTestInView(result, at, viewId);
     final hit = <Object>{for (final e in result.path) e.target};
     String? found;
+    // Every element is visited (a tap is rare): since Flutter 3.50 a page
+    // transition's render object can stay out of the hit path while its
+    // children are in it, so a missing parent no longer ends the search.
     void visit(Element e) {
       final ro = e.renderObject;
-      if (ro != null && !hit.contains(ro)) return;
       final k = e.widget.key;
-      if (k is ValueKey<String>) found = k.value;
+      if (ro != null && hit.contains(ro) && k is ValueKey<String>) found = k.value;
       e.visitChildElements(visit);
     }
 

@@ -14,6 +14,8 @@ import 'package:freightlink/features/adbiz/domain/adbiz_models.dart';
 import 'package:freightlink/features/adbiz/presentation/adbiz_kassa.dart';
 import 'package:freightlink/features/adbiz/presentation/adbiz_providers.dart';
 
+import 'list_tile_ink_hint.dart';
+
 const _s = AppStrings({});
 
 final _kassa = AdbizKassa.fromJson({
@@ -103,11 +105,13 @@ void main() {
   });
 
   testWidgets('history: the amount and who closed it', (t) async {
-    await t.pumpWidget(_host(AdbizKassaHistory(s: _s, history: _detail.history)));
-    await t.tap(find.text('adb_kassa_history'));
-    await t.pumpAndSettle();
-    expect(find.text('120 AZN'), findsOneWidget);
-    expect(find.text('adb_kassa_closed_by: Founder'), findsOneWidget);
+    await withoutListTileInkHint(() async {
+      await t.pumpWidget(_host(AdbizKassaHistory(s: _s, history: _detail.history)));
+      await t.tap(find.text('adb_kassa_history'));
+      await t.pumpAndSettle();
+      expect(find.text('120 AZN'), findsOneWidget);
+      expect(find.text('adb_kassa_closed_by: Founder'), findsOneWidget);
+    });
   });
 
   testWidgets('Maaş: the daily pay, the Sunday bonus and "Hər gün əlavə" are editable (0150)', (t) async {
@@ -269,11 +273,13 @@ void main() {
   });
 
   testWidgets('history: an opened close is marked', (t) async {
-    await t.pumpWidget(_host(AdbizKassaHistory(s: _s, history: owedDetail.history)));
-    await t.tap(find.text('adb_kassa_history'));
-    await t.pumpAndSettle();
-    expect(find.byKey(const ValueKey('adb-kassa-reopened-k1')), findsOneWidget);
-    expect(find.byKey(const ValueKey('adb-kassa-reopened-k2')), findsNothing);
+    await withoutListTileInkHint(() async {
+      await t.pumpWidget(_host(AdbizKassaHistory(s: _s, history: owedDetail.history)));
+      await t.tap(find.text('adb_kassa_history'));
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('adb-kassa-reopened-k1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('adb-kassa-reopened-k2')), findsNothing);
+    });
   });
 
   testWidgets('Xeyr on "Maaşı götür" shows the owed salary with its icon', (t) async {

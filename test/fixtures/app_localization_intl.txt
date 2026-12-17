@@ -1,0 +1,352 @@
+az true
+az d 1 | 8 | 15 | 21 | 10
+az E C.A. | B. | B.E. | B.E. | C.A.
+az EEEE cümə axşamı | bazar | bazar ertəsi | bazar ertəsi | cümə axşamı
+az LLL yan | mar | iyn | sen | dek
+az LLLL yanvar | mart | iyun | sentyabr | dekabr
+az M 1 | 3 | 6 | 9 | 12
+az Md 01.01 | 08.03 | 15.06 | 21.09 | 10.12
+az MEd 01.01, C.a. | 08.03, B. | 15.06, B.e. | 21.09, B.e. | 10.12, C.a.
+az MMM yan | mar | iyn | sen | dek
+az MMMd 1 yan | 8 mar | 15 iyn | 21 sen | 10 dek
+az MMMEd 1 yan, C.a. | 8 mar, B. | 15 iyn, B.e. | 21 sen, B.e. | 10 dek, C.a.
+az MMMM yanvar | mart | iyun | sentyabr | dekabr
+az MMMMd 1 yanvar | 8 mart | 15 iyun | 21 sentyabr | 10 dekabr
+az MMMMEEEEd 1 yanvar, cümə axşamı | 8 mart, bazar | 15 iyun, bazar ertəsi | 21 sentyabr, bazar ertəsi | 10 dekabr, cümə axşamı
+az QQQ 1-ci kv. | 1-ci kv. | 2-ci kv. | 3-cü kv. | 4-cü kv.
+az QQQQ 1-ci kvartal | 1-ci kvartal | 2-ci kvartal | 3-cü kvartal | 4-cü kvartal
+az y 2026 | 2026 | 2026 | 2026 | 2026
+az yM 01.2026 | 03.2026 | 06.2026 | 09.2026 | 12.2026
+az yMd 01.01.2026 | 08.03.2026 | 15.06.2026 | 21.09.2026 | 10.12.2026
+az yMEd 01.01.2026, C.a. | 08.03.2026, B. | 15.06.2026, B.e. | 21.09.2026, B.e. | 10.12.2026, C.a.
+az yMMM yan 2026 | mar 2026 | iyn 2026 | sen 2026 | dek 2026
+az yMMMd 1 yan 2026 | 8 mar 2026 | 15 iyn 2026 | 21 sen 2026 | 10 dek 2026
+az yMMMEd 1 yan 2026, C.a. | 8 mar 2026, B. | 15 iyn 2026, B.e. | 21 sen 2026, B.e. | 10 dek 2026, C.a.
+az yMMMM yanvar 2026 | mart 2026 | iyun 2026 | sentyabr 2026 | dekabr 2026
+az yMMMMd 1 yanvar 2026 | 8 mart 2026 | 15 iyun 2026 | 21 sentyabr 2026 | 10 dekabr 2026
+az yMMMMEEEEd 1 yanvar 2026, cümə axşamı | 8 mart 2026, bazar | 15 iyun 2026, bazar ertəsi | 21 sentyabr 2026, bazar ertəsi | 10 dekabr 2026, cümə axşamı
+az yQQQ 2026 1-ci kv. | 2026 1-ci kv. | 2026 2-ci kv. | 2026 3-cü kv. | 2026 4-cü kv.
+az yQQQQ 2026 1-ci kvartal | 2026 1-ci kvartal | 2026 2-ci kvartal | 2026 3-cü kvartal | 2026 4-cü kvartal
+az H 00 | 07 | 12 | 18 | 23
+az Hm 00:05 | 07:30 | 12:00 | 18:45 | 23:59
+az Hms 00:05:09 | 07:30:00 | 12:00:00 | 18:45:00 | 23:59:59
+az j 00 | 07 | 12 | 18 | 23
+az jm 00:05 | 07:30 | 12:00 | 18:45 | 23:59
+az jms 00:05:09 | 07:30:00 | 12:00:00 | 18:45:00 | 23:59:59
+az m 5 | 30 | 0 | 45 | 59
+az ms 05:09 | 30:00 | 00:00 | 45:00 | 59:59
+az s 9 | 0 | 0 | 0 | 59
+az dd.MM.yyyy 01.01.2026 | 08.03.2026 | 15.06.2026 | 21.09.2026 | 10.12.2026
+az d MMM 1 yan | 8 mar | 15 iyn | 21 sen | 10 dek
+az d MMMM yyyy 1 yanvar 2026 | 8 mart 2026 | 15 iyun 2026 | 21 sentyabr 2026 | 10 dekabr 2026
+az HH:mm 00:05 | 07:30 | 12:00 | 18:45 | 23:59
+az EEE, d MMM C.a., 1 yan | B., 8 mar | B.e., 15 iyn | B.e., 21 sen | C.a., 10 dek
+az # 1.234.567,891
+tr true
+tr d 1 | 8 | 15 | 21 | 10
+tr E Per | Paz | Pzt | Pzt | Per
+tr EEEE Perşembe | Pazar | Pazartesi | Pazartesi | Perşembe
+tr LLL Oca | Mar | Haz | Eyl | Ara
+tr LLLL Ocak | Mart | Haziran | Eylül | Aralık
+tr M 1 | 3 | 6 | 9 | 12
+tr Md 1/1 | 8/3 | 15/6 | 21/9 | 10/12
+tr MEd 1/01 Per | 8/03 Paz | 15/06 Pzt | 21/09 Pzt | 10/12 Per
+tr MMM Oca | Mar | Haz | Eyl | Ara
+tr MMMd 1 Oca | 8 Mar | 15 Haz | 21 Eyl | 10 Ara
+tr MMMEd 1 Ocak Per | 8 Mart Paz | 15 Haziran Pzt | 21 Eylül Pzt | 10 Aralık Per
+tr MMMM Ocak | Mart | Haziran | Eylül | Aralık
+tr MMMMd 1 Ocak | 8 Mart | 15 Haziran | 21 Eylül | 10 Aralık
+tr MMMMEEEEd 1 Ocak Perşembe | 8 Mart Pazar | 15 Haziran Pazartesi | 21 Eylül Pazartesi | 10 Aralık Perşembe
+tr QQQ Ç1 | Ç1 | Ç2 | Ç3 | Ç4
+tr QQQQ 1. çeyrek | 1. çeyrek | 2. çeyrek | 3. çeyrek | 4. çeyrek
+tr y 2026 | 2026 | 2026 | 2026 | 2026
+tr yM 01/2026 | 03/2026 | 06/2026 | 09/2026 | 12/2026
+tr yMd 01.01.2026 | 08.03.2026 | 15.06.2026 | 21.09.2026 | 10.12.2026
+tr yMEd 1.1.2026 Per | 8.3.2026 Paz | 15.6.2026 Pzt | 21.9.2026 Pzt | 10.12.2026 Per
+tr yMMM Oca 2026 | Mar 2026 | Haz 2026 | Eyl 2026 | Ara 2026
+tr yMMMd 1 Oca 2026 | 8 Mar 2026 | 15 Haz 2026 | 21 Eyl 2026 | 10 Ara 2026
+tr yMMMEd 1 Oca 2026 Per | 8 Mar 2026 Paz | 15 Haz 2026 Pzt | 21 Eyl 2026 Pzt | 10 Ara 2026 Per
+tr yMMMM Ocak 2026 | Mart 2026 | Haziran 2026 | Eylül 2026 | Aralık 2026
+tr yMMMMd 1 Ocak 2026 | 8 Mart 2026 | 15 Haziran 2026 | 21 Eylül 2026 | 10 Aralık 2026
+tr yMMMMEEEEd 1 Ocak 2026 Perşembe | 8 Mart 2026 Pazar | 15 Haziran 2026 Pazartesi | 21 Eylül 2026 Pazartesi | 10 Aralık 2026 Perşembe
+tr yQQQ 2026 Ç1 | 2026 Ç1 | 2026 Ç2 | 2026 Ç3 | 2026 Ç4
+tr yQQQQ 2026 1. çeyrek | 2026 1. çeyrek | 2026 2. çeyrek | 2026 3. çeyrek | 2026 4. çeyrek
+tr H 00 | 07 | 12 | 18 | 23
+tr Hm 00:05 | 07:30 | 12:00 | 18:45 | 23:59
+tr Hms 00:05:09 | 07:30:00 | 12:00:00 | 18:45:00 | 23:59:59
+tr j 00 | 07 | 12 | 18 | 23
+tr jm 00:05 | 07:30 | 12:00 | 18:45 | 23:59
+tr jms 00:05:09 | 07:30:00 | 12:00:00 | 18:45:00 | 23:59:59
+tr m 5 | 30 | 0 | 45 | 59
+tr ms 05:09 | 30:00 | 00:00 | 45:00 | 59:59
+tr s 9 | 0 | 0 | 0 | 59
+tr dd.MM.yyyy 01.01.2026 | 08.03.2026 | 15.06.2026 | 21.09.2026 | 10.12.2026
+tr d MMM 1 Oca | 8 Mar | 15 Haz | 21 Eyl | 10 Ara
+tr d MMMM yyyy 1 Ocak 2026 | 8 Mart 2026 | 15 Haziran 2026 | 21 Eylül 2026 | 10 Aralık 2026
+tr HH:mm 00:05 | 07:30 | 12:00 | 18:45 | 23:59
+tr EEE, d MMM Per, 1 Oca | Paz, 8 Mar | Pzt, 15 Haz | Pzt, 21 Eyl | Per, 10 Ara
+tr # 1.234.567,891
+ru true
+ru d 1 | 8 | 15 | 21 | 10
+ru E чт | вс | пн | пн | чт
+ru EEEE четверг | воскресенье | понедельник | понедельник | четверг
+ru LLL янв. | март | июнь | сент. | дек.
+ru LLLL январь | март | июнь | сентябрь | декабрь
+ru M 1 | 3 | 6 | 9 | 12
+ru Md 01.01 | 08.03 | 15.06 | 21.09 | 10.12
+ru MEd чт, 01.01 | вс, 08.03 | пн, 15.06 | пн, 21.09 | чт, 10.12
+ru MMM янв. | март | июнь | сент. | дек.
+ru MMMd 1 янв. | 8 мар. | 15 июн. | 21 сент. | 10 дек.
+ru MMMEd чт, 1 янв. | вс, 8 мар. | пн, 15 июн. | пн, 21 сент. | чт, 10 дек.
+ru MMMM январь | март | июнь | сентябрь | декабрь
+ru MMMMd 1 января | 8 марта | 15 июня | 21 сентября | 10 декабря
+ru MMMMEEEEd четверг, 1 января | воскресенье, 8 марта | понедельник, 15 июня | понедельник, 21 сентября | четверг, 10 декабря
+ru QQQ 1-й кв. | 1-й кв. | 2-й кв. | 3-й кв. | 4-й кв.
+ru QQQQ 1-й квартал | 1-й квартал | 2-й квартал | 3-й квартал | 4-й квартал
+ru y 2026 | 2026 | 2026 | 2026 | 2026
+ru yM 01.2026 | 03.2026 | 06.2026 | 09.2026 | 12.2026
+ru yMd 01.01.2026 | 08.03.2026 | 15.06.2026 | 21.09.2026 | 10.12.2026
+ru yMEd чт, 01.01.2026 г. | вс, 08.03.2026 г. | пн, 15.06.2026 г. | пн, 21.09.2026 г. | чт, 10.12.2026 г.
+ru yMMM янв. 2026 г. | март 2026 г. | июнь 2026 г. | сент. 2026 г. | дек. 2026 г.
+ru yMMMd 1 янв. 2026 г. | 8 мар. 2026 г. | 15 июн. 2026 г. | 21 сент. 2026 г. | 10 дек. 2026 г.
+ru yMMMEd чт, 1 янв. 2026 г. | вс, 8 мар. 2026 г. | пн, 15 июн. 2026 г. | пн, 21 сент. 2026 г. | чт, 10 дек. 2026 г.
+ru yMMMM январь 2026 г. | март 2026 г. | июнь 2026 г. | сентябрь 2026 г. | декабрь 2026 г.
+ru yMMMMd 1 января 2026 г. | 8 марта 2026 г. | 15 июня 2026 г. | 21 сентября 2026 г. | 10 декабря 2026 г.
+ru yMMMMEEEEd четверг, 1 января 2026 г. | воскресенье, 8 марта 2026 г. | понедельник, 15 июня 2026 г. | понедельник, 21 сентября 2026 г. | четверг, 10 декабря 2026 г.
+ru yQQQ 1-й кв. 2026 г. | 1-й кв. 2026 г. | 2-й кв. 2026 г. | 3-й кв. 2026 г. | 4-й кв. 2026 г.
+ru yQQQQ 1-й квартал 2026 г. | 1-й квартал 2026 г. | 2-й квартал 2026 г. | 3-й квартал 2026 г. | 4-й квартал 2026 г.
+ru H 00 | 07 | 12 | 18 | 23
+ru Hm 00:05 | 07:30 | 12:00 | 18:45 | 23:59
+ru Hms 00:05:09 | 07:30:00 | 12:00:00 | 18:45:00 | 23:59:59
+ru j 00 | 07 | 12 | 18 | 23
+ru jm 00:05 | 07:30 | 12:00 | 18:45 | 23:59
+ru jms 00:05:09 | 07:30:00 | 12:00:00 | 18:45:00 | 23:59:59
+ru m 5 | 30 | 0 | 45 | 59
+ru ms 05:09 | 30:00 | 00:00 | 45:00 | 59:59
+ru s 9 | 0 | 0 | 0 | 59
+ru dd.MM.yyyy 01.01.2026 | 08.03.2026 | 15.06.2026 | 21.09.2026 | 10.12.2026
+ru d MMM 1 янв. | 8 мар. | 15 июн. | 21 сент. | 10 дек.
+ru d MMMM yyyy 1 января 2026 | 8 марта 2026 | 15 июня 2026 | 21 сентября 2026 | 10 декабря 2026
+ru HH:mm 00:05 | 07:30 | 12:00 | 18:45 | 23:59
+ru EEE, d MMM чт, 1 янв. | вс, 8 мар. | пн, 15 июн. | пн, 21 сент. | чт, 10 дек.
+ru # 1 234 567,891
+en true
+en d 1 | 8 | 15 | 21 | 10
+en E Thu | Sun | Mon | Mon | Thu
+en EEEE Thursday | Sunday | Monday | Monday | Thursday
+en LLL Jan | Mar | Jun | Sep | Dec
+en LLLL January | March | June | September | December
+en M 1 | 3 | 6 | 9 | 12
+en Md 1/1 | 3/8 | 6/15 | 9/21 | 12/10
+en MEd Thu, 1/1 | Sun, 3/8 | Mon, 6/15 | Mon, 9/21 | Thu, 12/10
+en MMM Jan | Mar | Jun | Sep | Dec
+en MMMd Jan 1 | Mar 8 | Jun 15 | Sep 21 | Dec 10
+en MMMEd Thu, Jan 1 | Sun, Mar 8 | Mon, Jun 15 | Mon, Sep 21 | Thu, Dec 10
+en MMMM January | March | June | September | December
+en MMMMd January 1 | March 8 | June 15 | September 21 | December 10
+en MMMMEEEEd Thursday, January 1 | Sunday, March 8 | Monday, June 15 | Monday, September 21 | Thursday, December 10
+en QQQ Q1 | Q1 | Q2 | Q3 | Q4
+en QQQQ 1st quarter | 1st quarter | 2nd quarter | 3rd quarter | 4th quarter
+en y 2026 | 2026 | 2026 | 2026 | 2026
+en yM 1/2026 | 3/2026 | 6/2026 | 9/2026 | 12/2026
+en yMd 1/1/2026 | 3/8/2026 | 6/15/2026 | 9/21/2026 | 12/10/2026
+en yMEd Thu, 1/1/2026 | Sun, 3/8/2026 | Mon, 6/15/2026 | Mon, 9/21/2026 | Thu, 12/10/2026
+en yMMM Jan 2026 | Mar 2026 | Jun 2026 | Sep 2026 | Dec 2026
+en yMMMd Jan 1, 2026 | Mar 8, 2026 | Jun 15, 2026 | Sep 21, 2026 | Dec 10, 2026
+en yMMMEd Thu, Jan 1, 2026 | Sun, Mar 8, 2026 | Mon, Jun 15, 2026 | Mon, Sep 21, 2026 | Thu, Dec 10, 2026
+en yMMMM January 2026 | March 2026 | June 2026 | September 2026 | December 2026
+en yMMMMd January 1, 2026 | March 8, 2026 | June 15, 2026 | September 21, 2026 | December 10, 2026
+en yMMMMEEEEd Thursday, January 1, 2026 | Sunday, March 8, 2026 | Monday, June 15, 2026 | Monday, September 21, 2026 | Thursday, December 10, 2026
+en yQQQ Q1 2026 | Q1 2026 | Q2 2026 | Q3 2026 | Q4 2026
+en yQQQQ 1st quarter 2026 | 1st quarter 2026 | 2nd quarter 2026 | 3rd quarter 2026 | 4th quarter 2026
+en H 00 | 07 | 12 | 18 | 23
+en Hm 00:05 | 07:30 | 12:00 | 18:45 | 23:59
+en Hms 00:05:09 | 07:30:00 | 12:00:00 | 18:45:00 | 23:59:59
+en j 12 AM | 7 AM | 12 PM | 6 PM | 11 PM
+en jm 12:05 AM | 7:30 AM | 12:00 PM | 6:45 PM | 11:59 PM
+en jms 12:05:09 AM | 7:30:00 AM | 12:00:00 PM | 6:45:00 PM | 11:59:59 PM
+en m 5 | 30 | 0 | 45 | 59
+en ms 05:09 | 30:00 | 00:00 | 45:00 | 59:59
+en s 9 | 0 | 0 | 0 | 59
+en dd.MM.yyyy 01.01.2026 | 08.03.2026 | 15.06.2026 | 21.09.2026 | 10.12.2026
+en d MMM 1 Jan | 8 Mar | 15 Jun | 21 Sep | 10 Dec
+en d MMMM yyyy 1 January 2026 | 8 March 2026 | 15 June 2026 | 21 September 2026 | 10 December 2026
+en HH:mm 00:05 | 07:30 | 12:00 | 18:45 | 23:59
+en EEE, d MMM Thu, 1 Jan | Sun, 8 Mar | Mon, 15 Jun | Mon, 21 Sep | Thu, 10 Dec
+en # 1,234,567.891
+ka true
+ka d 1 | 8 | 15 | 21 | 10
+ka E ხუთ | კვი | ორშ | ორშ | ხუთ
+ka EEEE ხუთშაბათი | კვირა | ორშაბათი | ორშაბათი | ხუთშაბათი
+ka LLL იან | მარ | ივნ | სექ | დეკ
+ka LLLL იანვარი | მარტი | ივნისი | სექტემბერი | დეკემბერი
+ka M 1 | 3 | 6 | 9 | 12
+ka Md 1.1 | 8.3 | 15.6 | 21.9 | 10.12
+ka MEd ხუთ, 1.1 | კვი, 8.3 | ორშ, 15.6 | ორშ, 21.9 | ხუთ, 10.12
+ka MMM იან | მარ | ივნ | სექ | დეკ
+ka MMMd 1 იან | 8 მარ | 15 ივნ | 21 სექ | 10 დეკ
+ka MMMEd ხუთ, 1 იან | კვი, 8 მარ | ორშ, 15 ივნ | ორშ, 21 სექ | ხუთ, 10 დეკ
+ka MMMM იანვარი | მარტი | ივნისი | სექტემბერი | დეკემბერი
+ka MMMMd 1 იანვარი | 8 მარტი | 15 ივნისი | 21 სექტემბერი | 10 დეკემბერი
+ka MMMMEEEEd ხუთშაბათი, 1 იანვარი | კვირა, 8 მარტი | ორშაბათი, 15 ივნისი | ორშაბათი, 21 სექტემბერი | ხუთშაბათი, 10 დეკემბერი
+ka QQQ I კვ. | I კვ. | II კვ. | III კვ. | IV კვ.
+ka QQQQ I კვარტალი | I კვარტალი | II კვარტალი | III კვარტალი | IV კვარტალი
+ka y 2026 | 2026 | 2026 | 2026 | 2026
+ka yM 1.2026 | 3.2026 | 6.2026 | 9.2026 | 12.2026
+ka yMd 1.1.2026 | 8.3.2026 | 15.6.2026 | 21.9.2026 | 10.12.2026
+ka yMEd ხუთ, 1.1.2026 | კვი, 8.3.2026 | ორშ, 15.6.2026 | ორშ, 21.9.2026 | ხუთ, 10.12.2026
+ka yMMM იან. 2026 | მარ. 2026 | ივნ. 2026 | სექ. 2026 | დეკ. 2026
+ka yMMMd 1 იან. 2026 | 8 მარ. 2026 | 15 ივნ. 2026 | 21 სექ. 2026 | 10 დეკ. 2026
+ka yMMMEd ხუთ, 1 იან. 2026 | კვი, 8 მარ. 2026 | ორშ, 15 ივნ. 2026 | ორშ, 21 სექ. 2026 | ხუთ, 10 დეკ. 2026
+ka yMMMM იანვარი, 2026 | მარტი, 2026 | ივნისი, 2026 | სექტემბერი, 2026 | დეკემბერი, 2026
+ka yMMMMd 1 იანვარი, 2026 | 8 მარტი, 2026 | 15 ივნისი, 2026 | 21 სექტემბერი, 2026 | 10 დეკემბერი, 2026
+ka yMMMMEEEEd ხუთშაბათი, 1 იანვარი, 2026 | კვირა, 8 მარტი, 2026 | ორშაბათი, 15 ივნისი, 2026 | ორშაბათი, 21 სექტემბერი, 2026 | ხუთშაბათი, 10 დეკემბერი, 2026
+ka yQQQ I კვ., 2026 | I კვ., 2026 | II კვ., 2026 | III კვ., 2026 | IV კვ., 2026
+ka yQQQQ I კვარტალი, 2026 | I კვარტალი, 2026 | II კვარტალი, 2026 | III კვარტალი, 2026 | IV კვარტალი, 2026
+ka H 00 | 07 | 12 | 18 | 23
+ka Hm 00:05 | 07:30 | 12:00 | 18:45 | 23:59
+ka Hms 00:05:09 | 07:30:00 | 12:00:00 | 18:45:00 | 23:59:59
+ka j 00 | 07 | 12 | 18 | 23
+ka jm 00:05 | 07:30 | 12:00 | 18:45 | 23:59
+ka jms 00:05:09 | 07:30:00 | 12:00:00 | 18:45:00 | 23:59:59
+ka m 5 | 30 | 0 | 45 | 59
+ka ms 05:09 | 30:00 | 00:00 | 45:00 | 59:59
+ka s 9 | 0 | 0 | 0 | 59
+ka dd.MM.yyyy 01.01.2026 | 08.03.2026 | 15.06.2026 | 21.09.2026 | 10.12.2026
+ka d MMM 1 იან | 8 მარ | 15 ივნ | 21 სექ | 10 დეკ
+ka d MMMM yyyy 1 იანვარი 2026 | 8 მარტი 2026 | 15 ივნისი 2026 | 21 სექტემბერი 2026 | 10 დეკემბერი 2026
+ka HH:mm 00:05 | 07:30 | 12:00 | 18:45 | 23:59
+ka EEE, d MMM ხუთ, 1 იან | კვი, 8 მარ | ორშ, 15 ივნ | ორშ, 21 სექ | ხუთ, 10 დეკ
+ka # 1 234 567,891
+zh true
+zh d 1日 | 8日 | 15日 | 21日 | 10日
+zh E 周四 | 周日 | 周一 | 周一 | 周四
+zh EEEE 星期四 | 星期日 | 星期一 | 星期一 | 星期四
+zh LLL 1月 | 3月 | 6月 | 9月 | 12月
+zh LLLL 一月 | 三月 | 六月 | 九月 | 十二月
+zh M 1月 | 3月 | 6月 | 9月 | 12月
+zh Md 1/1 | 3/8 | 6/15 | 9/21 | 12/10
+zh MEd 1/1周四 | 3/8周日 | 6/15周一 | 9/21周一 | 12/10周四
+zh MMM 1月 | 3月 | 6月 | 9月 | 12月
+zh MMMd 1月1日 | 3月8日 | 6月15日 | 9月21日 | 12月10日
+zh MMMEd 1月1日周四 | 3月8日周日 | 6月15日周一 | 9月21日周一 | 12月10日周四
+zh MMMM 一月 | 三月 | 六月 | 九月 | 十二月
+zh MMMMd 1月1日 | 3月8日 | 6月15日 | 9月21日 | 12月10日
+zh MMMMEEEEd 1月1日星期四 | 3月8日星期日 | 6月15日星期一 | 9月21日星期一 | 12月10日星期四
+zh QQQ 1季度 | 1季度 | 2季度 | 3季度 | 4季度
+zh QQQQ 第一季度 | 第一季度 | 第二季度 | 第三季度 | 第四季度
+zh y 2026年 | 2026年 | 2026年 | 2026年 | 2026年
+zh yM 2026年1月 | 2026年3月 | 2026年6月 | 2026年9月 | 2026年12月
+zh yMd 2026/1/1 | 2026/3/8 | 2026/6/15 | 2026/9/21 | 2026/12/10
+zh yMEd 2026/1/1周四 | 2026/3/8周日 | 2026/6/15周一 | 2026/9/21周一 | 2026/12/10周四
+zh yMMM 2026年1月 | 2026年3月 | 2026年6月 | 2026年9月 | 2026年12月
+zh yMMMd 2026年1月1日 | 2026年3月8日 | 2026年6月15日 | 2026年9月21日 | 2026年12月10日
+zh yMMMEd 2026年1月1日周四 | 2026年3月8日周日 | 2026年6月15日周一 | 2026年9月21日周一 | 2026年12月10日周四
+zh yMMMM 2026年1月 | 2026年3月 | 2026年6月 | 2026年9月 | 2026年12月
+zh yMMMMd 2026年1月1日 | 2026年3月8日 | 2026年6月15日 | 2026年9月21日 | 2026年12月10日
+zh yMMMMEEEEd 2026年1月1日星期四 | 2026年3月8日星期日 | 2026年6月15日星期一 | 2026年9月21日星期一 | 2026年12月10日星期四
+zh yQQQ 2026年第1季度 | 2026年第1季度 | 2026年第2季度 | 2026年第3季度 | 2026年第4季度
+zh yQQQQ 2026年第1季度 | 2026年第1季度 | 2026年第2季度 | 2026年第3季度 | 2026年第4季度
+zh H 0时 | 7时 | 12时 | 18时 | 23时
+zh Hm 00:05 | 07:30 | 12:00 | 18:45 | 23:59
+zh Hms 00:05:09 | 07:30:00 | 12:00:00 | 18:45:00 | 23:59:59
+zh j 0时 | 7时 | 12时 | 18时 | 23时
+zh jm 00:05 | 07:30 | 12:00 | 18:45 | 23:59
+zh jms 00:05:09 | 07:30:00 | 12:00:00 | 18:45:00 | 23:59:59
+zh m 5 | 30 | 0 | 45 | 59
+zh ms 05:09 | 30:00 | 00:00 | 45:00 | 59:59
+zh s 9 | 0 | 0 | 0 | 59
+zh dd.MM.yyyy 01.01.2026 | 08.03.2026 | 15.06.2026 | 21.09.2026 | 10.12.2026
+zh d MMM 1 1月 | 8 3月 | 15 6月 | 21 9月 | 10 12月
+zh d MMMM yyyy 1 一月 2026 | 8 三月 2026 | 15 六月 2026 | 21 九月 2026 | 10 十二月 2026
+zh HH:mm 00:05 | 07:30 | 12:00 | 18:45 | 23:59
+zh EEE, d MMM 周四, 1 1月 | 周日, 8 3月 | 周一, 15 6月 | 周一, 21 9月 | 周四, 10 12月
+zh # 1,234,567.891
+zh_CN true
+zh_CN d 1日 | 8日 | 15日 | 21日 | 10日
+zh_CN E 周四 | 周日 | 周一 | 周一 | 周四
+zh_CN EEEE 星期四 | 星期日 | 星期一 | 星期一 | 星期四
+zh_CN LLL 1月 | 3月 | 6月 | 9月 | 12月
+zh_CN LLLL 一月 | 三月 | 六月 | 九月 | 十二月
+zh_CN M 1月 | 3月 | 6月 | 9月 | 12月
+zh_CN Md 1/1 | 3/8 | 6/15 | 9/21 | 12/10
+zh_CN MEd 1/1周四 | 3/8周日 | 6/15周一 | 9/21周一 | 12/10周四
+zh_CN MMM 1月 | 3月 | 6月 | 9月 | 12月
+zh_CN MMMd 1月1日 | 3月8日 | 6月15日 | 9月21日 | 12月10日
+zh_CN MMMEd 1月1日周四 | 3月8日周日 | 6月15日周一 | 9月21日周一 | 12月10日周四
+zh_CN MMMM 一月 | 三月 | 六月 | 九月 | 十二月
+zh_CN MMMMd 1月1日 | 3月8日 | 6月15日 | 9月21日 | 12月10日
+zh_CN MMMMEEEEd 1月1日星期四 | 3月8日星期日 | 6月15日星期一 | 9月21日星期一 | 12月10日星期四
+zh_CN QQQ 1季度 | 1季度 | 2季度 | 3季度 | 4季度
+zh_CN QQQQ 第一季度 | 第一季度 | 第二季度 | 第三季度 | 第四季度
+zh_CN y 2026年 | 2026年 | 2026年 | 2026年 | 2026年
+zh_CN yM 2026/1 | 2026/3 | 2026/6 | 2026/9 | 2026/12
+zh_CN yMd 2026/1/1 | 2026/3/8 | 2026/6/15 | 2026/9/21 | 2026/12/10
+zh_CN yMEd 2026/1/1周四 | 2026/3/8周日 | 2026/6/15周一 | 2026/9/21周一 | 2026/12/10周四
+zh_CN yMMM 2026年1月 | 2026年3月 | 2026年6月 | 2026年9月 | 2026年12月
+zh_CN yMMMd 2026年1月1日 | 2026年3月8日 | 2026年6月15日 | 2026年9月21日 | 2026年12月10日
+zh_CN yMMMEd 2026年1月1日周四 | 2026年3月8日周日 | 2026年6月15日周一 | 2026年9月21日周一 | 2026年12月10日周四
+zh_CN yMMMM 2026年1月 | 2026年3月 | 2026年6月 | 2026年9月 | 2026年12月
+zh_CN yMMMMd 2026年1月1日 | 2026年3月8日 | 2026年6月15日 | 2026年9月21日 | 2026年12月10日
+zh_CN yMMMMEEEEd 2026年1月1日星期四 | 2026年3月8日星期日 | 2026年6月15日星期一 | 2026年9月21日星期一 | 2026年12月10日星期四
+zh_CN yQQQ 2026年第1季度 | 2026年第1季度 | 2026年第2季度 | 2026年第3季度 | 2026年第4季度
+zh_CN yQQQQ 2026年第1季度 | 2026年第1季度 | 2026年第2季度 | 2026年第3季度 | 2026年第4季度
+zh_CN H 0时 | 7时 | 12时 | 18时 | 23时
+zh_CN Hm 00:05 | 07:30 | 12:00 | 18:45 | 23:59
+zh_CN Hms 00:05:09 | 07:30:00 | 12:00:00 | 18:45:00 | 23:59:59
+zh_CN j 0时 | 7时 | 12时 | 18时 | 23时
+zh_CN jm 00:05 | 07:30 | 12:00 | 18:45 | 23:59
+zh_CN jms 00:05:09 | 07:30:00 | 12:00:00 | 18:45:00 | 23:59:59
+zh_CN m 5 | 30 | 0 | 45 | 59
+zh_CN ms 05:09 | 30:00 | 00:00 | 45:00 | 59:59
+zh_CN s 9 | 0 | 0 | 0 | 59
+zh_CN dd.MM.yyyy 01.01.2026 | 08.03.2026 | 15.06.2026 | 21.09.2026 | 10.12.2026
+zh_CN d MMM 1 1月 | 8 3月 | 15 6月 | 21 9月 | 10 12月
+zh_CN d MMMM yyyy 1 一月 2026 | 8 三月 2026 | 15 六月 2026 | 21 九月 2026 | 10 十二月 2026
+zh_CN HH:mm 00:05 | 07:30 | 12:00 | 18:45 | 23:59
+zh_CN EEE, d MMM 周四, 1 1月 | 周日, 8 3月 | 周一, 15 6月 | 周一, 21 9月 | 周四, 10 12月
+zh_CN # 1,234,567.891
+en_US true
+en_US d 1 | 8 | 15 | 21 | 10
+en_US E Thu | Sun | Mon | Mon | Thu
+en_US EEEE Thursday | Sunday | Monday | Monday | Thursday
+en_US LLL Jan | Mar | Jun | Sep | Dec
+en_US LLLL January | March | June | September | December
+en_US M 1 | 3 | 6 | 9 | 12
+en_US Md 1/1 | 3/8 | 6/15 | 9/21 | 12/10
+en_US MEd Thu, 1/1 | Sun, 3/8 | Mon, 6/15 | Mon, 9/21 | Thu, 12/10
+en_US MMM Jan | Mar | Jun | Sep | Dec
+en_US MMMd Jan 1 | Mar 8 | Jun 15 | Sep 21 | Dec 10
+en_US MMMEd Thu, Jan 1 | Sun, Mar 8 | Mon, Jun 15 | Mon, Sep 21 | Thu, Dec 10
+en_US MMMM January | March | June | September | December
+en_US MMMMd January 1 | March 8 | June 15 | September 21 | December 10
+en_US MMMMEEEEd Thursday, January 1 | Sunday, March 8 | Monday, June 15 | Monday, September 21 | Thursday, December 10
+en_US QQQ Q1 | Q1 | Q2 | Q3 | Q4
+en_US QQQQ 1st quarter | 1st quarter | 2nd quarter | 3rd quarter | 4th quarter
+en_US y 2026 | 2026 | 2026 | 2026 | 2026
+en_US yM 1/2026 | 3/2026 | 6/2026 | 9/2026 | 12/2026
+en_US yMd 1/1/2026 | 3/8/2026 | 6/15/2026 | 9/21/2026 | 12/10/2026
+en_US yMEd Thu, 1/1/2026 | Sun, 3/8/2026 | Mon, 6/15/2026 | Mon, 9/21/2026 | Thu, 12/10/2026
+en_US yMMM Jan 2026 | Mar 2026 | Jun 2026 | Sep 2026 | Dec 2026
+en_US yMMMd Jan 1, 2026 | Mar 8, 2026 | Jun 15, 2026 | Sep 21, 2026 | Dec 10, 2026
+en_US yMMMEd Thu, Jan 1, 2026 | Sun, Mar 8, 2026 | Mon, Jun 15, 2026 | Mon, Sep 21, 2026 | Thu, Dec 10, 2026
+en_US yMMMM January 2026 | March 2026 | June 2026 | September 2026 | December 2026
+en_US yMMMMd January 1, 2026 | March 8, 2026 | June 15, 2026 | September 21, 2026 | December 10, 2026
+en_US yMMMMEEEEd Thursday, January 1, 2026 | Sunday, March 8, 2026 | Monday, June 15, 2026 | Monday, September 21, 2026 | Thursday, December 10, 2026
+en_US yQQQ Q1 2026 | Q1 2026 | Q2 2026 | Q3 2026 | Q4 2026
+en_US yQQQQ 1st quarter 2026 | 1st quarter 2026 | 2nd quarter 2026 | 3rd quarter 2026 | 4th quarter 2026
+en_US H 00 | 07 | 12 | 18 | 23
+en_US Hm 00:05 | 07:30 | 12:00 | 18:45 | 23:59
+en_US Hms 00:05:09 | 07:30:00 | 12:00:00 | 18:45:00 | 23:59:59
+en_US j 12 AM | 7 AM | 12 PM | 6 PM | 11 PM
+en_US jm 12:05 AM | 7:30 AM | 12:00 PM | 6:45 PM | 11:59 PM
+en_US jms 12:05:09 AM | 7:30:00 AM | 12:00:00 PM | 6:45:00 PM | 11:59:59 PM
+en_US m 5 | 30 | 0 | 45 | 59
+en_US ms 05:09 | 30:00 | 00:00 | 45:00 | 59:59
+en_US s 9 | 0 | 0 | 0 | 59
+en_US dd.MM.yyyy 01.01.2026 | 08.03.2026 | 15.06.2026 | 21.09.2026 | 10.12.2026
+en_US d MMM 1 Jan | 8 Mar | 15 Jun | 21 Sep | 10 Dec
+en_US d MMMM yyyy 1 January 2026 | 8 March 2026 | 15 June 2026 | 21 September 2026 | 10 December 2026
+en_US HH:mm 00:05 | 07:30 | 12:00 | 18:45 | 23:59
+en_US EEE, d MMM Thu, 1 Jan | Sun, 8 Mar | Mon, 15 Jun | Mon, 21 Sep | Thu, 10 Dec
+en_US # 1,234,567.891

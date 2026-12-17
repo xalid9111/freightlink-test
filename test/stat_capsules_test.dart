@@ -88,17 +88,16 @@ void main() {
     expect(m, contains('truckAdsCountProvider'));
     expect(m, contains('LoadsSection.carriers'), reason: 'a tap on carriers opens Daşıyıcılar');
     expect(m, contains('fit: BoxFit.scaleDown'), reason: 'never cut on a narrow phone');
-    // Left right under the slogan, "CANLI" as a capsule on the same line on
-    // the right, both ABOVE the map (owner's picture, 23.11.2026).
+    // Left right under the slogan, ABOVE the map (owner's picture,
+    // 23.11.2026); "CANLI" gone from the phone (owner, 17.12.2026).
     final slogan = m.indexOf("ValueKey('home-slogan')");
     final row = m.indexOf("ValueKey('stat-row')");
-    final live = m.indexOf("LiveCapsule(label: strings.t('map_live_badge'), height: StatCapsule.height");
     final map = m.indexOf("ValueKey('home-road-room')");
-    expect(slogan > 0 && slogan < row && row < a && c < live && live < map, isTrue);
-    // Never past the slogan's right end; "CANLI" as wide as a counter.
+    expect(slogan > 0 && slogan < row && row < a && c < map, isTrue);
+    expect(m.contains('LiveCapsule('), isFalse, reason: 'no "CANLI" on the phone');
+    // Never past the slogan's right end.
     expect(m, contains('final statScale = rowWidth > sloganWidth ? sloganWidth / rowWidth : 1.0;'));
     expect(m, contains('width: rowWidth * statScale,'));
-    expect(m, contains('width: StatCapsule.minWidth * statScale,'), reason: '"CANLI" shrinks with them');
     final p = File('lib/features/cargo/presentation/providers/cargo_providers.dart').readAsStringSync();
     expect(p, contains(".from('empty_truck_ads')"));
     expect(p, contains(".eq('status', 'active')"));

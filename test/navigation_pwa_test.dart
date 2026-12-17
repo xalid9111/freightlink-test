@@ -59,10 +59,20 @@ void main() {
     });
     // Owner, 24.10.2026 (iPhone 11 Pro, Home Screen app): taps landed
     // about one status-bar height off. Solid status bar + page reset.
-    test('Home Screen app: solid status bar, taps hit the button', () {
+    // Owner, 17.12.2026: the ground behind the clock — black-translucent
+    // again, ONLY because the app is built with Flutter 3.50+, whose engine
+    // keeps viewport-fit=cover (the 3.35 engine dropped it: the tap shift).
+    test('Home Screen app: see-through bar only with an engine that keeps viewport-fit', () {
       final index = _read('web/index.html');
-      expect(index.contains('content="black-translucent"'), isFalse);
-      expect(index.contains('<meta name="apple-mobile-web-app-status-bar-style" content="black">'), isTrue);
+      expect(index.contains('<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'), isTrue);
+      expect(index, contains('viewport-fit=cover'));
+      // By day the solid light bar (dark clock on light ground).
+      expect(index, contains("setAttribute('content', 'default')"));
+      for (final wf in ['.github/workflows/deploy.yml', '.github/workflows/autofix-ci.yml']) {
+        final m = RegExp(r"flutter-version: '?3\.(\d+)\.").firstMatch(_read(wf));
+        expect(m, isNotNull, reason: wf);
+        expect(int.parse(m!.group(1)!), greaterThanOrEqualTo(50), reason: '$wf: viewport-fit=cover needs Flutter 3.50+');
+      }
       final guard = _read('web/pwa_guard.js');
       expect(guard.contains('function unshift()'), isTrue);
       expect(guard.contains('if (typing()) return;'), isTrue);

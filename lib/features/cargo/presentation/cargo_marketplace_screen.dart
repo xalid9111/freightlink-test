@@ -188,15 +188,17 @@ class CargoMarketplaceScreen extends ConsumerWidget {
     return Scaffold(
       // "Add load" moved to the bottom navigation bar.
       // The road picture is the whole page's background (owner, 17.12.2026:
-      // "Rəsmi bütün arxa fon olaraq düzəlt"): it stands still behind the
-      // scrolling page, in its own layer (drawn once, only moved on screen).
+      // "Rəsmi bütün arxa fon olaraq düzəlt"), in its own layer (drawn once,
+      // only moved on screen). At night it scrolls with the page (owner,
+      // 17.12.2026: "Gecə fonunu sürüşən et. Rəsm sabit qalmasın").
       body: Stack(children: [
         const Positioned.fill(child: RepaintBoundary(child: HomeRoadScene())),
         NotificationListener<ScrollNotification>(
           // By day the picture gives way to white as the page scrolls
-          // (HomeRoadScene.scrolled; owner's choice B, 17.12.2026).
+          // (owner's choice B), at night it moves up with the page
+          // (HomeRoadScene.scrolled, 17.12.2026).
           onNotification: (n) {
-            if (n.depth == 0 && AppColors.isDay) HomeRoadScene.scrolled.value = n.metrics.pixels;
+            if (n.depth == 0) HomeRoadScene.scrolled.value = n.metrics.pixels;
             return false;
           },
           child: RefreshIndicator(
@@ -509,6 +511,8 @@ class _Hero extends ConsumerWidget {
           // counters (real numbers from the database): aktiv yük · qeydiyyatlı
           // istifadəçi · Daşıyıcılar bölməsindəki daşıyıcı (22.11.2026); never
           // cut, a long number only shrinks the row on a very narrow phone.
+          // "CANLI" is gone from the phone (owner, 17.12.2026: "Canlı
+          // knopkasını sil"); the counters keep their place.
           const SizedBox(height: kStatRowTop),
           Padding(
             key: const ValueKey('stat-row'),
@@ -557,14 +561,6 @@ class _Hero extends ConsumerWidget {
                       ]),
                     ),
                     ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                SizedBox(
-                  width: StatCapsule.minWidth * statScale,
-                  height: StatCapsule.height * statScale,
-                  child: FittedBox(
-                    child: LiveCapsule(label: strings.t('map_live_badge'), height: StatCapsule.height, width: StatCapsule.minWidth),
                   ),
                 ),
               ],
@@ -620,20 +616,26 @@ class _Hero extends ConsumerWidget {
 /// The road behind the phone's whole Yüklər page (owner's pictures and
 /// words, 17.12.2026: the map out, "rəsmi bütün arxa fon olaraq düzəlt"):
 /// the night road at night, the day road by day, filling the screen from its
-/// top (sky, mountains, the truck where the map was) and standing still
-/// while the page scrolls. By day (owner's choice B: "gündüz şəkil yuxarıda,
+/// top (sky, mountains, the truck where the map was). By day (owner's choice B: "gündüz şəkil yuxarıda,
 /// aşağı ağa keçsin") the picture is seen only on top and turns into the
 /// day page's white under the truck, and as the page scrolls the whole
 /// picture gives way to white ([scrolled]), so the day's dark texts always
-/// stand on white. The night keeps the whole picture.
+/// stand on white. The night keeps the whole picture and it scrolls with the
+/// page (owner, 17.12.2026: "Gecə fonunu sürüşən et. Rəsm sabit qalmasın"):
+/// moved up by exactly the scrolled distance, its lower edge fading into the
+/// page colour, which stands under it once it has gone up.
 class HomeRoadScene extends StatelessWidget {
   const HomeRoadScene({super.key});
 
-  /// How far the Yüklər page is scrolled (set only by day).
+  /// How far the Yüklər page is scrolled.
   static final ValueNotifier<double> scrolled = ValueNotifier<double>(0);
 
   /// Scrolled this far, the day picture is all white.
   static const dayFadeAfter = 260.0;
+
+  /// How far the night picture goes up: the scrolled distance (a pull-down
+  /// at the top never moves it down).
+  static double nightShift(double px) => px < 0 ? 0 : px;
 
   static String assetFor({required bool day}) =>
       day ? 'assets/images/home_road_day.jpg' : 'assets/images/home_road_night.jpg';
@@ -642,18 +644,47 @@ class HomeRoadScene extends StatelessWidget {
   Widget build(BuildContext context) {
     final day = AppColors.isDay;
     final white = AppColors.background;
-    return Stack(fit: StackFit.expand, children: [
-      DecoratedBox(
-        key: const ValueKey('home-road-scene'),
-        decoration: BoxDecoration(
-          color: white,
-          image: DecorationImage(
-            image: AssetImage(assetFor(day: day)),
-            fit: BoxFit.cover,
-            alignment: Alignment.topCenter,
-          ),
+    final picture = DecoratedBox(
+      key: const ValueKey('home-road-scene'),
+      decoration: BoxDecoration(
+        color: day ? white : null,
+        image: DecorationImage(
+          image: AssetImage(assetFor(day: day)),
+          fit: BoxFit.cover,
+          alignment: Alignment.topCenter,
         ),
       ),
+    );
+    if (!day) {
+      return ColoredBox(
+        color: white,
+        child: ValueListenableBuilder<double>(
+          valueListenable: scrolled,
+          builder: (_, px, child) => Transform.translate(
+            key: const ValueKey('home-road-night-scroll'),
+            offset: Offset(0, -nightShift(px)),
+            child: child,
+          ),
+          child: Stack(fit: StackFit.expand, children: [
+            picture,
+            // The lower edge melts into the page colour.
+            DecoratedBox(
+              key: const ValueKey('home-road-night-edge'),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: const [0.0, 0.85, 1.0],
+                  colors: [white.withValues(alpha: 0), white.withValues(alpha: 0), white],
+                ),
+              ),
+            ),
+          ]),
+        ),
+      );
+    }
+    return Stack(fit: StackFit.expand, children: [
+      picture,
       if (day) ...[
         // On top the picture, under the truck white.
         DecoratedBox(

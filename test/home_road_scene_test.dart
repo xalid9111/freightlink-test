@@ -42,6 +42,28 @@ void main() {
     HomeRoadScene.scrolled.value = 0;
   });
 
+  testWidgets('night: the picture scrolls with the page (owner, 17.12.2026)', (t) async {
+    AppColors.use(AppPalette.dark);
+    await t.pumpWidget(const MaterialApp(home: HomeRoadScene()));
+    double shift() => t.widget<Transform>(find.byKey(const ValueKey('home-road-night-scroll'))).transform.getTranslation().y;
+    expect(find.byKey(const ValueKey('home-road-night-edge')), findsOneWidget);
+    HomeRoadScene.scrolled.value = 0;
+    await t.pump();
+    expect(shift(), 0);
+    HomeRoadScene.scrolled.value = 300;
+    await t.pump();
+    expect(shift(), -300);
+    HomeRoadScene.scrolled.value = -40; // iOS pull-down at the top
+    await t.pump();
+    expect(shift(), 0);
+    HomeRoadScene.scrolled.value = 0;
+  });
+
+  test('wired: the scroll reaches the picture by night and by day', () {
+    final m = File('lib/features/cargo/presentation/cargo_marketplace_screen.dart').readAsStringSync();
+    expect(m, contains('if (n.depth == 0) HomeRoadScene.scrolled.value = n.metrics.pixels;'));
+  });
+
   test('wired: behind the whole page, the map gone, its room kept; the computer unchanged', () {
     final m = File('lib/features/cargo/presentation/cargo_marketplace_screen.dart').readAsStringSync();
     expect(m, contains('const Positioned.fill(child: RepaintBoundary(child: HomeRoadScene())),'));

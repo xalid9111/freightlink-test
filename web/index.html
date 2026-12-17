@@ -25,14 +25,16 @@
        link below are required IN ADDITION TO the manifest, not instead
        of it. -->
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <!-- NOT "black-translucent" (owner, 24.10.2026, iPhone 11 Pro, app on
-       the Home Screen): the page then lies under the status bar, but
-       Flutter replaces the viewport tag without viewport-fit=cover, so
-       taps landed about one status-bar height off — a button only
-       opened when touched slightly above it. With a solid bar the page
-       starts below it and taps hit exactly. Day mode: light bar (set
-       below, before the first paint). -->
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <!-- "black-translucent" (owner, 17.12.2026: the page's ground runs up
+       behind the clock in the Home Screen app). It was refused on
+       24.10.2026 because Flutter 3.35 rewrote the viewport tag WITHOUT
+       viewport-fit=cover and taps landed a status bar's height off; since
+       Flutter 3.50 the engine keeps viewport-fit=cover (deploy.yml /
+       autofix-ci.yml build with 3.50.3), so the app gets the bar's height
+       as MediaQuery.padding.top and keeps its texts / buttons below it.
+       Day mode: the solid light bar with dark icons ("default", set below
+       before the first paint), so the clock stays readable. -->
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="TırLink">
   <!-- TIR Link icons (owner, 14.11.2026): new file names so no browser or
        iPhone keeps the old orange icon from its cache. -->
