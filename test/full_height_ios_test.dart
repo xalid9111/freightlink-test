@@ -37,6 +37,12 @@ void main() {
     expect(guard, greaterThan(0), reason: 'only standalone + the see-through bar');
     expect(html, contains('html.fl-full,html.fl-full body{bottom:auto!important;height:var(--fl-full-h)!important;}'));
     expect(html, contains('gap = portrait && g >= 18 && g <= 64 ? g : 0;'));
+    // visualViewport stays the browser's own (owner, 17.12.2026: the
+    // floating bar was cut — Flutter took the larger, 44 pt too tall).
+    expect(html.contains("Object.defineProperty(vv, 'height'"), isFalse);
+    // The first-screen blur test: the address written again once, unchanged.
+    expect(html, contains("history.replaceState(history.state, '', location.href)"));
+    expect(html, contains('if (window.flAfterFirstFrame) { window.flAfterFirstFrame(); window.flAfterFirstFrame = null; }'));
     expect(html.contains('flStatusBarRoom'), isFalse, reason: 'the top is Flutter 3.50\'s own env() room');
     // Since Flutter 3.50 (owner, 17.12.2026): the see-through bar in the
     // meta itself, no JS switch / height tricks (navigation_pwa_test).
