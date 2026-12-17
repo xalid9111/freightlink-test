@@ -293,6 +293,14 @@ files to the owner separately (they are run by hand in the SQL editor).
   status_bar_* stay and simply give no room.
 - Night (dark) theme is the default and its look never changes; Day
   mode (owner, 18.10.2026) is chosen in Settings and kept on the device.
+  Also on the Profil header (owner's picture, 17.12.2026: "gecə gündüz
+  düyməsini bura yerləşdir. Ayarlarda olması tapılmasını çətinləşdirir"):
+  DayNightToggle (core/widgets/day_night_toggle.dart) left of the bell — by
+  day the orange capsule with the sun and the white knob on the right, at
+  night the dark capsule with the moon and the knob on the left; a tap
+  slides the knob, then chooseTheme (the same as Ayarlar, which keeps its
+  choice); the "Profil" title only shrinks when the row is too narrow
+  (day_night_toggle_test.dart).
   Night colours (owner, 29.10.2026, 0076): only the admin changes them,
   in Admin → Dizayn və Rənglər (Klassik FreightLink = the old night,
   Bordo Premium, own named combinations; Önizlə on one device, Yayımla
