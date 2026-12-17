@@ -43,6 +43,7 @@ import '../../finance/presentation/finance_providers.dart';
 import '../../admin/presentation/head_admin.dart';
 import '../../support/support.dart';
 import '../../../core/utils/light_image.dart' show LightNetworkImage;
+import '../../../core/widgets/day_night_toggle.dart';
 
 /// Profile (owner's design): title + settings gear, a card with photo,
 /// name, role · country and badges, a contact card (e-mail / phone), the
@@ -107,9 +108,21 @@ class ProfileScreen extends ConsumerWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(strings.t('profile_title'),
-                          style: TextStyle(fontSize: 30, fontWeight: FontWeight.w600, color: AppColors.text)),
+                      // Shrinks only when the row is too narrow for it (a long
+                      // language next to the day / night switch), never wraps.
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(strings.t('profile_title'),
+                            maxLines: 1,
+                            style: TextStyle(fontSize: 30, fontWeight: FontWeight.w600, color: AppColors.text)),
+                      ),
                     ),
+                    // Gecə / gündüz right here, not only in Ayarlar (owner's
+                    // picture, 17.12.2026), left of the bell.
+                    const SizedBox(width: 8),
+                    DayNightToggle(strings: strings),
+                    const SizedBox(width: 10),
                     // "Bildirişlər" left of the heart (owner, 17.11.2026).
                     NoticeBell(
                       strings: strings,
