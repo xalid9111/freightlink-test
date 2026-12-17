@@ -69,6 +69,26 @@ final conversationMessagesProvider = StreamProvider.autoDispose.family<List<Mess
 /// ONE live subscription to the messages I received (before, the unread
 /// count and the per-chat badges each opened their own identical channel
 /// and each downloaded the full list).
+/// What a received message shows anywhere (badges, sound, Mesajlar): an
+/// unchanged key = nothing to rebuild after the 20 s read (17.12.2026).
+String receivedMessageKey(MessageModel m) => [
+      m.id,
+      m.readAt?.toIso8601String(),
+      m.deletedAt?.toIso8601String(),
+      m.deletedSilent,
+      m.blockedDrop,
+      m.message,
+      m.attachmentId,
+      m.attachmentPath,
+      m.attachmentType,
+      m.attachmentName,
+      m.attachmentSize,
+      m.audioDurationMs,
+      m.conversationId,
+      m.senderId,
+      m.createdAt.toIso8601String(),
+    ].join('\u0002');
+
 final receivedMessagesProvider = StreamProvider<List<MessageModel>>((ref) {
   final uid = ref.watch(currentUserIdProvider);
   if (uid == null) return Stream.value(const <MessageModel>[]);
@@ -80,7 +100,7 @@ final receivedMessagesProvider = StreamProvider<List<MessageModel>>((ref) {
   // A message from someone I blocked (0136) is not mine to see: no badge,
   // no sound.
   return StartupSteps.after(
-      1, () => liveWithResync(ref, () => repo.watchReceived(uid), () => repo.fetchReceived(uid), every: const Duration(seconds: 20), firstReadAfter: kFirstResyncAfter)
+      1, () => liveWithResync(ref, () => repo.watchReceived(uid), () => repo.fetchReceived(uid), every: const Duration(seconds: 20), firstReadAfter: kFirstResyncAfter, keyOf: receivedMessageKey)
           .map(withoutBlockedDrops));
 });
 

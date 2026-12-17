@@ -855,6 +855,13 @@ files to the owner separately (they are run by hand in the SQL editor).
   index.html reads the Baş admin's phone icon from its 512 px light copy
   (lightIconUrl, also "supabase.co//storage" addresses; the original when
   refused) — 238 → 10 KB, the built icons the same (light_icon_flags_test).
+  The 20 s re-reads (owner's iPhone meter, 17.12.2026: Profil 30 fps / a
+  534 ms stop, a 507 ms tap, Yüklər 396 ms — each while messages 101 KB /
+  notices 48 KB were read again): liveWithResync keyOf — a periodic read
+  whose rows carry the same keys (receivedMessageKey, noticeKey) as the list
+  last given out is not given out again, so badges, sound, Mesajlar and the
+  bell are not rebuilt for nothing; any change still goes out at once, the
+  read itself (sound reliability, 13.11.2026) stays (live_resync_test).
   Turbo.az-style loading (owner, 09.11.2026): Yüklər shows its first rows
   from a small first answer (every VIP / Premium / İrəli çək load + the 24
   newest, cargo_feed_first.dart) while the full feed (unchanged) loads; only

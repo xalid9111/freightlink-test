@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -275,13 +276,18 @@ class NoticesRepository {
 
 final noticesRepositoryProvider = Provider<NoticesRepository>((ref) => NoticesRepository());
 
+/// What a notice shows (the list, the bell's count): an unchanged key =
+/// nothing to rebuild after the 20 s read (17.12.2026).
+String noticeKey(AppNotice n) =>
+    [n.id, n.type, n.title, n.body, n.isRead, n.createdAt?.toIso8601String(), jsonEncode(n.data)].join('\u0002');
+
 /// My notices: realtime + a server read every 20 s (never waits for
 /// realtime alone); opened on Yüklər it starts with the messages (step 1).
 final myNoticesProvider = StreamProvider<List<AppNotice>>((ref) {
   final uid = ref.watch(currentUserIdProvider);
   if (uid == null) return Stream.value(const <AppNotice>[]);
   final repo = ref.watch(noticesRepositoryProvider);
-  return StartupSteps.after(1, () => liveWithResync(ref, () => repo.watch(uid), () => repo.fetch(uid), every: const Duration(seconds: 20), firstReadAfter: kFirstResyncAfter));
+  return StartupSteps.after(1, () => liveWithResync(ref, () => repo.watch(uid), () => repo.fetch(uid), every: const Duration(seconds: 20), firstReadAfter: kFirstResyncAfter, keyOf: noticeKey));
 });
 
 /// The settled action notices; asked again only when the set of action
