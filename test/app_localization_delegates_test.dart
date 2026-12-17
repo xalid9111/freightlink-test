@@ -89,8 +89,19 @@ void main() {
     ]);
     final flutterIntl = _intlPrint();
 
-    expect(own, flutter);
-    expect(ownIntl, flutterIntl, reason: 'the app\'s own DateFormat calls must not change');
+    // The app's texts as Flutter 3.35.4's own delegates gave them (written
+    // with that SDK, where own == Flutter's was checked): Flutter 3.50 changed some of its own date tables (tr
+    // "1 Ocak Per" for "1 Oca Per"), the app keeps its copied tables, so
+    // what the app shows stays exactly as before the SDK update.
+    final kept = File('test/fixtures/app_localization_own.txt');
+    if (Platform.environment['WRITE_L10N_FIXTURE'] == '1') kept.writeAsStringSync(own);
+    expect(own, kept.readAsStringSync());
+    expect(flutter, isNotEmpty);
+    // The app's own DateFormat calls: also as with Flutter 3.35.4.
+    final keptIntl = File('test/fixtures/app_localization_intl.txt');
+    if (Platform.environment['WRITE_L10N_FIXTURE'] == '1') keptIntl.writeAsStringSync(ownIntl);
+    expect(ownIntl, keptIntl.readAsStringSync(), reason: 'the app\'s own DateFormat calls must not change');
+    expect(flutterIntl, isNotEmpty);
     expect(own, contains('MaterialLocalizationAz'));
     expect(own, contains('MaterialLocalizationZh'));
   });

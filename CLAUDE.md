@@ -53,7 +53,7 @@ permission first.
 
 | Piece | Where | What it does |
 |---|---|---|
-| Source | this folder (Flutter 3.35.4 web/PWA, Riverpod, go_router, Supabase) | |
+| Source | this folder (Flutter 3.50.3 web/PWA since 17.12.2026, was 3.35.4; Riverpod, go_router, Supabase) | |
 | Delivery | `xalid9111/freightlink-test` on GitHub | the repo holds the sources directly (no ZIP). Changes arrive as a branch + pull request into `main` |
 | Deploy | repo `.github/workflows/deploy.yml` ("Deploy FreightLink Web") | `flutter build web` from the repo root, publishes `build/web` to GitHub Pages on the owner's domain **https://tirlink.app** (`--base-href "/"`; owner, 13.11.2026 — Porkbun DNS: GitHub's four A records, the TXT check, `www` CNAME; the old `/freightlink-test/` base href made the domain open on a black screen). Must trigger on **push to `main` only** (`on: push: branches: [main]`) — verify this whenever the deploy file changes |
 | Quality gate | repo `.github/workflows/autofix-ci.yml` (reference copy: `docs/autofix/autofix-ci.yml`) | every branch / PR: static checks, SQL/RLS tests on a throw-away Postgres, `flutter analyze`, `flutter test`, `flutter build web`; result also in Admin → AutoFix |
@@ -291,6 +291,20 @@ files to the owner separately (they are run by hand in the SQL editor).
   see-through block in index.html (flStatusBarRoom / flBottomRoom / fl-full
   removed); an old saved perf_translucent_bar_v2 is ignored. StatusRoom and
   status_bar_* stay and simply give no room.
+  The ground behind the clock again (owner, 17.12.2026: "PWA ekranının
+  yuxarısında fonun qara zolaqla kəsilməsi … Flutter 3.50+"): the cause of
+  the 24.10.2026 tap shift was the 3.35 engine rewriting the viewport tag
+  WITHOUT viewport-fit=cover; Flutter 3.50 keeps it (checked in the engine
+  source: 3.47.9 no, 3.50.0 yes). So the app is built with 3.50.3
+  (deploy.yml, autofix-ci.yml) and index.html's meta is black-translucent
+  (no JS switch, no height tricks): at night the page's ground / the Yüklər
+  picture runs up behind the clock, texts and buttons stay under it through
+  MediaQuery.padding.top; by day the solid light bar ("default", dark
+  clock). Checked in Chromium with iPhone 11 Pro insets (44 / 34): taps hit,
+  the floating bar in place. 3.50 side notes: the app's date tables stay the
+  3.35 ones (fixtures in test/fixtures), Flutter's debug-only ListTile ink
+  hint is ignored in tests (list_tile_ink_hint.dart), tappedKey searches
+  the whole tree (a page transition is no longer in the hit path).
 - Night (dark) theme is the default and its look never changes; Day
   mode (owner, 18.10.2026) is chosen in Settings and kept on the device.
   Also on the Profil header (owner's picture, 17.12.2026: "gecə gündüz

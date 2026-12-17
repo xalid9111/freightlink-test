@@ -20,6 +20,8 @@ import 'package:freightlink/features/admin/presentation/admin_providers.dart';
 import 'package:freightlink/features/admin/presentation/admin_services_page.dart';
 import 'package:freightlink/features/ads/presentation/ads_providers.dart';
 
+import 'list_tile_ink_hint.dart';
+
 Future<void> _loadFonts() async {
   final arial = FontLoader('Arial');
   for (final f in ['Regular', 'Bold', 'Italic', 'BoldItalic']) {
@@ -96,7 +98,10 @@ void main() {
         // directly while building; there is no Supabase in unit tests. That
         // is the test environment, not a layout problem — everything else
         // (layout, overflow, "RenderBox was not laid out", …) fails here.
-        final real = errors.where((e) => !e.contains('You must initialize the supabase instance')).toList();
+        // Flutter 3.50's debug-only ListTile ink hint is not a layout problem.
+        final real = errors
+            .where((e) => !e.contains('You must initialize the supabase instance') && !e.contains(kListTileInkHint))
+            .toList();
         expect(real, isEmpty, reason: real.toSet().join('\n'));
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(seconds: 1));

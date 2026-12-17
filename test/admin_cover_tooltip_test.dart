@@ -31,7 +31,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byTooltip('Sil'), findsNWidgets(2));
 
-    tester.state<TooltipState>(find.byTooltip('Sil').last).ensureTooltipVisible();
+    // The Tooltip itself (Flutter 3.50's byTooltip finds its inner RawTooltip).
+    tester.state<TooltipState>(find.byWidgetPredicate((w) => w is Tooltip && w.message == 'Sil').last).ensureTooltipVisible();
     await tester.pump();
     // A new template comes in on top: card "b" moves to another index.
     container.read(_list.notifier).state = [_t('new'), _t('a'), _t('b')];

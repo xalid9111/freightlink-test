@@ -31,7 +31,9 @@ void main() {
     expect(html.contains('window.flBottomRoom'), isFalse);
     expect(html.contains("Object.defineProperty(document.documentElement, 'clientHeight'"), isFalse);
     expect(html.contains('html.fl-full body'), isFalse);
-    expect(html, contains('<meta name="apple-mobile-web-app-status-bar-style" content="black">'));
+    // Since Flutter 3.50 (owner, 17.12.2026): the see-through bar in the
+    // meta itself, no JS switch / height tricks (navigation_pwa_test).
+    expect(html, contains('<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'));
     final settings = File('lib/features/auth/presentation/settings_screen.dart').readAsStringSync();
     expect(settings.contains('Saat zolağı şəffaf'), isFalse);
     final perf = File('lib/core/perf/scroll_perf.dart').readAsStringSync();
