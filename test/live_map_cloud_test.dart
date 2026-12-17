@@ -34,8 +34,10 @@ void main() {
       expect(File('assets/images/$old').existsSync(), isFalse, reason: old);
     }
     final home = File('lib/features/cargo/presentation/cargo_marketplace_screen.dart').readAsStringSync();
-    // The phone's Loads page shows the same live map (lights only, 17.11.2026).
-    expect(home, contains('LiveMap(liveLabel:'));
+    // The phone's Loads page has the road picture instead (owner, 17.12.2026);
+    // the computer keeps the live map.
+    expect(home.contains('LiveMap(liveLabel:'), isFalse);
+    expect(File('lib/features/cargo/presentation/cargo_marketplace_desktop.dart').readAsStringSync(), contains('LiveMap(liveLabel:'));
     expect(File('scripts/make_cloud_map.py').existsSync(), isTrue);
   });
 

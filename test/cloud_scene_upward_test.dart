@@ -28,10 +28,9 @@ void main() {
     expect(tester.getSize(find.byKey(const ValueKey('cloud-scene-upward'))), const Size(390, 160));
   });
 
-  test('only the top scene changed; the bottom scene keeps its picture as before', () {
+  test('since 17.12.2026 the phone page draws the road picture, not the cloud scenes', () {
     final s = File('lib/features/cargo/presentation/cargo_marketplace_screen.dart').readAsStringSync();
-    expect(s, contains('if (outerTop) Positioned.fill(child: CloudSceneUpward(asset: asset)),'));
-    expect(s, contains('if (!outerTop) Positioned.fill('));
-    expect(s, contains('DecorationImage(image: AssetImage(asset), fit: BoxFit.fitWidth, alignment: alignment)'));
+    expect(s, contains('const Positioned.fill(child: RepaintBoundary(child: HomeRoadScene())),'));
+    expect(s.contains('_CloudScene('), isFalse);
   });
 }

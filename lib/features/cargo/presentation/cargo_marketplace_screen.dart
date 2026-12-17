@@ -19,6 +19,8 @@ import '../../../core/constants/countries.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/cargo_model.dart';
 import 'widgets/live_map.dart';
+import 'widgets/live_map_day_geo.dart' show kDayImgW, kDayImgH;
+import 'widgets/live_map_night_geo.dart' show kNightImgW, kNightImgH;
 import 'widgets/wheel_feed.dart';
 import 'providers/route_filter.dart';
 import 'providers/category_providers.dart';
@@ -185,7 +187,12 @@ class CargoMarketplaceScreen extends ConsumerWidget {
 
     return Scaffold(
       // "Add load" moved to the bottom navigation bar.
-      body: RefreshIndicator(
+      // The road picture is the whole page's background (owner, 17.12.2026:
+      // "Rəsmi bütün arxa fon olaraq düzəlt"): it stands still behind the
+      // scrolling page, in its own layer (drawn once, only moved on screen).
+      body: Stack(children: [
+        const Positioned.fill(child: RepaintBoundary(child: HomeRoadScene())),
+        RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(marketplaceProvider);
           ref.invalidate(cargoFeedPagerProvider);
@@ -308,6 +315,7 @@ class CargoMarketplaceScreen extends ConsumerWidget {
         ),
         ),
       ),
+      ]),
     );
   }
 }
@@ -436,25 +444,24 @@ class _Hero extends ConsumerWidget {
     final rowWidth = [vLoads, vUsers, vCarriers].fold<double>(10, (w, v) => w + StatCapsule.widthOf(context, v));
     final statScale = rowWidth > sloganWidth ? sloganWidth / rowWidth : 1.0;
 
-    // Title, map and counters stand in one cloud scene (the clouds above /
-    // below the map are separate pictures that continue it): the owner's
-    // day / night cloud pictures (19.10.2026).
+    // The live map is gone from the phone (owner's pictures, 17.12.2026:
+    // "Xəritə çıxarılır. Yerində gecə və gündüz üçün bu şəkillər əvəz
+    // edir"): one picture of the road behind the title, the counters and
+    // the buttons — the night road at night, the day road by day
+    // (HomeRoadScene); the map's own room stays, so nothing else moves. The
+    // computer keeps its moving map (cargo_marketplace_desktop.dart).
     final day = AppColors.isDay;
-    final scene = day ? 'assets/images/world_map_day_v3' : 'assets/images/world_map_night_v4';
     final topPad = MediaQuery.of(context).padding.top + 10;
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.hero,
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(26)),
-      ),
+    // The road behind it is the page's own background (HomeRoadScene in the
+    // Scaffold), so the hero itself draws no ground.
+    return Padding(
       padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
+      child: Stack(
+        children: [
+          Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _CloudScene(
-            asset: '${scene}_top.jpg',
-            alignment: Alignment.bottomCenter,
-            child: Padding(
+          Padding(
             padding: EdgeInsets.only(top: topPad),
             child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -557,18 +564,13 @@ class _Hero extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
             ]),
-            ),
           ),
-          // Full width, edge to edge; edges fade into the page colour.
-          // Only the city lights blink (owner, 17.11.2026: "animasiyanı azalt,
-          // sadəcə şəhərlərdə işıqlar yanıb sönsün, hərəkət edən marşrutları sil").
-          LiveMap(liveLabel: strings.t('map_live_badge'), routes: false, showBadge: false),
-          _CloudScene(
-            asset: '${scene}_bottom.jpg',
-            alignment: Alignment.topCenter,
-            child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+          // The room the map had (its own picture's proportions), so the
+          // buttons under it keep their place; the road's truck shows here.
+          AspectRatio(
+            key: const ValueKey('home-road-room'),
+            aspectRatio: day ? kDayImgW / kDayImgH : kNightImgW / kNightImgH,
+          ),
           const SizedBox(height: 14),
           // İş Mərkəzi where the counters were (owner, 28.10.2026) and
           // "Yük hovuzu" (+), the add-load button (/cargo/create),
@@ -599,63 +601,59 @@ class _Hero extends ConsumerWidget {
           ),
           // "Populyar marşrutlar" removed (owner, 21.10.2026): the load-type
           // tiles and the big / small cards come under the hero instead.
-            ]),
-          ),
+        ],
+      ),
         ],
       ),
     );
   }
 }
 
-/// [child] drawn on a cloud picture shown at the screen width ([alignment]
-/// = the edge that touches the map, so the clouds continue the map's own).
-class _CloudScene extends StatelessWidget {
-  final String asset;
-  final Alignment alignment;
-  final Widget child;
+/// The road behind the phone's whole Yüklər page (owner's pictures and
+/// words, 17.12.2026: the map out, "rəsmi bütün arxa fon olaraq düzəlt"):
+/// the night road at night, the day road by day, filling the screen from its
+/// top (sky, mountains, the truck where the map was) and standing still
+/// while the page scrolls. By day the dark road under the truck is veiled
+/// into the day page's white, so the day's dark texts stay readable.
+class HomeRoadScene extends StatelessWidget {
+  const HomeRoadScene({super.key});
 
-  const _CloudScene({required this.asset, required this.alignment, required this.child});
+  static String assetFor({required bool day}) =>
+      day ? 'assets/images/home_road_day.jpg' : 'assets/images/home_road_night.jpg';
 
   @override
   Widget build(BuildContext context) {
-    // The outer edge (top of the title area, bottom of the counters area)
-    // also fades softly into the page colour behind [child], so the clouds
-    // never end in a line, whatever the screen width or text size.
-    final outerTop = alignment == Alignment.bottomCenter;
-    return Stack(
-      children: [
-        // The top scene reaches the very top of the page (owner, 10.12.2026,
-        // "A"): the picture is only ~74 pt tall at the screen width, the
-        // title area taller, so a band of the page colour stood above it;
-        // now the picture's own sky continues up (CloudSceneUpward). The
-        // picture itself stays where it was, touching the map.
-        if (outerTop) Positioned.fill(child: CloudSceneUpward(asset: asset)),
-        if (!outerTop) Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              image: DecorationImage(image: AssetImage(asset), fit: BoxFit.fitWidth, alignment: alignment),
+    final day = AppColors.isDay;
+    return Stack(fit: StackFit.expand, children: [
+      DecoratedBox(
+        key: const ValueKey('home-road-scene'),
+        decoration: BoxDecoration(
+          color: AppColors.background,
+          image: DecorationImage(
+            image: AssetImage(assetFor(day: day)),
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
+          ),
+        ),
+      ),
+      if (day)
+        DecoratedBox(
+          key: const ValueKey('home-road-day-veil'),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: const [0.0, 0.36, 0.52, 1.0],
+              colors: [
+                AppColors.background.withValues(alpha: 0),
+                AppColors.background.withValues(alpha: 0),
+                AppColors.background.withValues(alpha: 0.88),
+                AppColors.background.withValues(alpha: 0.94),
+              ],
             ),
           ),
         ),
-        Positioned(
-          left: 0,
-          right: 0,
-          top: outerTop ? 0 : null,
-          bottom: outerTop ? null : 0,
-          height: 36,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: outerTop ? Alignment.topCenter : Alignment.bottomCenter,
-                end: outerTop ? Alignment.bottomCenter : Alignment.topCenter,
-                colors: [AppColors.hero, AppColors.hero.withValues(alpha: 0)],
-              ),
-            ),
-          ),
-        ),
-        child,
-      ],
-    );
+    ]);
   }
 }
 

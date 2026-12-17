@@ -93,9 +93,8 @@ void main() {
     final slogan = m.indexOf("ValueKey('home-slogan')");
     final row = m.indexOf("ValueKey('stat-row')");
     final live = m.indexOf("LiveCapsule(label: strings.t('map_live_badge'), height: StatCapsule.height");
-    final map = m.indexOf('LiveMap(liveLabel');
+    final map = m.indexOf("ValueKey('home-road-room')");
     expect(slogan > 0 && slogan < row && row < a && c < live && live < map, isTrue);
-    expect(m, contains("LiveMap(liveLabel: strings.t('map_live_badge'), routes: false, showBadge: false)"));
     // Never past the slogan's right end; "CANLI" as wide as a counter.
     expect(m, contains('final statScale = rowWidth > sloganWidth ? sloganWidth / rowWidth : 1.0;'));
     expect(m, contains('width: rowWidth * statScale,'));

@@ -202,11 +202,14 @@ void main() {
     final m = src('lib/features/cargo/presentation/cargo_marketplace_screen.dart');
     // The old map section back (owner, 17.11.2026, later): clouds above /
     // below, İş Mərkəzi and "Yük hovuzu +" under the map.
-    expect(m, contains('_CloudScene('));
+    // The road picture is the page's background (owner, 17.12.2026: the map
+    // and the clouds out).
+    expect(m, contains('HomeRoadScene()'));
     expect(m, contains('JobCenterMapButton(strings: strings)'));
     expect(m, contains("_AddLoadButton(label: strings.t('home_add_load'), onTap: () => context.pushOnce('/cargo/create'))"), reason: '"Yük əlavə et" under the map (was "Yük hovuzu")');
-    // The map back (owner, 17.11.2026, later): only the city lights blink.
-    expect(m, contains("LiveMap(liveLabel: strings.t('map_live_badge'), routes: false, showBadge: false)"));
+    // No live map on the phone any more (owner, 17.12.2026); its room stays.
+    expect(m.contains('LiveMap('), isFalse);
+    expect(m, contains("ValueKey('home-road-room')"));
     expect(RegExp(r'StatCapsule\(\s+key:').allMatches(m).length, 3, reason: 'the three real counters');
     final lm = src('lib/features/cargo/presentation/widgets/live_map.dart');
     expect(lm, contains('if (!routes) return;'), reason: 'no trucks / roads / bursts');
