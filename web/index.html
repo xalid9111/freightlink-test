@@ -215,7 +215,7 @@
     // app ended ~44 pt above the bottom edge on a straight line. Only then —
     // standalone, portrait, the see-through bar — the body is made as tall
     // as the screen and the missing height (a status bar's size, 18–64 px)
-    // is reported back; anything else is left exactly as it is. The top is
+    // is reported back to clientHeight; anything else is left exactly as it is. The top is
     // untouched (Flutter 3.50 reads the bar's room from env()).
     try {
       (function () {
@@ -261,18 +261,21 @@
           configurable: true,
           get: function () { var n = nativeClient.get.call(this); return this === de ? n + check() : n; }
         });
-        try {
-          var vv = window.visualViewport;
-          var nativeVV = vv && Object.getOwnPropertyDescriptor(Object.getPrototypeOf(vv), 'height');
-          if (nativeVV && nativeVV.get) {
-            // The keyboard shrinks only the visual viewport: the same gap
-            // keeps its top edge right.
-            Object.defineProperty(vv, 'height', {
-              configurable: true,
-              get: function () { return nativeVV.get.call(this) + check(); }
-            });
-          }
-        } catch (e) {}
+        // visualViewport.height is NOT changed (owner's screenshots,
+        // 17.12.2026: the floating bar was cut at the bottom): on the
+        // iPhone it already reports the full screen, and Flutter 3.50 takes
+        // the larger of it and clientHeight, so the added gap made the app
+        // 44 pt taller than the screen.
+        // The blur over the top on the first screen (owner, 17.12.2026: it
+        // goes once a load is opened and closed — a navigation inside the
+        // page): once the app's first frame is up, the page's address is
+        // written again, unchanged (history.replaceState: same state, same
+        // URL, no new entry, no popstate), as a navigation would.
+        window.flAfterFirstFrame = function () {
+          setTimeout(function () {
+            try { history.replaceState(history.state, '', location.href); } catch (e) {}
+          }, 600);
+        };
         check();
         window.addEventListener('load', check);
         window.addEventListener('pageshow', check);
@@ -1096,6 +1099,7 @@
     }
 
     window.flHideSplash = function () {
+      try { if (window.flAfterFirstFrame) { window.flAfterFirstFrame(); window.flAfterFirstFrame = null; } } catch (e) {}
       startupState.appReady = true;
       maybeLeaveStartup();
     };

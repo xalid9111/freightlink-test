@@ -315,6 +315,17 @@ files to the owner separately (they are run by hand in the SQL editor).
   which pwa_guard.js's home-bar strip already reads); a resize makes Flutter
   measure again. The top is untouched. Checked in Chromium (screen 812,
   page 768, standalone): before 768, after 812; not yet on a real iPhone.
+  Fixed the same night (owner's screenshots: the floating bar's labels cut
+  off at the bottom): visualViewport.height is left as the browser gives it
+  (on the iPhone it is already the full screen; adding the gap made Flutter
+  3.50, which takes the larger of it and clientHeight, 44 pt too tall).
+  The first-screen blur (owner: "Yüklər açılanda yuxarıda bulanıqlıq … yük
+  kartını açıb geri qayıdanda yox olur"; not drawn by the app — Chromium
+  shows a sharp header): a test, ONLY in the same standalone see-through
+  mode — once the app's first frame is up (flHideSplash →
+  flAfterFirstFrame), the page's address is written again unchanged
+  (history.replaceState: no new entry, no popstate), as a navigation does.
+  If the iPhone still shows the blur, this is taken out again.
 - Night (dark) theme is the default and its look never changes; Day
   mode (owner, 18.10.2026) is chosen in Settings and kept on the device.
   Also on the Profil header (owner's picture, 17.12.2026: "gecə gündüz
