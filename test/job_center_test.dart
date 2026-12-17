@@ -209,9 +209,10 @@ void main() {
     // Owner, 28.10.2026: İş Mərkəzi under the map where the counters were
     // (left of "Yük hovuzu"), the counters top-right above "CANLI".
     expect(loads, contains('JobCenterMapButton(strings: strings),\n                const SizedBox(width: 8),'));
-    expect(loads, contains("LiveMap(liveLabel: strings.t('map_live_badge'), routes: false, showBadge: false),"));
-    // The counters' line stands right above the map (owner, 23.11.2026).
-    final hero = loads.substring(loads.indexOf("ValueKey('stat-row')"), loads.indexOf('LiveMap(liveLabel'));
+    // The map's room (the road picture behind it since 17.12.2026).
+    expect(loads, contains("key: const ValueKey('home-road-room'),"));
+    // The counters' line stands right above the map's room (owner, 23.11.2026).
+    final hero = loads.substring(loads.indexOf("ValueKey('stat-row')"), loads.indexOf("ValueKey('home-road-room')"));
     expect(RegExp('StatCapsule\\(').allMatches(hero).length, 3, reason: 'all three counters on the map');
     expect(hero.contains('JobCenterMapButton'), isFalse);
     expect(src('lib/features/cargo/presentation/widgets/live_map.dart'), contains('top: widget.badgeTop,'));

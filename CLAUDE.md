@@ -301,6 +301,18 @@ files to the owner separately (they are run by hand in the SQL editor).
   slides the knob, then chooseTheme (the same as Ayarlar, which keeps its
   choice); the "Profil" title only shrinks when the row is too narrow
   (day_night_toggle_test.dart).
+  Yüklər's background (owner's pictures, 17.12.2026: "Xəritə çıxarılır.
+  Yerində gecə və gündüz üçün bu şəkillər əvəz edir … rəsmi bütün arxa fon
+  olaraq düzəlt"): on the phone the live map and the cloud pictures are gone;
+  the owner's road pictures (assets/images/home_road_night.jpg /
+  home_road_day.jpg) stand behind the WHOLE Yüklər page, fixed while it
+  scrolls (HomeRoadScene, its own layer); the map's room stays
+  (home-road-room), so the counters, CANLI, İş Mərkəzi and "Yük əlavə et +"
+  keep their place. Night: the whole picture. Day (owner's choice B:
+  "gündüz şəkil yuxarıda, aşağı ağa keçsin"): the picture on top turning
+  white under the truck, and white over it as the page scrolls (260 pt), so
+  the dark day texts stay readable. The computer keeps its moving map
+  (home_road_scene_test.dart).
   Night colours (owner, 29.10.2026, 0076): only the admin changes them,
   in Admin → Dizayn və Rənglər (Klassik FreightLink = the old night,
   Bordo Premium, own named combinations; Önizlə on one device, Yayımla
