@@ -17,15 +17,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// The wait used by the received messages and the notices.
 const kFirstResyncAfter = Duration(seconds: 3);
 
+///
+/// [keyOf] (owner, 17.12.2026, the iPhone meter: stops on Profil / Yüklər
+/// every 20 s while messages 101 KB / notices 48 KB were read again): a
+/// periodic read whose rows have the same keys as the list last given out
+/// is not given out again — nothing changed, so nothing is rebuilt. Any
+/// change (a new row, a read mark, an edit the key covers) goes out at once,
+/// as before. Without [keyOf] every read goes out (UTEP lists, as before).
 Stream<List<T>> liveWithResync<T>(Ref ref, Stream<List<T>> Function() live, Future<List<T>> Function() read,
-    {required Duration every, Duration? firstReadAfter}) {
+    {required Duration every, Duration? firstReadAfter, String Function(T row)? keyOf}) {
   final out = StreamController<List<T>>();
   StreamSubscription<List<T>>? sub;
   var liveRevision = 0;
   var readInProgress = false;
+  String? lastKey;
+  String? keysOf(List<T> rows) => keyOf == null ? null : rows.map(keyOf).join('\u0001');
   try {
     sub = live().listen((v) {
       liveRevision++;
+      lastKey = keysOf(v);
       if (!out.isClosed) out.add(v);
     }, onError: (_) {});
   } catch (_) {}
@@ -36,7 +46,13 @@ Stream<List<T>> liveWithResync<T>(Ref ref, Stream<List<T>> Function() live, Futu
     try {
       final rows = await read();
       // A response started before a live update can contain older rows.
-      if (!out.isClosed && liveRevision == revisionAtStart) out.add(rows);
+      if (!out.isClosed && liveRevision == revisionAtStart) {
+        final key = keysOf(rows);
+        if (key == null || key != lastKey) {
+          lastKey = key;
+          out.add(rows);
+        }
+      }
     } catch (_) {
       // Leave the current list in place and retry on the next tick.
     } finally {
