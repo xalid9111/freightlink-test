@@ -31,6 +31,15 @@ void main() {
     final dayBox = t.widget<DecoratedBox>(find.byKey(const ValueKey('home-road-scene')));
     expect(((dayBox.decoration as BoxDecoration).image!.image as AssetImage).assetName, 'assets/images/home_road_day.jpg');
     expect(find.byKey(const ValueKey('home-road-day-veil')), findsOneWidget);
+    // Owner's choice B: scrolled, the day picture gives way to white.
+    Color overlay() => t.widget<ColoredBox>(find.byKey(const ValueKey('home-road-day-scrolled'))).color;
+    HomeRoadScene.scrolled.value = 0;
+    await t.pump();
+    expect(overlay().a, 0);
+    HomeRoadScene.scrolled.value = HomeRoadScene.dayFadeAfter * 2;
+    await t.pump();
+    expect(overlay().a, 1);
+    HomeRoadScene.scrolled.value = 0;
   });
 
   test('wired: behind the whole page, the map gone, its room kept; the computer unchanged', () {

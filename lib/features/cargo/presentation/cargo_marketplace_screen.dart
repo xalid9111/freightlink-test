@@ -192,7 +192,14 @@ class CargoMarketplaceScreen extends ConsumerWidget {
       // scrolling page, in its own layer (drawn once, only moved on screen).
       body: Stack(children: [
         const Positioned.fill(child: RepaintBoundary(child: HomeRoadScene())),
-        RefreshIndicator(
+        NotificationListener<ScrollNotification>(
+          // By day the picture gives way to white as the page scrolls
+          // (HomeRoadScene.scrolled; owner's choice B, 17.12.2026).
+          onNotification: (n) {
+            if (n.depth == 0 && AppColors.isDay) HomeRoadScene.scrolled.value = n.metrics.pixels;
+            return false;
+          },
+          child: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(marketplaceProvider);
           ref.invalidate(cargoFeedPagerProvider);
@@ -315,6 +322,7 @@ class CargoMarketplaceScreen extends ConsumerWidget {
         ),
         ),
       ),
+        ),
       ]),
     );
   }
@@ -613,10 +621,19 @@ class _Hero extends ConsumerWidget {
 /// words, 17.12.2026: the map out, "rəsmi bütün arxa fon olaraq düzəlt"):
 /// the night road at night, the day road by day, filling the screen from its
 /// top (sky, mountains, the truck where the map was) and standing still
-/// while the page scrolls. By day the dark road under the truck is veiled
-/// into the day page's white, so the day's dark texts stay readable.
+/// while the page scrolls. By day (owner's choice B: "gündüz şəkil yuxarıda,
+/// aşağı ağa keçsin") the picture is seen only on top and turns into the
+/// day page's white under the truck, and as the page scrolls the whole
+/// picture gives way to white ([scrolled]), so the day's dark texts always
+/// stand on white. The night keeps the whole picture.
 class HomeRoadScene extends StatelessWidget {
   const HomeRoadScene({super.key});
+
+  /// How far the Yüklər page is scrolled (set only by day).
+  static final ValueNotifier<double> scrolled = ValueNotifier<double>(0);
+
+  /// Scrolled this far, the day picture is all white.
+  static const dayFadeAfter = 260.0;
 
   static String assetFor({required bool day}) =>
       day ? 'assets/images/home_road_day.jpg' : 'assets/images/home_road_night.jpg';
@@ -624,11 +641,12 @@ class HomeRoadScene extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final day = AppColors.isDay;
+    final white = AppColors.background;
     return Stack(fit: StackFit.expand, children: [
       DecoratedBox(
         key: const ValueKey('home-road-scene'),
         decoration: BoxDecoration(
-          color: AppColors.background,
+          color: white,
           image: DecorationImage(
             image: AssetImage(assetFor(day: day)),
             fit: BoxFit.cover,
@@ -636,23 +654,28 @@ class HomeRoadScene extends StatelessWidget {
           ),
         ),
       ),
-      if (day)
+      if (day) ...[
+        // On top the picture, under the truck white.
         DecoratedBox(
           key: const ValueKey('home-road-day-veil'),
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              stops: const [0.0, 0.36, 0.52, 1.0],
-              colors: [
-                AppColors.background.withValues(alpha: 0),
-                AppColors.background.withValues(alpha: 0),
-                AppColors.background.withValues(alpha: 0.88),
-                AppColors.background.withValues(alpha: 0.94),
-              ],
+              stops: const [0.0, 0.33, 0.46, 1.0],
+              colors: [white.withValues(alpha: 0), white.withValues(alpha: 0), white, white],
             ),
           ),
         ),
+        // Scrolled: all white.
+        ValueListenableBuilder<double>(
+          valueListenable: scrolled,
+          builder: (_, px, __) => ColoredBox(
+            key: const ValueKey('home-road-day-scrolled'),
+            color: white.withValues(alpha: (px / dayFadeAfter).clamp(0.0, 1.0)),
+          ),
+        ),
+      ],
     ]);
   }
 }
