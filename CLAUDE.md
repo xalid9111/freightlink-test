@@ -305,6 +305,16 @@ files to the owner separately (they are run by hand in the SQL editor).
   3.35 ones (fixtures in test/fixtures), Flutter's debug-only ListTile ink
   hint is ignored in tests (list_tile_ink_hint.dart), tappedKey searches
   the whole tree (a page transition is no longer in the hit path).
+  The bottom too (owner's screenshot, 17.12.2026: "Sadəcə aşağını
+  düzəltmək lazımdır. Yuxarı hissəsi əladır" — the app ended ~44 pt above
+  the bottom on a straight line, black under it): with the see-through bar
+  iOS reports the Home Screen page short by the bar's height. index.html,
+  ONLY when standalone + the meta is black-translucent + portrait: body
+  (html.fl-full) as tall as the screen, and documentElement.clientHeight /
+  visualViewport.height report the missing 18–64 px back (window.flBottomRoom,
+  which pwa_guard.js's home-bar strip already reads); a resize makes Flutter
+  measure again. The top is untouched. Checked in Chromium (screen 812,
+  page 768, standalone): before 768, after 812; not yet on a real iPhone.
 - Night (dark) theme is the default and its look never changes; Day
   mode (owner, 18.10.2026) is chosen in Settings and kept on the device.
   Also on the Profil header (owner's picture, 17.12.2026: "gecə gündüz
