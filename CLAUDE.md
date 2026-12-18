@@ -373,6 +373,12 @@ files to the owner separately (they are run by hand in the SQL editor).
   (iPhone touch): swipe 1 = page 160 px, swipe 2 = the list, tabs open, no
   errors; Safari's own folding only on the iPhone. Taken out if it does not
   work there (full_height_ios_test.dart).
+  Both taken back (owner, 19.12.2026, after the research on Safari 26/27 and
+  Flutter's fixed page: "Belə qalmasın. Öncəkinə dönək" — Sınaq B + status
+  teqi): index.html is exactly as before test step 1 — the black-translucent
+  status-bar tag (day: "default"), the full-height block only with it, no
+  page scroll in a Safari tab (Safari's bars stay as before). The Home Screen
+  icon must be removed and added again to take the tag.
 - Night (dark) theme is the default and its look never changes; Day
   mode (owner, 18.10.2026) is chosen in Settings and kept on the device.
   Also on the Profil header (owner's picture, 17.12.2026: "gecə gündüz
