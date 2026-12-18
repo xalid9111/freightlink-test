@@ -334,8 +334,8 @@ files to the owner separately (they are run by hand in the SQL editor).
   adds a transparent second theme-color (#flutterweb-theme rgba(0,0,0,0))
   and keeps it. index.html now puts that transparent theme-color
   (#fl-clear-bar) from the start, ONLY in the standalone see-through mode;
-  the first theme-color (page_ground_web.dart) is untouched. To be checked
-  on the iPhone; if the blur stays, it is taken out.
+  the first theme-color (page_ground_web.dart) is untouched. Checked on the
+  iPhone the same day: the blur stayed (owner) — taken out again.
 - Night (dark) theme is the default and its look never changes; Day
   mode (owner, 18.10.2026) is chosen in Settings and kept on the device.
   Also on the Profil header (owner's picture, 17.12.2026: "gecə gündüz

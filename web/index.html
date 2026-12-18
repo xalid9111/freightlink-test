@@ -266,23 +266,6 @@
         // iPhone it already reports the full screen, and Flutter 3.50 takes
         // the larger of it and clientHeight, so the added gap made the app
         // 44 pt taller than the screen.
-        // The top on the first open (owner, 18.12.2026: "ilk açılışda yuxarı
-        // bulanıq, kartdan qayıdanda aydın"): measured, the only difference
-        // in the page's top layer was the status bar colour — on the first
-        // open only the opaque theme-color, after a page with an AppBar
-        // Flutter adds a second, transparent theme-color (#flutterweb-theme
-        // rgba(0,0,0,0)) and keeps it, and then the bar over the content is
-        // clear. Here, in the same see-through mode only, that transparent
-        // theme-color stands from the start, so the first open is drawn like
-        // the page after coming back. The first theme-color (the page's
-        // ground, page_ground_web.dart) is not touched.
-        try {
-          var clearBar = document.createElement('meta');
-          clearBar.name = 'theme-color';
-          clearBar.id = 'fl-clear-bar';
-          clearBar.content = 'rgba(0,0,0,0)';
-          document.head.appendChild(clearBar);
-        } catch (e) {}
         check();
         window.addEventListener('load', check);
         window.addEventListener('pageshow', check);

@@ -44,13 +44,9 @@ void main() {
     // 18.12.2026) — index.html never changes the history itself.
     expect(html.contains('history.replaceState(history.state'), isFalse);
     expect(html.contains('flAfterFirstFrame'), isFalse);
-    // The first open drawn like after coming back: the transparent second
-    // theme-color Flutter adds after a page with an AppBar, from the start,
-    // only in the standalone see-through mode (inside that guarded block).
-    final clear = html.indexOf("clearBar.id = 'fl-clear-bar';");
-    expect(clear, greaterThan(guard));
-    expect(clear, lessThan(html.indexOf('window.flTopDiag = function')));
-    expect(html, contains("clearBar.content = 'rgba(0,0,0,0)';"));
+    // The transparent theme-color test did not confirm the cause either
+    // (owner, 18.12.2026): taken out again.
+    expect(html.contains('fl-clear-bar'), isFalse);
     expect(html.contains('flStatusBarRoom'), isFalse, reason: 'the top is Flutter 3.50\'s own env() room');
     // Since Flutter 3.50 (owner, 17.12.2026): the see-through bar in the
     // meta itself, no JS switch / height tricks (navigation_pwa_test).
