@@ -361,6 +361,18 @@ files to the owner separately (they are run by hand in the SQL editor).
   Result (owner's Diag, 19.12.2026 00:41, icon re-added, no theme-color on
   the page): the same window 768 / safe-area top 0 / solid bar — taken out
   again; index.html is back to the base theme-color for every page.
+- Safari's bars fold on scrolling (owner, 19.12.2026, test B: "Bütün saytlar
+  yuxarı sürüşdürülərkən alt üst panel yox olur … bizdə də olsun"): Safari
+  folds its bars only when the PAGE scrolls, and Flutter keeps the page still
+  (body fixed, touch-action none). ONLY in an iPhone / iPad Safari tab (never
+  standalone, Android or computers) index.html (#fl-safari-bars) lets the page
+  scroll 160 px: while it is under 40 px the body takes vertical pans
+  (pan-y), so the first upward swipe scrolls the page (Safari folds its bars;
+  the list does not move with that swipe), then every touch goes to the app
+  as before; a tap on the folded bar brings it back. Checked in Chromium
+  (iPhone touch): swipe 1 = page 160 px, swipe 2 = the list, tabs open, no
+  errors; Safari's own folding only on the iPhone. Taken out if it does not
+  work there (full_height_ios_test.dart).
 - Night (dark) theme is the default and its look never changes; Day
   mode (owner, 18.10.2026) is chosen in Settings and kept on the device.
   Also on the Profil header (owner's picture, 17.12.2026: "gecə gündüz

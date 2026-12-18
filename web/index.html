@@ -195,6 +195,38 @@
     html.day:has(#app-loading.startup-pending), html.day:has(#app-loading.startup-pending) body,
     html.day:has(#app-loading.startup-playing), html.day:has(#app-loading.startup-playing) body { background: #FFF !important; }
   </style>
+  <!-- Test B (owner, 19.12.2026: "Bütün saytlar yuxarı sürüşdürülərkən alt üst
+       panel yox olur … bizdə də olmasını istəyirəm"): Safari folds its bars
+       only when the PAGE itself scrolls, and Flutter keeps the page still
+       (body fixed, touch-action none). ONLY in an iPhone / iPad Safari tab
+       (never the Home Screen app, Android or computers): the page gets 160 px
+       to scroll; while it is at its top the first upward swipe scrolls the
+       page (Safari folds its bars), then every touch goes to the app as
+       before. A tap on the folded bar brings it back (Safari's own). Taken out
+       if it does not work on the owner's iPhone. -->
+  <style id="fl-safari-bars">
+    html.fl-sbar { overflow-y: auto !important; height: calc(100lvh + 160px) !important; }
+    html.fl-sbar.fl-sbar-pan body { touch-action: pan-y !important; }
+  </style>
+  <script id="fl-safari-bars-js">
+    (function () {
+      try {
+        var nav = window.navigator;
+        var ios = /iPhone|iPad|iPod/.test(nav.userAgent) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
+        if (!ios || nav.standalone === true) return;
+        if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return;
+        var de = document.documentElement;
+        de.classList.add('fl-sbar', 'fl-sbar-pan');
+        var FOLD = 40;
+        var sync = function () {
+          if ((window.scrollY || 0) >= FOLD) de.classList.remove('fl-sbar-pan');
+          else de.classList.add('fl-sbar-pan');
+        };
+        window.addEventListener('scroll', sync, { passive: true });
+        window.flSafariBars = true;
+      } catch (e) {}
+    })();
+  </script>
   <script>
     // The app keeps the choice in localStorage (SharedPreferences key
     // app_theme_mode); read it before the first paint.

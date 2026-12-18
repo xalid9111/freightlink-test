@@ -109,4 +109,15 @@ void main() {
     expect(html.contains('if (window.navigator.standalone === true) {'), isFalse);
     expect(html.contains('flTc'), isFalse);
   });
+
+  // Test B (owner, 19.12.2026): Safari's bars fold on the first upward swipe,
+  // ONLY in an iPhone / iPad Safari tab (never the Home Screen app).
+  test('Safari tab: the page may scroll 160 px so Safari folds its bars', () {
+    expect(html, contains('<style id="fl-safari-bars">'));
+    expect(html, contains('html.fl-sbar { overflow-y: auto !important; height: calc(100lvh + 160px) !important; }'));
+    expect(html, contains('html.fl-sbar.fl-sbar-pan body { touch-action: pan-y !important; }'));
+    expect(html, contains("if (!ios || nav.standalone === true) return;"));
+    expect(html, contains("matchMedia('(display-mode: standalone)').matches) return;"));
+    expect(html, contains("if ((window.scrollY || 0) >= FOLD) de.classList.remove('fl-sbar-pan');"));
+  });
 }
