@@ -351,6 +351,13 @@ files to the owner separately (they are run by hand in the SQL editor).
   the full-height block runs for any standalone page (still only when the
   window is the whole screen). To be checked on the iPhone after removing
   and re-adding the Home Screen icon; if it does not help, the tag returns.
+  Result (owner's Diag, 18.12.2026 20:04, icon re-added): the same — window
+  768 of 812, safe-area top 0, a solid bar over the clock; the bottom whole.
+  The tag stays out for now (no difference either way). Test step 2 (owner,
+  "A bəli"): in the Home Screen app only (navigator.standalone) index.html
+  removes the base theme-color at start (Safari tabs, Android, computers keep
+  it; the day script and page_ground_web.dart only update one if it exists);
+  if the bar stays, this is taken out again (full_height_ios_test.dart).
 - Night (dark) theme is the default and its look never changes; Day
   mode (owner, 18.10.2026) is chosen in Settings and kept on the device.
   Also on the Profil header (owner's picture, 17.12.2026: "gecə gündüz
