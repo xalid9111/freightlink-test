@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
 import 'package:flutter/widgets.dart';
 
 import '../autofix/autofix.dart';
@@ -17,9 +18,14 @@ import 'top_diag_stub.dart' if (dart.library.js_interop) 'top_diag_web.dart' as 
 class TopDiagProbe extends StatefulWidget {
   final bool enabled;
   final String asset;
-  const TopDiagProbe({super.key, required this.enabled, required this.asset});
+  /// The page's own scroll offset (Yüklər's list), sampled with the rest.
+  final ValueListenable<double>? offset;
+  const TopDiagProbe({super.key, required this.enabled, required this.asset, this.offset});
 
   static const title = 'Diag: Yüklər yuxarı';
+  /// The list's offset from its metrics notifications (also a correction
+  /// that sends no scroll notification).
+  static final ValueNotifier<double> metricsOffset = ValueNotifier<double>(-1);
   static final Set<String> _sent = {};
 
   @override
@@ -29,6 +35,12 @@ class TopDiagProbe extends StatefulWidget {
 class _TopDiagProbeState extends State<TopDiagProbe> {
   final _clock = Stopwatch()..start();
   int? _imageMs;
+  final List<String> _offsets = [];
+
+  void _sample() {
+    final o = widget.offset?.value;
+    _offsets.add('${_clock.elapsedMilliseconds}ms:${o == null ? '-' : o.toStringAsFixed(1)}/${TopDiagProbe.metricsOffset.value.toStringAsFixed(1)}');
+  }
   bool? _wasCurrent;
   ImageStream? _stream;
   ImageStreamListener? _listener;
@@ -55,13 +67,24 @@ class _TopDiagProbeState extends State<TopDiagProbe> {
       _stream!.addListener(_listener!);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final firstFrameMs = _clock.elapsedMilliseconds;
-        Timer(const Duration(milliseconds: 1500), () => _send('cold', firstFrameMs));
+        _sample();
+        Timer(const Duration(milliseconds: 300), _sample);
+        Timer(const Duration(milliseconds: 1000), _sample);
+        Timer(const Duration(milliseconds: 4000), () {
+          _sample();
+          _send('cold', firstFrameMs);
+        });
       });
     }
     final current = ModalRoute.of(context)?.isCurrent ?? true;
     if (_wasCurrent == false && current) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        Timer(const Duration(milliseconds: 600), () => _send('return', null));
+        _offsets.clear();
+        _sample();
+        Timer(const Duration(milliseconds: 600), () {
+          _sample();
+          _send('return', null);
+        });
       });
     }
     _wasCurrent = current;
@@ -73,7 +96,7 @@ class _TopDiagProbeState extends State<TopDiagProbe> {
     final detail = 'phase=$phase pad.top=${mq.padding.top} viewPad.top=${mq.viewPadding.top} '
         'pad.bottom=${mq.padding.bottom} size=${mq.size.width.toStringAsFixed(1)}x${mq.size.height.toStringAsFixed(1)} '
         'dpr=${mq.devicePixelRatio} firstFrame=${firstFrameMs ?? '-'}ms image=${_imageMs ?? 'not yet'}ms '
-        'since=${_clock.elapsedMilliseconds}ms | ${web.browserTopDiag()}';
+        'since=${_clock.elapsedMilliseconds}ms offset=[${_offsets.join(' ')}] | ${web.browserTopDiag()}';
     AutoFix.instance.capture('${TopDiagProbe.title} ($phase)', null,
         source: 'diag', forceKind: AutoFixKind.freeze, detail: detail);
   }

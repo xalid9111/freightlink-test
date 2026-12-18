@@ -8,7 +8,7 @@ import 'package:freightlink/core/perf/top_diag.dart';
 void main() {
   testWidgets('off for everybody but admins: draws nothing, sends nothing', (t) async {
     await t.pumpWidget(const MaterialApp(home: TopDiagProbe(enabled: false, asset: 'assets/images/home_road_night.jpg')));
-    await t.pump(const Duration(seconds: 3));
+    await t.pump(const Duration(seconds: 5));
     expect(find.byType(SizedBox), findsWidgets);
     expect(t.takeException(), isNull);
   });
@@ -23,7 +23,7 @@ void main() {
     final s = t.state<State>(find.byType(_Flip)) as dynamic;
     s.setState(() => s.on = true);
     await t.pump();
-    await t.pump(const Duration(seconds: 3));
+    await t.pump(const Duration(seconds: 5));
     expect(t.takeException(), isNull);
   });
 

@@ -198,8 +198,16 @@ class CargoMarketplaceScreen extends ConsumerWidget {
         TopDiagProbe(
           enabled: ref.watch(currentUserProvider)?.role == AppConstants.roleAdmin,
           asset: HomeRoadScene.assetFor(day: AppColors.isDay),
+          offset: HomeRoadScene.scrolled,
         ),
-        NotificationListener<ScrollNotification>(
+        // TEMPORARY measuring aid (18.12.2026): the list's offset also when it
+        // changes without a scroll notification.
+        NotificationListener<ScrollMetricsNotification>(
+          onNotification: (n) {
+            if (n.depth == 0) TopDiagProbe.metricsOffset.value = n.metrics.pixels;
+            return false;
+          },
+          child: NotificationListener<ScrollNotification>(
           // By day the picture gives way to white as the page scrolls
           // (owner's choice B), at night it moves up with the page
           // (HomeRoadScene.scrolled, 17.12.2026).
@@ -330,6 +338,7 @@ class CargoMarketplaceScreen extends ConsumerWidget {
         ),
         ),
       ),
+        ),
         ),
       ]),
     );

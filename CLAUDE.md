@@ -325,7 +325,17 @@ files to the owner separately (they are run by hand in the SQL editor).
   mode — once the app's first frame is up (flHideSplash →
   flAfterFirstFrame), the page's address is written again unchanged
   (history.replaceState: no new entry, no popstate), as a navigation does.
-  If the iPhone still shows the blur, this is taken out again.
+  Taken out again (owner, 18.12.2026: it did not confirm the cause; no
+  hidden navigation, index.html never changes the history). Measured
+  instead (admin-only TopDiagProbe, Admin → AutoFix "Diag: Yüklər yuxarı",
+  temporary): first open and back from a load card had the SAME safe area,
+  sizes, viewport meta and asset; the shared top layer differed — first
+  open only the opaque theme-color, after a page with an AppBar Flutter
+  adds a transparent second theme-color (#flutterweb-theme rgba(0,0,0,0))
+  and keeps it. index.html now puts that transparent theme-color
+  (#fl-clear-bar) from the start, ONLY in the standalone see-through mode;
+  the first theme-color (page_ground_web.dart) is untouched. To be checked
+  on the iPhone; if the blur stays, it is taken out.
 - Night (dark) theme is the default and its look never changes; Day
   mode (owner, 18.10.2026) is chosen in Settings and kept on the device.
   Also on the Profil header (owner's picture, 17.12.2026: "gecə gündüz
