@@ -379,6 +379,13 @@ files to the owner separately (they are run by hand in the SQL editor).
   status-bar tag (day: "default"), the full-height block only with it, no
   page scroll in a Safari tab (Safari's bars stay as before). The Home Screen
   icon must be removed and added again to take the tag.
+  Everything since 18.12.2026 15:00 Baku taken back (owner, 19.12.2026:
+  "Saat 15:00-dan bəri etdiyimiz bütün şeyləri geri qaytar. Test üçün əlavə
+  etdiyimiz şeyləri saytdan götür … donma baş verir"): #363–#366 undone; the
+  temporary measuring aid is GONE (TopDiagProbe, core/perf/top_diag*.dart,
+  the Yüklər metrics listener, window.flTopDiag, top_diag_test); kept only by
+  the owner's choice ("Qalsın"): #362's wholeScreen fix (iOS 27.3: the
+  floating bar's labels not cut).
 - Night (dark) theme is the default and its look never changes; Day
   mode (owner, 18.10.2026) is chosen in Settings and kept on the device.
   Also on the Profil header (owner's picture, 17.12.2026: "gecə gündüz

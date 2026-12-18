@@ -280,39 +280,6 @@
         [300, 1000, 2500].forEach(function (ms) { setTimeout(check, ms); });
       })();
     } catch (e) {}
-    // TEMPORARY measuring aid (owner, 18.12.2026, Yüklər's first open vs
-    // back from a load card): the browser's own numbers in one line, read by
-    // the app (core/perf/top_diag.dart, admins only). Reads only.
-    window.flTopDiag = function () {
-      try {
-        var de = document.documentElement;
-        var probe = document.createElement('div');
-        probe.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-top);visibility:hidden;pointer-events:none';
-        de.appendChild(probe);
-        var envTop = probe.getBoundingClientRect().height;
-        de.removeChild(probe);
-        var nativeCH = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight').get.call(de);
-        var vp = document.querySelectorAll('meta[name="viewport"]');
-        var vps = [];
-        for (var i = 0; i < vp.length; i++) vps.push(vp[i].getAttribute('content'));
-        var bar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
-        var body = document.body.getBoundingClientRect();
-        var view = document.querySelector('flutter-view');
-        var vr = view ? view.getBoundingClientRect() : null;
-        return 'standalone=' + !!navigator.standalone +
-          ' screen=' + screen.width + 'x' + screen.height +
-          ' inner=' + window.innerWidth + 'x' + window.innerHeight +
-          ' ch=' + de.clientHeight + ' nativeCH=' + nativeCH +
-          ' vv=' + (window.visualViewport ? Math.round(window.visualViewport.height) + '@' + Math.round(window.visualViewport.offsetTop) : '-') +
-          ' envTop=' + envTop + ' scrollY=' + Math.round(window.scrollY) + ' scrollH=' + de.scrollHeight +
-          ' body=' + Math.round(body.top) + '/' + Math.round(body.height) +
-          ' view=' + (vr ? Math.round(vr.top) + '/' + Math.round(vr.height) : '-') +
-          ' flFull=' + de.classList.contains('fl-full') + ' room=' + (window.flBottomRoom ? window.flBottomRoom() : '-') +
-          ' bar=' + (bar ? bar.getAttribute('content') : '-') +
-          ' tc=' + Array.prototype.map.call(document.querySelectorAll('meta[name="theme-color"]'), function (m) { return (m.id || 'base') + ':' + m.getAttribute('content'); }).join(',') + ' now=' + Math.round(performance.now()) +
-          ' hist=' + history.length + ' vp=[' + vps.join(' || ') + ']';
-      } catch (e) { return 'diag-error ' + e; }
-    };
     // The see-through status bar test switch is gone (owner, 08.12.2026,
     // "A təsdiq": on the iPhone's Home Screen app it moved the whole page
     // ~44 pt down — a gap on top, the floating bar pressed to the bottom
