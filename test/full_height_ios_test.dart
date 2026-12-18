@@ -33,8 +33,8 @@ void main() {
     // Home Screen app, read from the meta itself (no switch).
     final full = html.indexOf('window.flBottomRoom = check;');
     expect(full, greaterThan(0));
-    final guard = html.lastIndexOf("if (!navigator.standalone) return;", full);
-    expect(guard, greaterThan(0), reason: 'only the Home Screen app');
+    final guard = html.lastIndexOf("if (!navigator.standalone || !bar || bar.getAttribute('content') !== 'black-translucent') return;", full);
+    expect(guard, greaterThan(0), reason: 'only standalone + the see-through bar');
     expect(html, contains('html.fl-full,html.fl-full body{bottom:auto!important;height:var(--fl-full-h)!important;}'));
     // Only when the window really is the whole screen (iOS 27.2); iOS 27.3
     // gives the page 768 under a solid bar — nothing is stretched there.
@@ -54,9 +54,7 @@ void main() {
     expect(html.contains('flStatusBarRoom'), isFalse, reason: 'the top is Flutter 3.50\'s own env() room');
     // Since Flutter 3.50 (owner, 17.12.2026): the see-through bar in the
     // meta itself, no JS switch / height tricks (navigation_pwa_test).
-    // No status-bar-style tag at all since 18.12.2026 (iOS 27.3: the old tag
-    // gave a solid bar; without it the web app opens edge to edge).
-    expect(html.contains('<meta name="apple-mobile-web-app-status-bar-style"'), isFalse);
+    expect(html, contains('<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'));
     final settings = File('lib/features/auth/presentation/settings_screen.dart').readAsStringSync();
     expect(settings.contains('Saat zolağı şəffaf'), isFalse);
     final perf = File('lib/core/perf/scroll_perf.dart').readAsStringSync();
@@ -110,14 +108,12 @@ void main() {
     expect(html.contains('flTc'), isFalse);
   });
 
-  // Test B (owner, 19.12.2026): Safari's bars fold on the first upward swipe,
-  // ONLY in an iPhone / iPad Safari tab (never the Home Screen app).
-  test('Safari tab: the page may scroll 160 px so Safari folds its bars', () {
-    expect(html, contains('<style id="fl-safari-bars">'));
-    expect(html, contains('html.fl-sbar { overflow-y: auto !important; height: calc(100lvh + 160px) !important; }'));
-    expect(html, contains('html.fl-sbar.fl-sbar-pan body { touch-action: pan-y !important; }'));
-    expect(html, contains("if (!ios || nav.standalone === true) return;"));
-    expect(html, contains("matchMedia('(display-mode: standalone)').matches) return;"));
-    expect(html, contains("if ((window.scrollY || 0) >= FOLD) de.classList.remove('fl-sbar-pan');"));
+  // Test B and test step 1 taken back (owner, 19.12.2026: "Belə qalmasın.
+  // Öncəkinə dönək" — Sınaq B + status teqi): the Safari tab's page does not
+  // scroll (Safari's bars stay), the black-translucent tag is back.
+  test('test B is gone: no page scroll in the Safari tab', () {
+    expect(html.contains('fl-safari-bars'), isFalse);
+    expect(html.contains('fl-sbar'), isFalse);
+    expect(html.contains('100lvh + 160px'), isFalse);
   });
 }

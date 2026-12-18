@@ -9,7 +9,6 @@ import 'package:go_router/go_router.dart';
 import '../../auth/presentation/providers/auth_providers.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/perf/startup_meter.dart';
-import '../../../core/perf/top_diag.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_controller.dart';
 import 'providers/cargo_providers.dart';
@@ -194,20 +193,7 @@ class CargoMarketplaceScreen extends ConsumerWidget {
       // 17.12.2026: "Gecə fonunu sürüşən et. Rəsm sabit qalmasın").
       body: Stack(children: [
         const Positioned.fill(child: RepaintBoundary(child: HomeRoadScene())),
-        // TEMPORARY measuring aid, admins only, draws nothing (18.12.2026).
-        TopDiagProbe(
-          enabled: ref.watch(currentUserProvider)?.role == AppConstants.roleAdmin,
-          asset: HomeRoadScene.assetFor(day: AppColors.isDay),
-          offset: HomeRoadScene.scrolled,
-        ),
-        // TEMPORARY measuring aid (18.12.2026): the list's offset also when it
-        // changes without a scroll notification.
-        NotificationListener<ScrollMetricsNotification>(
-          onNotification: (n) {
-            if (n.depth == 0) TopDiagProbe.metricsOffset.value = n.metrics.pixels;
-            return false;
-          },
-          child: NotificationListener<ScrollNotification>(
+        NotificationListener<ScrollNotification>(
           // By day the picture gives way to white as the page scrolls
           // (owner's choice B), at night it moves up with the page
           // (HomeRoadScene.scrolled, 17.12.2026).
@@ -338,7 +324,6 @@ class CargoMarketplaceScreen extends ConsumerWidget {
         ),
         ),
       ),
-        ),
         ),
       ]),
     );
