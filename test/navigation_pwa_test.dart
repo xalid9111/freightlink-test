@@ -64,10 +64,9 @@ void main() {
     // keeps viewport-fit=cover (the 3.35 engine dropped it: the tap shift).
     test('Home Screen app: see-through bar only with an engine that keeps viewport-fit', () {
       final index = _read('web/index.html');
-      expect(index.contains('<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'), isTrue);
+      // 18.12.2026: no status-bar-style tag (iOS 27.3 edge to edge).
+      expect(index.contains('<meta name="apple-mobile-web-app-status-bar-style"'), isFalse);
       expect(index, contains('viewport-fit=cover'));
-      // By day the solid light bar (dark clock on light ground).
-      expect(index, contains("setAttribute('content', 'default')"));
       for (final wf in ['.github/workflows/deploy.yml', '.github/workflows/autofix-ci.yml']) {
         final m = RegExp(r"flutter-version: '?3\.(\d+)\.").firstMatch(_read(wf));
         expect(m, isNotNull, reason: wf);

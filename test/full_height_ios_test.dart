@@ -33,8 +33,8 @@ void main() {
     // Home Screen app, read from the meta itself (no switch).
     final full = html.indexOf('window.flBottomRoom = check;');
     expect(full, greaterThan(0));
-    final guard = html.lastIndexOf("if (!navigator.standalone || !bar || bar.getAttribute('content') !== 'black-translucent') return;", full);
-    expect(guard, greaterThan(0), reason: 'only standalone + the see-through bar');
+    final guard = html.lastIndexOf("if (!navigator.standalone) return;", full);
+    expect(guard, greaterThan(0), reason: 'only the Home Screen app');
     expect(html, contains('html.fl-full,html.fl-full body{bottom:auto!important;height:var(--fl-full-h)!important;}'));
     // Only when the window really is the whole screen (iOS 27.2); iOS 27.3
     // gives the page 768 under a solid bar — nothing is stretched there.
@@ -54,7 +54,9 @@ void main() {
     expect(html.contains('flStatusBarRoom'), isFalse, reason: 'the top is Flutter 3.50\'s own env() room');
     // Since Flutter 3.50 (owner, 17.12.2026): the see-through bar in the
     // meta itself, no JS switch / height tricks (navigation_pwa_test).
-    expect(html, contains('<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'));
+    // No status-bar-style tag at all since 18.12.2026 (iOS 27.3: the old tag
+    // gave a solid bar; without it the web app opens edge to edge).
+    expect(html.contains('<meta name="apple-mobile-web-app-status-bar-style"'), isFalse);
     final settings = File('lib/features/auth/presentation/settings_screen.dart').readAsStringSync();
     expect(settings.contains('Saat zolağı şəffaf'), isFalse);
     final perf = File('lib/core/perf/scroll_perf.dart').readAsStringSync();

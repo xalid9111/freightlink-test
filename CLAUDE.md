@@ -344,6 +344,13 @@ files to the owner separately (they are run by hand in the SQL editor).
   (|innerHeight − screen| ≤ 2, the iOS 27.2 case); otherwise it changes
   nothing (Chromium: 27.3-like window 768 → app 768, all five tabs whole;
   27.2-like → 812 as before).
+  No status-bar-style tag at all (owner, 18.12.2026, test step 1: turbo.az's
+  Home Screen app opens edge to edge on the same iOS 27.3; "bulanıqlıq geri
+  qayıda bilər … sadəcə qara hissəsi bulanıq keçid olsa kifayət edir"):
+  index.html has no apple-mobile-web-app-status-bar-style (day and night);
+  the full-height block runs for any standalone page (still only when the
+  window is the whole screen). To be checked on the iPhone after removing
+  and re-adding the Home Screen icon; if it does not help, the tag returns.
 - Night (dark) theme is the default and its look never changes; Day
   mode (owner, 18.10.2026) is chosen in Settings and kept on the device.
   Also on the Profil header (owner's picture, 17.12.2026: "gecə gündüz

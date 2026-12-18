@@ -25,16 +25,14 @@
        link below are required IN ADDITION TO the manifest, not instead
        of it. -->
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <!-- "black-translucent" (owner, 17.12.2026: the page's ground runs up
-       behind the clock in the Home Screen app). It was refused on
-       24.10.2026 because Flutter 3.35 rewrote the viewport tag WITHOUT
-       viewport-fit=cover and taps landed a status bar's height off; since
-       Flutter 3.50 the engine keeps viewport-fit=cover (deploy.yml /
-       autofix-ci.yml build with 3.50.3), so the app gets the bar's height
-       as MediaQuery.padding.top and keeps its texts / buttons below it.
-       Day mode: the solid light bar with dark icons ("default", set below
-       before the first paint), so the clock stays readable. -->
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <!-- No apple-mobile-web-app-status-bar-style (owner, 18.12.2026: the
+       Home Screen app should open over the whole screen like other web apps
+       on iOS 27.3 — "bulanıqlıq geri qayıda bilər … sadəcə qara hissəsi
+       bulanıq keçid olsa kifayət edir"). With the old tag ("black-translucent")
+       iOS 27.3 starts the page under a solid black bar (measured: window 768,
+       safe-area top 0); a site without it (e.g. turbo.az, owner's screenshot)
+       opens edge to edge. Texts and buttons stay under the clock through
+       viewport-fit=cover → MediaQuery.padding.top (Flutter 3.50.3). -->
   <meta name="apple-mobile-web-app-title" content="TırLink">
   <!-- TIR Link icons (owner, 14.11.2026): new file names so no browser or
        iPhone keeps the old orange icon from its cache. -->
@@ -204,7 +202,6 @@
       if (localStorage.getItem('flutter.app_theme_mode') === '"day"') {
         document.documentElement.classList.add('day');
         document.querySelector('meta[name="theme-color"]').setAttribute('content', '#FFFFFF');
-        document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').setAttribute('content', 'default');
       }
     } catch (e) {}
     // The whole screen height in the Home Screen app (owner, 17.12.2026:
@@ -219,8 +216,7 @@
     // untouched (Flutter 3.50 reads the bar's room from env()).
     try {
       (function () {
-        var bar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
-        if (!navigator.standalone || !bar || bar.getAttribute('content') !== 'black-translucent') return;
+        if (!navigator.standalone) return;
         var de = document.documentElement;
         var css = document.createElement('style');
         css.id = 'fl-full-height';
