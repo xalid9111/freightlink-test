@@ -336,6 +336,14 @@ files to the owner separately (they are run by hand in the SQL editor).
   (#fl-clear-bar) from the start, ONLY in the standalone see-through mode;
   the first theme-color (page_ground_web.dart) is untouched. Checked on the
   iPhone the same day: the blur stayed (owner) — taken out again.
+  iOS 27.3 (owner's phone, 18.12.2026, Diag: envTop 0, window 768 of an 812
+  screen): iOS starts the Home Screen page UNDER a solid status bar (the
+  blur is gone with it), and the full-height block still stretched the app
+  to 812 — the floating bar's labels were cut at the bottom on every page.
+  Now the block acts only when the window really is the whole screen
+  (|innerHeight − screen| ≤ 2, the iOS 27.2 case); otherwise it changes
+  nothing (Chromium: 27.3-like window 768 → app 768, all five tabs whole;
+  27.2-like → 812 as before).
 - Night (dark) theme is the default and its look never changes; Day
   mode (owner, 18.10.2026) is chosen in Settings and kept on the device.
   Also on the Profil header (owner's picture, 17.12.2026: "gecə gündüz

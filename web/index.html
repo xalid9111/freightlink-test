@@ -245,8 +245,15 @@
             var full = Math.max(screen.width, screen.height);
             var native = nativeClient.get.call(de);
             var g = Math.round(full - native);
-            gap = portrait && g >= 18 && g <= 64 ? g : 0;
-            if (portrait) {
+            // Only when iOS really gives the page the whole screen (the
+            // window as tall as the screen — iOS 27.2: 812 of 812, the page
+            // itself reported 768). iOS 27.3 starts the page under a solid
+            // status bar and gives it 768 (owner's screenshots, 18.12.2026:
+            // the floating bar was cut at the bottom because the app was
+            // still stretched to 812): then nothing is changed at all.
+            var wholeScreen = Math.abs(window.innerHeight - full) <= 2;
+            gap = portrait && wholeScreen && g >= 18 && g <= 64 ? g : 0;
+            if (portrait && wholeScreen) {
               de.style.setProperty('--fl-full-h', full + 'px');
               de.classList.add('fl-full');
             } else {

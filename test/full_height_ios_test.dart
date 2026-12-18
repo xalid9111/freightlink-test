@@ -36,7 +36,11 @@ void main() {
     final guard = html.lastIndexOf("if (!navigator.standalone || !bar || bar.getAttribute('content') !== 'black-translucent') return;", full);
     expect(guard, greaterThan(0), reason: 'only standalone + the see-through bar');
     expect(html, contains('html.fl-full,html.fl-full body{bottom:auto!important;height:var(--fl-full-h)!important;}'));
-    expect(html, contains('gap = portrait && g >= 18 && g <= 64 ? g : 0;'));
+    // Only when the window really is the whole screen (iOS 27.2); iOS 27.3
+    // gives the page 768 under a solid bar — nothing is stretched there.
+    expect(html, contains('var wholeScreen = Math.abs(window.innerHeight - full) <= 2;'));
+    expect(html, contains('gap = portrait && wholeScreen && g >= 18 && g <= 64 ? g : 0;'));
+    expect(html, contains('if (portrait && wholeScreen) {'));
     // visualViewport stays the browser's own (owner, 17.12.2026: the
     // floating bar was cut — Flutter took the larger, 44 pt too tall).
     expect(html.contains("Object.defineProperty(vv, 'height'"), isFalse);
