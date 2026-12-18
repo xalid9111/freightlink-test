@@ -358,6 +358,9 @@ files to the owner separately (they are run by hand in the SQL editor).
   removes the base theme-color at start (Safari tabs, Android, computers keep
   it; the day script and page_ground_web.dart only update one if it exists);
   if the bar stays, this is taken out again (full_height_ios_test.dart).
+  Result (owner's Diag, 19.12.2026 00:41, icon re-added, no theme-color on
+  the page): the same window 768 / safe-area top 0 / solid bar — taken out
+  again; index.html is back to the base theme-color for every page.
 - Night (dark) theme is the default and its look never changes; Day
   mode (owner, 18.10.2026) is chosen in Settings and kept on the device.
   Also on the Profil header (owner's picture, 17.12.2026: "gecə gündüz
