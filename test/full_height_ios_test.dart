@@ -101,4 +101,17 @@ void main() {
       expect(RegExp(r'AppColors\.neumorph|NeuSurface|neuRaised|neuInset|NeuInsetFrame').hasMatch(src), isFalse, reason: f.path);
     }
   });
+
+  // Test step 2 (owner, 18.12.2026, "A bəli"): the Home Screen app starts
+  // without the base theme-color; Safari tabs keep it; the day script never
+  // throws when it is gone.
+  test('standalone page drops the base theme-color, browsers keep it', () {
+    expect(html, contains('<meta name="theme-color" content="#02050C">'));
+    final drop = html.indexOf('if (window.navigator.standalone === true) {');
+    expect(drop, greaterThan(0));
+    expect(html.indexOf('<meta name="theme-color" content="#02050C">'), lessThan(drop));
+    expect(html, contains('if (flTc) flTc.parentNode.removeChild(flTc);'));
+    expect(html, contains("if (flDayTc) flDayTc.setAttribute('content', '#FFFFFF');"));
+    expect(html.contains("document.querySelector('meta[name=\"theme-color\"]').setAttribute"), isFalse);
+  });
 }
