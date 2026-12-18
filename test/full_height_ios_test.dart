@@ -40,9 +40,17 @@ void main() {
     // visualViewport stays the browser's own (owner, 17.12.2026: the
     // floating bar was cut — Flutter took the larger, 44 pt too tall).
     expect(html.contains("Object.defineProperty(vv, 'height'"), isFalse);
-    // The first-screen blur test: the address written again once, unchanged.
-    expect(html, contains("history.replaceState(history.state, '', location.href)"));
-    expect(html, contains('if (window.flAfterFirstFrame) { window.flAfterFirstFrame(); window.flAfterFirstFrame = null; }'));
+    // The replaceState test did not confirm the cause: taken out (owner,
+    // 18.12.2026) — index.html never changes the history itself.
+    expect(html.contains('history.replaceState(history.state'), isFalse);
+    expect(html.contains('flAfterFirstFrame'), isFalse);
+    // The first open drawn like after coming back: the transparent second
+    // theme-color Flutter adds after a page with an AppBar, from the start,
+    // only in the standalone see-through mode (inside that guarded block).
+    final clear = html.indexOf("clearBar.id = 'fl-clear-bar';");
+    expect(clear, greaterThan(guard));
+    expect(clear, lessThan(html.indexOf('window.flTopDiag = function')));
+    expect(html, contains("clearBar.content = 'rgba(0,0,0,0)';"));
     expect(html.contains('flStatusBarRoom'), isFalse, reason: 'the top is Flutter 3.50\'s own env() room');
     // Since Flutter 3.50 (owner, 17.12.2026): the see-through bar in the
     // meta itself, no JS switch / height tricks (navigation_pwa_test).

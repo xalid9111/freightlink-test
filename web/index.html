@@ -266,16 +266,23 @@
         // iPhone it already reports the full screen, and Flutter 3.50 takes
         // the larger of it and clientHeight, so the added gap made the app
         // 44 pt taller than the screen.
-        // The blur over the top on the first screen (owner, 17.12.2026: it
-        // goes once a load is opened and closed — a navigation inside the
-        // page): once the app's first frame is up, the page's address is
-        // written again, unchanged (history.replaceState: same state, same
-        // URL, no new entry, no popstate), as a navigation would.
-        window.flAfterFirstFrame = function () {
-          setTimeout(function () {
-            try { history.replaceState(history.state, '', location.href); window.flReplacedAt = Math.round(performance.now()); } catch (e) {}
-          }, 600);
-        };
+        // The top on the first open (owner, 18.12.2026: "ilk açılışda yuxarı
+        // bulanıq, kartdan qayıdanda aydın"): measured, the only difference
+        // in the page's top layer was the status bar colour — on the first
+        // open only the opaque theme-color, after a page with an AppBar
+        // Flutter adds a second, transparent theme-color (#flutterweb-theme
+        // rgba(0,0,0,0)) and keeps it, and then the bar over the content is
+        // clear. Here, in the same see-through mode only, that transparent
+        // theme-color stands from the start, so the first open is drawn like
+        // the page after coming back. The first theme-color (the page's
+        // ground, page_ground_web.dart) is not touched.
+        try {
+          var clearBar = document.createElement('meta');
+          clearBar.name = 'theme-color';
+          clearBar.id = 'fl-clear-bar';
+          clearBar.content = 'rgba(0,0,0,0)';
+          document.head.appendChild(clearBar);
+        } catch (e) {}
         check();
         window.addEventListener('load', check);
         window.addEventListener('pageshow', check);
@@ -312,7 +319,7 @@
           ' view=' + (vr ? Math.round(vr.top) + '/' + Math.round(vr.height) : '-') +
           ' flFull=' + de.classList.contains('fl-full') + ' room=' + (window.flBottomRoom ? window.flBottomRoom() : '-') +
           ' bar=' + (bar ? bar.getAttribute('content') : '-') +
-          ' replacedAt=' + (window.flReplacedAt || '-') + ' now=' + Math.round(performance.now()) +
+          ' tc=' + Array.prototype.map.call(document.querySelectorAll('meta[name="theme-color"]'), function (m) { return (m.id || 'base') + ':' + m.getAttribute('content'); }).join(',') + ' now=' + Math.round(performance.now()) +
           ' hist=' + history.length + ' vp=[' + vps.join(' || ') + ']';
       } catch (e) { return 'diag-error ' + e; }
     };
@@ -1132,7 +1139,6 @@
     }
 
     window.flHideSplash = function () {
-      try { if (window.flAfterFirstFrame) { window.flAfterFirstFrame(); window.flAfterFirstFrame = null; } } catch (e) {}
       startupState.appReady = true;
       maybeLeaveStartup();
     };
