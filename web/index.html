@@ -245,8 +245,15 @@
             var full = Math.max(screen.width, screen.height);
             var native = nativeClient.get.call(de);
             var g = Math.round(full - native);
-            gap = portrait && g >= 18 && g <= 64 ? g : 0;
-            if (portrait) {
+            // Only when iOS really gives the page the whole screen (the
+            // window as tall as the screen — iOS 27.2: 812 of 812, the page
+            // itself reported 768). iOS 27.3 starts the page under a solid
+            // status bar and gives it 768 (owner's screenshots, 18.12.2026:
+            // the floating bar was cut at the bottom because the app was
+            // still stretched to 812): then nothing is changed at all.
+            var wholeScreen = Math.abs(window.innerHeight - full) <= 2;
+            gap = portrait && wholeScreen && g >= 18 && g <= 64 ? g : 0;
+            if (portrait && wholeScreen) {
               de.style.setProperty('--fl-full-h', full + 'px');
               de.classList.add('fl-full');
             } else {
@@ -266,23 +273,6 @@
         // iPhone it already reports the full screen, and Flutter 3.50 takes
         // the larger of it and clientHeight, so the added gap made the app
         // 44 pt taller than the screen.
-        // The top on the first open (owner, 18.12.2026: "ilk açılışda yuxarı
-        // bulanıq, kartdan qayıdanda aydın"): measured, the only difference
-        // in the page's top layer was the status bar colour — on the first
-        // open only the opaque theme-color, after a page with an AppBar
-        // Flutter adds a second, transparent theme-color (#flutterweb-theme
-        // rgba(0,0,0,0)) and keeps it, and then the bar over the content is
-        // clear. Here, in the same see-through mode only, that transparent
-        // theme-color stands from the start, so the first open is drawn like
-        // the page after coming back. The first theme-color (the page's
-        // ground, page_ground_web.dart) is not touched.
-        try {
-          var clearBar = document.createElement('meta');
-          clearBar.name = 'theme-color';
-          clearBar.id = 'fl-clear-bar';
-          clearBar.content = 'rgba(0,0,0,0)';
-          document.head.appendChild(clearBar);
-        } catch (e) {}
         check();
         window.addEventListener('load', check);
         window.addEventListener('pageshow', check);
