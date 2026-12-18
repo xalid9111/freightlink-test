@@ -12,20 +12,6 @@
 
   <!-- Browser chrome / address-bar color, matches app theme -->
   <meta name="theme-color" content="#02050C">
-  <!-- Test step 2 (owner, 18.12.2026, "A bəli"): in the Home Screen app
-       (standalone) the page starts WITHOUT a theme-color, to see whether
-       iOS 27.3 paints its solid bar over the clock from it (Diag: window 768
-       of an 812 screen, safe-area top 0, with and without the status-bar
-       tag). Safari tabs, Android and computers keep it. If the bar stays,
-       this is taken out again. -->
-  <script>
-    try {
-      if (window.navigator.standalone === true) {
-        var flTc = document.querySelector('meta[name="theme-color"]');
-        if (flTc) flTc.parentNode.removeChild(flTc);
-      }
-    } catch (e) {}
-  </script>
   <!-- The project's public address + publishable anon key (the same values
        the app is built with; filled in by deploy.yml, never a secret key):
        only for reading the start-up animation setting on a device's first
@@ -215,8 +201,7 @@
     try {
       if (localStorage.getItem('flutter.app_theme_mode') === '"day"') {
         document.documentElement.classList.add('day');
-        var flDayTc = document.querySelector('meta[name="theme-color"]');
-        if (flDayTc) flDayTc.setAttribute('content', '#FFFFFF');
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', '#FFFFFF');
       }
     } catch (e) {}
     // The whole screen height in the Home Screen app (owner, 17.12.2026:
