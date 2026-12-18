@@ -116,4 +116,13 @@ void main() {
     expect(html.contains('fl-sbar'), isFalse);
     expect(html.contains('100lvh + 160px'), isFalse);
   });
+
+  // iOS 27.3 with a fresh icon (owner, 19.12.2026): the page starts behind the
+  // clock (safe-area top > 0) but the window is 768 — stretched to the screen;
+  // the solid-bar case (top 0) is left alone.
+  test('bottom: stretched also when the page starts behind the clock', () {
+    expect(html, contains("height:env(safe-area-inset-top);visibility:hidden;pointer-events:none"));
+    expect(html, contains('var fromTop = wholeScreen || topRoom >= 18;'));
+    expect(html, contains('gap = portrait && fromTop && g >= 18 && g <= 64 ? g : 0;'));
+  });
 }

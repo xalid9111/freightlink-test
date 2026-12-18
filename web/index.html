@@ -252,8 +252,25 @@
             // the floating bar was cut at the bottom because the app was
             // still stretched to 812): then nothing is changed at all.
             var wholeScreen = Math.abs(window.innerHeight - full) <= 2;
-            gap = portrait && wholeScreen && g >= 18 && g <= 64 ? g : 0;
-            if (portrait && wholeScreen) {
+            // The bottom on iOS 27.3 with a fresh Home Screen icon (owner's
+            // screenshot, 19.12.2026: the top runs behind the clock, but the
+            // app ended ~44 pt above the bottom, black under it — "aşağıdakı
+            // qara zolağı düzəlt, yuxarıya toxunma"): the window is 768 of
+            // 812, yet the page starts at the very top (a status-bar room,
+            // env(safe-area-inset-top) > 0). Then it is stretched to the
+            // screen as on 27.2. With the solid bar the room is 0 and nothing
+            // changes (18.12.2026). The top is never touched here.
+            var topRoom = 0;
+            try {
+              var probe = document.createElement('div');
+              probe.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-top);visibility:hidden;pointer-events:none';
+              de.appendChild(probe);
+              topRoom = probe.getBoundingClientRect().height;
+              de.removeChild(probe);
+            } catch (e) {}
+            var fromTop = wholeScreen || topRoom >= 18;
+            gap = portrait && fromTop && g >= 18 && g <= 64 ? g : 0;
+            if (portrait && fromTop) {
               de.style.setProperty('--fl-full-h', full + 'px');
               de.classList.add('fl-full');
             } else {
