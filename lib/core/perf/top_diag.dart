@@ -36,6 +36,18 @@ class _TopDiagProbeState extends State<TopDiagProbe> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _check();
+  }
+
+  // The account is often known only after the page's first frame (enabled
+  // turns true later): start then, too.
+  @override
+  void didUpdateWidget(TopDiagProbe old) {
+    super.didUpdateWidget(old);
+    if (widget.enabled && !old.enabled) _check();
+  }
+
+  void _check() {
     if (!widget.enabled) return;
     if (_stream == null) {
       _stream = AssetImage(widget.asset).resolve(createLocalImageConfiguration(context));
