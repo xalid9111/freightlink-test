@@ -371,6 +371,7 @@
   "detail_not_found": "Yük tapılmadı",
   "detail_offer_accepted_note": "Təklif qəbul edildi, sifariş yaradıldı",
   "detail_offer_message_label": "Qeyd (istəyə bağlı)",
+  "detail_offer_sent": "Təklifiniz göndərildi ✓",
   "detail_offer_price_label": "Təklif qiyməti",
   "detail_offered_price": "Təklif olunan qiymət",
   "detail_offers_received_title": "Daxil olan təkliflər",

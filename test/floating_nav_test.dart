@@ -186,6 +186,9 @@ void main() {
     final builders = RegExp(r'builder: \(context, state\) => (.*)').allMatches(shellPart).map((m) => m.group(1)!).toList();
     for (final b in builders) {
       if (b.contains('NewGroupScreen')) continue; // opens over everything (root navigator)
+      // The load page opens full screen too (owner, 20.12.2026: its contact
+      // panel at the bottom, like a TIR Bazarı ad — cargo_contact_bar_test).
+      if (b.contains('CargoDetailScreen')) continue;
       expect(b.startsWith('NavRoom') || b.startsWith('const NavRoom'), isTrue, reason: b);
     }
     for (final s in ['CargoMarketplaceScreen()', 'ConversationsScreen()', 'ProfileScreen()', 'DeferredPage(load: market.loadLibrary, builder: (_) => market.MarketHomeScreen())']) {

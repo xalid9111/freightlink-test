@@ -449,7 +449,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               routes: [
                 GoRoute(
                   path: ':id',
-                  builder: (context, state) => NavRoom(child: CargoDetailScreen(cargoId: state.pathParameters['id']!)),
+                  // Full screen like a TIR Bazarı ad (owner's picture,
+                  // 20.12.2026): the floating bar is not over the load, its
+                  // contact panel stands at the bottom; back = Yüklər as before.
+                  parentNavigatorKey: _rootNavigatorKey,
+                  builder: (context, state) => DeskFrame(section: 0, child: CargoDetailScreen(cargoId: state.pathParameters['id']!)),
                 ),
               ],
             ),
