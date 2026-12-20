@@ -39,8 +39,10 @@ void main() {
     // Only when the window really is the whole screen (iOS 27.2); iOS 27.3
     // gives the page 768 under a solid bar — nothing is stretched there.
     expect(html, contains('var wholeScreen = Math.abs(window.innerHeight - full) <= 2;'));
-    expect(html, contains('gap = portrait && wholeScreen && g >= 18 && g <= 64 ? g : 0;'));
-    expect(html, contains('if (portrait && wholeScreen) {'));
+    // …or when the page starts behind the clock (safe-area top > 0, iOS 27.3
+    // fresh icon, 19.12.2026); the solid bar (top 0) is still left alone.
+    expect(html, contains('gap = portrait && fromTop && g >= 18 && g <= 64 ? g : 0;'));
+    expect(html, contains('if (portrait && fromTop) {'));
     // visualViewport stays the browser's own (owner, 17.12.2026: the
     // floating bar was cut — Flutter took the larger, 44 pt too tall).
     expect(html.contains("Object.defineProperty(vv, 'height'"), isFalse);
@@ -115,5 +117,14 @@ void main() {
     expect(html.contains('fl-safari-bars'), isFalse);
     expect(html.contains('fl-sbar'), isFalse);
     expect(html.contains('100lvh + 160px'), isFalse);
+  });
+
+  // iOS 27.3 with a fresh icon (owner, 19.12.2026): the page starts behind the
+  // clock (safe-area top > 0) but the window is 768 — stretched to the screen;
+  // the solid-bar case (top 0) is left alone.
+  test('bottom: stretched also when the page starts behind the clock', () {
+    expect(html, contains("height:env(safe-area-inset-top);visibility:hidden;pointer-events:none"));
+    expect(html, contains('var fromTop = wholeScreen || topRoom >= 18;'));
+    expect(html, contains('gap = portrait && fromTop && g >= 18 && g <= 64 ? g : 0;'));
   });
 }
