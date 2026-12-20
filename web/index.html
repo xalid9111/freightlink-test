@@ -220,7 +220,11 @@
     try {
       (function () {
         var bar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
-        if (!navigator.standalone || !bar || bar.getAttribute('content') !== 'black-translucent') return;
+        // Day mode too (owner, 20.12.2026: by day the same white band at the
+        // bottom): the day script above turns the tag to "default", but iOS
+        // keeps the style the icon was added with, so the tag's live value is
+        // not read here — the window / safe-area checks below decide.
+        if (!navigator.standalone || !bar) return;
         var de = document.documentElement;
         var css = document.createElement('style');
         css.id = 'fl-full-height';

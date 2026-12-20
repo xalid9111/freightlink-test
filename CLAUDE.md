@@ -386,6 +386,13 @@ files to the owner separately (they are run by hand in the SQL editor).
   the Yüklər metrics listener, window.flTopDiag, top_diag_test); kept only by
   the owner's choice ("Qalsın"): #362's wholeScreen fix (iOS 27.3: the
   floating bar's labels not cut).
+  The bottom on iOS 27.3 with a fresh icon (owner, 19–20.12.2026: the top
+  behind the clock, but the app ended ~44 pt above the bottom on every page,
+  night and day): the full-height block also stretches when the page starts
+  behind the clock (env(safe-area-inset-top) ≥ 18, window 768 of 812); the
+  solid-bar case (inset 0) is left alone; it no longer reads the tag's live
+  value (the day script sets "default", iOS keeps the install-time style).
+  Only the page height changes — the top is untouched (full_height_ios_test).
 - Night (dark) theme is the default and its look never changes; Day
   mode (owner, 18.10.2026) is chosen in Settings and kept on the device.
   Also on the Profil header (owner's picture, 17.12.2026: "gecə gündüz
