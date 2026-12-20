@@ -2722,5 +2722,10 @@
   "adb_bonus_unpay_yes": "Bəli, geri qaytar",
   "adb_bonus_unpaid": "Ödəniş geri qaytarıldı ✓",
   "adb_admin_opened_day": "Admin açıb · sayılmır",
-  "mk_ad_count": "Elan sayı {n}"
+  "mk_ad_count": "Elan sayı {n}",
+  "map_loc_title": "Konum üçün icazə ver",
+  "map_loc_body": "Yaxınlıqdakı TIR parklarını, servisləri, mağazaları və öz yerinizi xəritədə görmək üçün konumunuza icazə verin.",
+  "map_loc_blocked": "Konum bu sayt üçün bağlıdır. Brauzerin ayarlarında tirlink.app üçün Məkan icazəsini açın (Android Chrome: ⋮ → Ayarlar → Sayt ayarları → Məkan; iPhone: Ayarlar → Safari → Məkan), sonra «Yenidən» basın.",
+  "map_loc_allow": "İcazə ver",
+  "map_loc_later": "Sonra"
 }

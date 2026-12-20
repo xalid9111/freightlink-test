@@ -15,6 +15,7 @@ import '../../../services/geo_service.dart';
 import '../data/services_repository.dart';
 import 'service_search_logic.dart';
 import 'service_widgets.dart';
+import 'location_ask.dart';
 import 'services_providers.dart';
 import '../../../core/router/safe_navigation.dart';
 import '../../../core/widgets/map_tiles.dart';
@@ -111,16 +112,10 @@ class _ServicesMapScreenState extends ConsumerState<ServicesMapScreen>
   }
 
   Future<void> _locate({bool initial = false}) async {
-    final p = await ref.read(userLocationProvider.notifier).locate();
-    if (!mounted) return;
-    if (p == null) {
-      if (!initial) {
-        // Say why (location off on the device / blocked / not found), not just "failed".
-        final why = gpsMessageKey(ref.read(userLocationProvider).state) ?? 'svc_gps_failed';
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ref.read(stringsProvider).t(why))));
-      }
-      return;
-    }
+    // "Konum üçün icazə ver" first when not allowed (owner, 20.12.2026); the
+    // reason of a failure is said there.
+    final p = await mapLocate(context, ref, entering: initial);
+    if (!mounted || p == null) return;
     setState(() {
       _query = _query.copyWith(lat: p.latitude, lng: p.longitude);
       _moved = false;
@@ -409,7 +404,8 @@ class _ServicesMapScreenState extends ConsumerState<ServicesMapScreen>
     for (final p in items) {
       if (p.id == _selectedId) selected = p;
     }
-    final me = loc.point;
+    // Only a real position is "my place" (never the city guessed from the connection).
+    final me = loc.state == GpsState.approximate ? null : loc.point;
     final selectedHasPin = selected != null && hasRealCoords(selected.lat, selected.lng);
 
     RouteInfo? route;

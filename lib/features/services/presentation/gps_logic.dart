@@ -2,6 +2,7 @@
 // unit-tested in test/gps_logic_test.dart.
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:geolocator/geolocator.dart';
 
 /// [approximate] = no GPS fix (computers): city-level position from the
@@ -25,6 +26,29 @@ GpsState gpsStateForError(Object error, LocationPermission? permissionNow) {
   final s = error.toString().toLowerCase();
   if (s.contains('denied') || s.contains('permission')) return granted ? GpsState.systemOff : GpsState.denied;
   return GpsState.unavailable;
+}
+
+/// A fix this close (metres) counts as the real place; a coarser first
+/// answer is refined for [kGpsRefineFor] (owner, 20.12.2026: "konum düzgün
+/// göstərsin").
+const kGpsGoodMetres = 60.0;
+const kGpsRefineFor = Duration(seconds: 30);
+
+/// What the browser / phone is asked. On the web NO timeLimit is passed:
+/// geolocator_web 4.1.4 hands it to the browser in MICROseconds (15 s →
+/// 15 000 000 ms ≈ 4 h), so the browser never gave up and the app's own
+/// timeout did; the caller's `.timeout` is the limit. A position up to 30 s
+/// old (precise) / 5 min (coarse) is taken at once instead of a new search.
+LocationSettings gpsSettings({required bool precise, bool watch = false, bool web = kIsWeb}) {
+  final accuracy = precise ? LocationAccuracy.high : LocationAccuracy.low;
+  if (web) {
+    return WebSettings(
+      accuracy: accuracy,
+      maximumAge: watch ? Duration.zero : (precise ? const Duration(seconds: 30) : const Duration(minutes: 5)),
+    );
+  }
+  if (watch) return LocationSettings(accuracy: accuracy);
+  return LocationSettings(accuracy: accuracy, timeLimit: Duration(seconds: precise ? 15 : 10));
 }
 
 /// Text shown in the banner for a GPS problem (null = no banner).

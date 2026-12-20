@@ -2722,5 +2722,10 @@
   "adb_bonus_unpay_yes": "Evet, geri al",
   "adb_bonus_unpaid": "Ödeme geri alındı ✓",
   "adb_admin_opened_day": "Admin açtı · sayılmaz",
-  "mk_ad_count": "İlan sayısı {n}"
+  "mk_ad_count": "İlan sayısı {n}",
+  "map_loc_title": "Konum için izin ver",
+  "map_loc_body": "Yakındaki TIR parklarını, servisleri, mağazaları ve kendi konumunuzu haritada görmek için konumunuza izin verin.",
+  "map_loc_blocked": "Konum bu site için kapalı. Tarayıcı ayarlarında tirlink.app için Konum iznini açın (Android Chrome: ⋮ → Ayarlar → Site ayarları → Konum; iPhone: Ayarlar → Safari → Konum), sonra «Tekrar» düğmesine basın.",
+  "map_loc_allow": "İzin ver",
+  "map_loc_later": "Sonra"
 }
