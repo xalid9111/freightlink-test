@@ -10,6 +10,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../core/config/supabase_config.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/coordinates.dart';
 import '../../../models/service_models.dart';
 import '../../../services/geo_service.dart';
 import '../../auth/presentation/providers/auth_providers.dart';
@@ -86,11 +87,24 @@ final serviceTextSearchProvider = FutureProvider.autoDispose.family<List<Service
   return sortHits(hits).take(30).toList();
 });
 
+/// A pasted coordinate as a search suggestion (street-level zoom), or null.
+PlaceSuggestion? coordinateSuggestion(String text) {
+  final c = parseCoordinates(text);
+  if (c == null) return null;
+  String f(double v) => v.toStringAsFixed(6).replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
+  return PlaceSuggestion(title: '${f(c.$1)}, ${f(c.$2)}', subtitle: '', lat: c.$1, lng: c.$2, osmClass: 'coordinate', osmType: 'coordinate');
+}
+
 /// Universal search, places part: cities, districts, streets, addresses
 /// in any country (OpenStreetMap), in the app language.
 final placeSuggestionsProvider = FutureProvider.autoDispose.family<List<PlaceSuggestion>, ServiceSearchKey>((ref, key) async {
   final q = key.q.trim();
   if (q.length < 3) return const [];
+  // A pasted coordinate: the point itself, no address service (it answered
+  // with a nearby object — owner, 21.12.2026).
+  final c = coordinateSuggestion(q);
+  if (c != null) return [c];
+  if (looksLikeCoordinates(q)) return const [];
   // Light use of the free map server: only after typing pauses.
   var gone = false;
   ref.onDispose(() => gone = true);

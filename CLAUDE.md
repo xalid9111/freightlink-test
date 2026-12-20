@@ -1836,6 +1836,16 @@ files to the owner separately (they are run by hand in the SQL editor).
   (gpsSettings), and a coarse first answer (> 60 m) is refined by the GPS
   for up to 30 s. The maps draw "my place" only for a real position — never
   the city guessed from the internet connection (map_location_ask_test.dart).
+  A pasted coordinate (owner, 21.12.2026: "Google xəritələrdən kopyalanan
+  koordinatı yapışdırdıqda … xəritədəki koordinatla eyni işləsin" — the text
+  went to Nominatim, which answered with a nearby object): the Parklar and
+  Servislər / Mağazalar searches read it first (core/utils/coordinates.dart
+  parseCoordinates: "40.4293, 49.7681", "40,4293 49,7681", 40°25'45.5"N
+  49°46'05.2"E, a full Google Maps link — !3d!4d, ?q= / query=, @lat,lng; a
+  maps.app.goo.gl short link has no numbers and is not read) and the map goes
+  to exactly that point at zoom 17 (kCoordinateZoom; the add-park pin lands
+  on it); nothing is sent to the address service; impossible numbers say
+  "Yer tapılmadı" (coordinates_test.dart).
   The user's own place (owner, 21.11.2026: "işıq kimi yanıb sönsün, diqqət
   çəksin", mockup approved) blinks on Parklar, Servislər and Mağazalar:
   MyLocationDot (core/widgets/my_location_dot.dart) — the blue dot with its

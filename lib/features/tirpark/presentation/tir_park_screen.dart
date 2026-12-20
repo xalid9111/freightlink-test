@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../../core/utils/coordinates.dart';
 import '../../../core/widgets/my_location_dot.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_controller.dart';
@@ -114,6 +115,23 @@ class _TirParkScreenState extends ConsumerState<TirParkScreen> with SingleTicker
     _searchFocus.unfocus();
     final q = _search.text.trim();
     if (q.length < 2) return;
+    // A pasted coordinate (Google Maps) is the point itself, never sent to
+    // the address service, which answered with a nearby object.
+    final c = parseCoordinates(q);
+    if (c != null) {
+      final p = LatLng(c.$1, c.$2);
+      setState(() {
+        _center = p;
+        _search.clear();
+        _query = '';
+      });
+      _move(p, kCoordinateZoom);
+      return;
+    }
+    if (looksLikeCoordinates(q)) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ref.read(stringsProvider).t('svc_place_not_found'))));
+      return;
+    }
     final hits = nearbyParks(parks, _center.latitude, _center.longitude, query: q);
     if (hits.isNotEmpty) {
       final p = hits.first.$1;

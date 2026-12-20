@@ -169,6 +169,7 @@ double placeZoom(String? osmClass, String? osmType) {
   const street = {'house', 'building', 'residential', 'road', 'street', 'primary', 'secondary', 'tertiary', 'trunk', 'service'};
   const district = {'suburb', 'quarter', 'neighbourhood', 'village', 'hamlet', 'district', 'borough'};
   const region = {'state', 'region', 'province', 'county', 'administrative'};
+  if (osmType == 'coordinate') return 17; // a pasted coordinate: the point itself
   if (osmType == 'country') return 6;
   if (street.contains(osmType) || osmClass == 'highway' || osmClass == 'building') return 15;
   if (district.contains(osmType)) return 13;
