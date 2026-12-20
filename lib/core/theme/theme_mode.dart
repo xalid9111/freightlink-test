@@ -130,6 +130,10 @@ Future<void> chooseTheme({required bool day}) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(kThemeModeKey, day ? kThemeDay : kThemeNight);
   } catch (_) {}
-  AppColors.use(day ? AppPalette.light : AppPalette.dark);
+  // The page's ground (html / body) is NOT changed here (owner, 20.12.2026:
+  // on the iPhone a white band showed over the clock for a moment). iOS
+  // paints the status bar with body's colour, and the old page stays on
+  // screen until the new one is drawn — so the new colour comes only with
+  // the reloaded page (index.html's day script + AppColors.use at start).
   platform.reloadPage();
 }

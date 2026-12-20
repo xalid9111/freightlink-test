@@ -396,6 +396,15 @@ files to the owner separately (they are run by hand in the SQL editor).
   slides the knob, then chooseTheme (the same as Ayarlar, which keeps its
   choice); the "Profil" title only shrinks when the row is too narrow
   (day_night_toggle_test.dart).
+  No white band over the clock while switching (owner, 20.12.2026: on the
+  iPhone, night → day, the status bar went white over the still dark page for
+  a moment; the reload stays — "Gecə gündüz ekranı yüklənsin"): iOS paints
+  the status bar with body's background (WebKit's edge rule: the fixed,
+  viewport-sized body) and keeps the old page on screen until the new one is
+  drawn; chooseTheme no longer calls AppColors.use before the reload, so
+  html / body keep the old ground until the reloaded page sets the new one
+  (index.html's day script, AppColors.use at start). Checked in Chromium: at
+  unload body was #FFF before, now the night ground (theme_test.dart).
   Yüklər's background (owner's pictures, 17.12.2026: "Xəritə çıxarılır.
   Yerində gecə və gündüz üçün bu şəkillər əvəz edir … rəsmi bütün arxa fon
   olaraq düzəlt"): on the phone the live map and the cloud pictures are gone;
