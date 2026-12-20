@@ -71,4 +71,17 @@ void main() {
     final mode = File('lib/core/theme/theme_mode.dart').readAsStringSync();
     expect(mode.contains('supabase'), isFalse);
   });
+
+  // Owner, 20.12.2026: a white band over the clock while switching night →
+  // day on the iPhone. The page ground (html / body, which iOS uses for the
+  // status bar) is not changed before the reload — only the new page sets it.
+  test('switching the mode keeps the page ground until the page reloads', () {
+    final mode = File('lib/core/theme/theme_mode.dart').readAsStringSync();
+    final start = mode.indexOf('Future<void> chooseTheme(');
+    final body = mode.substring(start, mode.indexOf('\n}', start));
+    expect(body.contains('AppColors.use('), isFalse);
+    expect(body.contains('applyPageGround'), isFalse);
+    expect(body, contains('platform.reloadPage();'));
+    expect(body, contains('await prefs.setString(kThemeModeKey, day ? kThemeDay : kThemeNight);'));
+  });
 }
