@@ -371,6 +371,7 @@
   "detail_not_found": "未找到货源",
   "detail_offer_accepted_note": "报价已接受，运输已创建",
   "detail_offer_message_label": "留言（可选）",
+  "detail_offer_sent": "您的报价已发送 ✓",
   "detail_offer_price_label": "报价金额",
   "detail_offered_price": "报价",
   "detail_offers_received_title": "收到的报价",

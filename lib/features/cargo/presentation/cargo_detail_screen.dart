@@ -38,6 +38,7 @@ import 'widgets/cargo_picture_field.dart';
 import '../domain/cargo_pictures.dart';
 import '../data/cargo_media_repository.dart';
 import 'widgets/cargo_route_map.dart';
+import '../../../core/layout/desktop_layout.dart';
 import '../../../core/router/safe_navigation.dart';
 import '../../../core/router/guest_access.dart';
 import '../../../core/widgets/guest_sign_in.dart';
@@ -64,6 +65,15 @@ class CargoDetailScreen extends ConsumerWidget {
         error: (e, _) => Center(child: Text(strings.t('detail_not_found'))),
         data: (cargo) => _DetailBody(cargo: cargo),
       ),
+      // Contact panel at the bottom like a TIR Bazarı ad (owner's picture,
+      // 20.12.2026): Zəng et · Mesaj yaz · Təklif et — on the phone, for a
+      // load that is not one's own; the computer keeps its page as before.
+      bottomNavigationBar: switch (cargoAsync) {
+        AsyncData(value: final cargo)
+            when !isDesktopLayout(context) && ref.watch(currentUserProvider)?.id != cargo.ownerId =>
+          CargoContactBar(cargo: cargo, strings: strings),
+        _ => null,
+      },
     );
   }
 }
@@ -844,26 +854,9 @@ class _MessageOwnerButtonState extends ConsumerState<_MessageOwnerButton> {
   Future<void> _open() async {
     if (_busy) return;
     if (askSignIn(context)) return; // a visitor signs in first (0107)
-    final user = ref.read(currentUserProvider);
-    if (user == null) return;
     setState(() => _busy = true);
-    try {
-      final conversation = await ref.read(messageRepositoryProvider).getOrCreateConversation(
-            cargoId: widget.cargo.id,
-            cargoOwnerId: widget.cargo.ownerId,
-            carrierUserId: user.id,
-          );
-      ref.invalidate(conversationByIdProvider(conversation.id));
-      ref.invalidate(myConversationsProvider);
-      if (mounted) context.pushOnce('/chat/${conversation.id}');
-    } catch (e) {
-      if (mounted) {
-        final key = e.toString().contains('only_carriers_can_contact') ? 'chat_only_carriers' : 'chat_open_failed';
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.strings.t(key))));
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    await openCargoChat(context, ref, widget.cargo, widget.strings);
+    if (mounted) setState(() => _busy = false);
   }
 
   @override
@@ -1530,5 +1523,275 @@ Future<void> _addPicture(BuildContext context, WidgetRef ref, CargoModel cargo, 
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(strings.t('cargo_pic_upload_failed'))));
     }
+  }
+}
+
+/// Opens (or creates) the chat with the load's owner — the page's "Mesaj
+/// yaz" button and the bottom contact panel share it.
+Future<void> openCargoChat(BuildContext context, WidgetRef ref, CargoModel cargo, AppStrings strings) async {
+  final user = ref.read(currentUserProvider);
+  if (user == null) return;
+  try {
+    final conversation = await ref.read(messageRepositoryProvider).getOrCreateConversation(
+          cargoId: cargo.id,
+          cargoOwnerId: cargo.ownerId,
+          carrierUserId: user.id,
+        );
+    ref.invalidate(conversationByIdProvider(conversation.id));
+    ref.invalidate(myConversationsProvider);
+    if (context.mounted) context.pushOnce('/chat/${conversation.id}');
+  } catch (e) {
+    if (context.mounted) {
+      final key = e.toString().contains('only_carriers_can_contact') ? 'chat_only_carriers' : 'chat_open_failed';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(strings.t(key))));
+    }
+  }
+}
+
+/// The bottom contact panel of a load (owner's picture, 20.12.2026 — the
+/// TIR Bazarı ad's panel): Zəng et (the released number, else the sign-in /
+/// hidden note), Mesaj yaz (the load chat), Təklif et (a small window with
+/// price + note; the same offer rules as the form on the page).
+class CargoContactBar extends ConsumerStatefulWidget {
+  final CargoModel cargo;
+  final AppStrings strings;
+  const CargoContactBar({super.key, required this.cargo, required this.strings});
+
+  @override
+  ConsumerState<CargoContactBar> createState() => _CargoContactBarState();
+}
+
+class _CargoContactBarState extends ConsumerState<CargoContactBar> {
+  bool _busy = false;
+
+  AppStrings get s => widget.strings;
+
+  Future<void> _message() async {
+    if (_busy || askSignIn(context)) return;
+    setState(() => _busy = true);
+    await openCargoChat(context, ref, widget.cargo, s);
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<void> _offer() async {
+    if (_busy || askSignIn(context)) return;
+    setState(() => _busy = true);
+    try {
+      var carrierId = await ref.read(myCarrierIdProvider.future);
+      final acts = ref.read(myActivitiesProvider).valueOrNull ?? const <Activity>{};
+      if (!mounted) return;
+      if (carrierId == null || !acts.contains(Activity.carrier)) {
+        // "Daşıyıcı" must be on first (0039) — asked here, one tap.
+        final on = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            content: Text(s.t('act_offer_need_carrier')),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(s.t('common_cancel'))),
+              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(s.t('act_enable'))),
+            ],
+          ),
+        );
+        if (on != true || !mounted) return;
+        try {
+          await ref.read(myActivitiesProvider.notifier).enable(Activity.carrier);
+          ref.invalidate(myCarrierIdProvider);
+          carrierId = await ref.read(myCarrierIdProvider.future);
+        } catch (_) {
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('act_save_failed'))));
+          return;
+        }
+        if (carrierId == null || !mounted) return;
+      }
+      final key = CarrierCargoKey(widget.cargo.id, carrierId);
+      final history = await ref.read(myOfferHistoryProvider(key).future);
+      if (!mounted) return;
+      final pending = history.where((o) => o.status == 'pending').toList();
+      final sent = await showDialog<bool>(
+        context: context,
+        builder: (_) => _CargoOfferDialog(
+          cargo: widget.cargo,
+          strings: s,
+          carrierId: carrierId!,
+          pending: pending.isEmpty ? null : pending.first,
+        ),
+      );
+      if (sent == true && mounted) {
+        ref.invalidate(myOfferHistoryProvider(key));
+        ref.invalidate(offersForCargoProvider(widget.cargo.id));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('detail_offer_sent'))));
+      }
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('error_generic'))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final guest = isSignedOut();
+    final contact = guest
+        ? null
+        : ref.watch(ownerContactProvider((cargoId: widget.cargo.id, ownerId: widget.cargo.ownerId))).valueOrNull;
+    final phone = contact == null
+        ? null
+        : cargoContactNumber(contactPhone: contact['contact_phone'], registeredPhone: contact['phone']);
+    final hidden = contact != null && phone == null && contact['phone_hidden'] == '1';
+    return SafeArea(
+      top: false,
+      child: Container(
+        key: const ValueKey('cargo-contact-bar'),
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        decoration: BoxDecoration(color: AppColors.hero, border: Border(top: BorderSide(color: AppColors.line))),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Row(children: [
+            if (!hidden) ...[
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const ValueKey('cargo-bar-call'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.accent,
+                    side: BorderSide(color: AppColors.accentFill),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                  // A visitor sees no number: the button opens sign-in (0107).
+                  onPressed: guest
+                      ? () => askSignIn(context)
+                      : phone == null
+                          ? null
+                          : () => showCallOptions(context, s, phone),
+                  icon: const Icon(Icons.call),
+                  label: Text(s.t('svc_call')),
+                ),
+              ),
+              const SizedBox(width: 8),
+            ],
+            Expanded(
+              child: OutlinedButton.icon(
+                key: const ValueKey('cargo-bar-message'),
+                style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+                onPressed: _busy ? null : _message,
+                icon: const Icon(Icons.chat_bubble_outline),
+                label: Text(s.t('svc_message')),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FilledButton.icon(
+                key: const ValueKey('cargo-bar-offer'),
+                style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+                onPressed: _busy ? null : _offer,
+                icon: const Icon(Icons.local_offer_outlined),
+                label: Text(s.t('mk_offer')),
+              ),
+            ),
+          ]),
+          if (hidden) ...[const SizedBox(height: 8), PhoneHiddenNote(strings: s)],
+        ]),
+      ),
+    );
+  }
+}
+
+/// "Təklif et" window: price (in the load's currency) + an optional note;
+/// a pending offer is updated instead of a second one (migration 0004).
+class _CargoOfferDialog extends ConsumerStatefulWidget {
+  final CargoModel cargo;
+  final AppStrings strings;
+  final String carrierId;
+  final OfferModel? pending;
+  const _CargoOfferDialog({required this.cargo, required this.strings, required this.carrierId, this.pending});
+
+  @override
+  ConsumerState<_CargoOfferDialog> createState() => _CargoOfferDialogState();
+}
+
+class _CargoOfferDialogState extends ConsumerState<_CargoOfferDialog> {
+  late final _price = TextEditingController(text: widget.pending?.offeredPrice.toStringAsFixed(0) ?? '');
+  late final _note = TextEditingController(text: widget.pending?.message ?? '');
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _price.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final s = widget.strings;
+    final price = double.tryParse(_price.text.trim().replaceAll(',', '.'));
+    if (price == null) {
+      setState(() => _error = s.t('field_invalid_number'));
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final note = _note.text.trim().isEmpty ? null : _note.text.trim();
+    try {
+      final repo = ref.read(offerRepositoryProvider);
+      final pending = widget.pending;
+      if (pending != null) {
+        await repo.updatePendingOffer(offerId: pending.id, newOfferedPrice: price, newMessage: note);
+      } else {
+        await repo.submit(OfferModel(
+          id: '',
+          cargoId: widget.cargo.id,
+          carrierId: widget.carrierId,
+          offeredPrice: price,
+          currency: widget.cargo.currency,
+          message: note,
+        ));
+      }
+      if (mounted) Navigator.pop(context, true);
+    } on AppException catch (e) {
+      if (mounted) setState(() => _error = s.error(e.code));
+    } catch (_) {
+      if (mounted) setState(() => _error = s.t('error_generic'));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.strings;
+    return AlertDialog(
+      key: const ValueKey('cargo-offer-dialog'),
+      title: Text(s.t('detail_your_offer_title')),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(
+          key: const ValueKey('cargo-offer-price'),
+          controller: _price,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(labelText: s.t('detail_offer_price_label'), suffixText: widget.cargo.currency),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          key: const ValueKey('cargo-offer-note'),
+          controller: _note,
+          maxLines: 3,
+          minLines: 1,
+          decoration: InputDecoration(labelText: s.t('detail_offer_message_label')),
+        ),
+        if (_error != null) ...[
+          const SizedBox(height: 8),
+          Text(_error!, style: TextStyle(color: AppColors.danger)),
+        ],
+      ]),
+      actions: [
+        TextButton(onPressed: _busy ? null : () => Navigator.pop(context, false), child: Text(s.t('common_cancel'))),
+        FilledButton(
+          key: const ValueKey('cargo-offer-send'),
+          onPressed: _busy ? null : _send,
+          child: Text(widget.pending != null ? s.t('detail_update_offer') : s.t('detail_submit_offer')),
+        ),
+      ],
+    );
   }
 }

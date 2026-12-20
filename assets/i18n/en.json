@@ -371,6 +371,7 @@
   "detail_not_found": "Cargo not found",
   "detail_offer_accepted_note": "Offer accepted, shipment created",
   "detail_offer_message_label": "Message (optional)",
+  "detail_offer_sent": "Your offer was sent ✓",
   "detail_offer_price_label": "Offer price",
   "detail_offered_price": "Offered price",
   "detail_offers_received_title": "Offers received",

@@ -371,6 +371,7 @@
   "detail_not_found": "Груз не найден",
   "detail_offer_accepted_note": "Предложение принято, заказ создан",
   "detail_offer_message_label": "Сообщение (необязательно)",
+  "detail_offer_sent": "Ваше предложение отправлено ✓",
   "detail_offer_price_label": "Цена предложения",
   "detail_offered_price": "Предложенная цена",
   "detail_offers_received_title": "Полученные предложения",
