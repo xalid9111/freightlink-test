@@ -33,8 +33,11 @@ void main() {
     // Home Screen app, read from the meta itself (no switch).
     final full = html.indexOf('window.flBottomRoom = check;');
     expect(full, greaterThan(0));
-    final guard = html.lastIndexOf("if (!navigator.standalone || !bar || bar.getAttribute('content') !== 'black-translucent') return;", full);
-    expect(guard, greaterThan(0), reason: 'only standalone + the see-through bar');
+    // Day mode too (20.12.2026): the live tag value ("default" by day) is not
+    // read; the window / safe-area checks decide.
+    final guard = html.lastIndexOf("if (!navigator.standalone || !bar) return;", full);
+    expect(guard, greaterThan(0), reason: 'only the Home Screen app');
+    expect(html.contains("bar.getAttribute('content') !== 'black-translucent') return;"), isFalse);
     expect(html, contains('html.fl-full,html.fl-full body{bottom:auto!important;height:var(--fl-full-h)!important;}'));
     // Only when the window really is the whole screen (iOS 27.2); iOS 27.3
     // gives the page 768 under a solid bar — nothing is stretched there.
