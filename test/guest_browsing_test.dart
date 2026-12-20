@@ -91,7 +91,9 @@ void main() {
     final cargo = src('lib/features/cargo/presentation/cargo_detail_screen.dart');
     expect(cargo, contains('if (isSignedOut()) {\n      return Card('), reason: 'load: no contact numbers');
     expect(cargo, contains(gate), reason: 'load: message');
-    expect(cargo, contains('if (!isSignedOut()) ...[\n          gap(),\n          _CarrierOfferSection('), reason: 'offer / report need an account');
+    expect(cargo, contains('if (!isSignedOut()) ...[\n          if (!withBar) ...[\n            gap(),\n            _CarrierOfferSection('), reason: 'offer / report need an account');
+    // The bottom panel's offer asks a visitor to sign in too (20.12.2026).
+    expect(cargo, contains('if (_busy || askSignIn(context)) return;'), reason: 'load panel: message / offer');
     final market = src('lib/features/market/presentation/market_detail_screen.dart');
     expect(RegExp(RegExp.escape(gate)).allMatches(market).length, 2, reason: 'ad: message + offer');
     expect(market, contains('askSignIn(context) ? null : showCallOptions(context, s, phone)'));

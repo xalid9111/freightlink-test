@@ -19,9 +19,11 @@ void main() {
     expect(router.contains('NavRoom(child: CargoDetailScreen('), isFalse);
   });
 
-  test('the bar: phone only, never on one\'s own load; three buttons', () {
-    expect(page, contains("when !isDesktopLayout(context) && ref.watch(currentUserProvider)?.id != cargo.ownerId =>"));
-    expect(page, contains('CargoContactBar(cargo: cargo, strings: strings)'));
+  test('the panel: phone only; others get Zəng et · Mesaj yaz · Təklif et, the owner his buttons', () {
+    expect(page, contains('AsyncData(value: final cargo) when !isDesktopLayout(context) =>'));
+    expect(page, contains("ref.watch(currentUserProvider)?.id == cargo.ownerId"));
+    expect(page, contains("CargoBottomPanel(key: const ValueKey('cargo-owner-bar'), child: _OwnerActions(cargo: cargo, strings: strings))"));
+    expect(page, contains(': CargoContactBar(cargo: cargo, strings: strings),'));
     for (final k in ['cargo-bar-call', 'cargo-bar-message', 'cargo-bar-offer']) {
       expect(page, contains("ValueKey('$k')"));
     }
@@ -36,16 +38,23 @@ void main() {
     expect(page, contains('if (hidden) ...[const SizedBox(height: 8), PhoneHiddenNote(strings: s)]'));
   });
 
-  test('Təklif et: a window; a pending offer is updated, not doubled', () {
+  test('Təklif et: a window with the load offer rules, withdraw and history', () {
     expect(page, contains("ValueKey('cargo-offer-dialog')"));
     expect(page, contains('await repo.updatePendingOffer(offerId: pending.id'));
     expect(page, contains('await repo.submit(OfferModel('));
     expect(page, contains("s.t('act_offer_need_carrier')"));
+    expect(page, contains("ValueKey('cargo-offer-withdraw')"));
+    expect(page, contains('await ref.read(offerRepositoryProvider).withdraw(offerId);'));
+    expect(page, contains('for (final o in widget.history)'));
   });
 
-  test('the page keeps its contact card and offer form', () {
-    expect(page, contains('_OwnerContactSection(cargo: cargo, strings: strings)'));
-    expect(page, contains('_MessageOwnerButton(cargo: cargo, strings: strings)'));
-    expect(page, contains('_CarrierOfferSection(cargo: cargo, strings: strings)'));
+  test('no duplicates under the panel; the computer keeps its page', () {
+    expect(page, contains('final withBar = !isDesktopLayout(context);'));
+    expect(page, contains('if (!withBar) ...[\n          _OwnerContactSection(cargo: cargo, strings: strings),'));
+    expect(page, contains('if (!withBar) ...[\n            gap(),\n            _CarrierOfferSection(cargo: cargo, strings: strings),'));
+    expect(page, contains('if (!withBar) ...[\n          _OwnerActions(cargo: cargo, strings: strings),'));
+    // Owner's received offers and the complaint link stay on the page.
+    expect(page, contains('if (isOwner) _OffersReceivedSection(cargo: cargo, strings: strings),'));
+    expect(page, contains('_ReportCargoButton(cargo: cargo, strings: strings)'));
   });
 }

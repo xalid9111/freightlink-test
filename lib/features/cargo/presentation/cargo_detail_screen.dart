@@ -68,10 +68,13 @@ class CargoDetailScreen extends ConsumerWidget {
       // Contact panel at the bottom like a TIR Bazarı ad (owner's picture,
       // 20.12.2026): Zəng et · Mesaj yaz · Təklif et — on the phone, for a
       // load that is not one's own; the computer keeps its page as before.
+      // One's own load: the management buttons there instead (owner's
+      // choice, 20.12.2026: "Redaktə et və digər idarə düymələri").
       bottomNavigationBar: switch (cargoAsync) {
-        AsyncData(value: final cargo)
-            when !isDesktopLayout(context) && ref.watch(currentUserProvider)?.id != cargo.ownerId =>
-          CargoContactBar(cargo: cargo, strings: strings),
+        AsyncData(value: final cargo) when !isDesktopLayout(context) =>
+          ref.watch(currentUserProvider)?.id == cargo.ownerId
+              ? CargoBottomPanel(key: const ValueKey('cargo-owner-bar'), child: _OwnerActions(cargo: cargo, strings: strings))
+              : CargoContactBar(cargo: cargo, strings: strings),
         _ => null,
       },
     );
@@ -450,16 +453,25 @@ class _DetailBody extends ConsumerWidget {
       gap(),
       _NavigationButtons(cargo: cargo, strings: strings),
     ];
+    // With the bottom panel (phone; owner, 20.12.2026: "təkrarçılıq olmasın
+    // və yığışdırılsın") the page has no second contact card, message
+    // button, offer form or edit / delete row — the panel does all that.
+    // The computer keeps its page exactly as before.
+    final withBar = !isDesktopLayout(context);
     final contact = <Widget>[
       if (!isOwner) ...[
-        _OwnerContactSection(cargo: cargo, strings: strings),
-        gap(),
-        _MessageOwnerButton(cargo: cargo, strings: strings),
+        if (!withBar) ...[
+          _OwnerContactSection(cargo: cargo, strings: strings),
+          gap(),
+          _MessageOwnerButton(cargo: cargo, strings: strings),
+        ],
         // Offers and complaints need an account (a visitor signs in via the
         // contact / message buttons above, 0107).
         if (!isSignedOut()) ...[
-          gap(),
-          _CarrierOfferSection(cargo: cargo, strings: strings),
+          if (!withBar) ...[
+            gap(),
+            _CarrierOfferSection(cargo: cargo, strings: strings),
+          ],
           const SizedBox(height: 8),
           Align(alignment: Alignment.centerLeft, child: _ReportCargoButton(cargo: cargo, strings: strings)),
         ],
@@ -469,8 +481,10 @@ class _DetailBody extends ConsumerWidget {
     // Owner tools first, so editing is easy to find.
     final ownerTools = <Widget>[
       if (isOwner) ...[
-        _OwnerActions(cargo: cargo, strings: strings),
-        const SizedBox(height: 12),
+        if (!withBar) ...[
+          _OwnerActions(cargo: cargo, strings: strings),
+          const SizedBox(height: 12),
+        ],
         // No "Önə çıxar" on a load any more (owner, 07.11.2026): Yüklər takes
         // no advertising; promotions already paid run to their end.
         // No picture yet: add pictures straight from here (owner, 23.10.2026).
@@ -1607,19 +1621,22 @@ class _CargoContactBarState extends ConsumerState<CargoContactBar> {
       final history = await ref.read(myOfferHistoryProvider(key).future);
       if (!mounted) return;
       final pending = history.where((o) => o.status == 'pending').toList();
-      final sent = await showDialog<bool>(
+      final result = await showDialog<String>(
         context: context,
         builder: (_) => _CargoOfferDialog(
           cargo: widget.cargo,
           strings: s,
           carrierId: carrierId!,
           pending: pending.isEmpty ? null : pending.first,
+          history: history,
         ),
       );
-      if (sent == true && mounted) {
+      if (result != null && mounted) {
         ref.invalidate(myOfferHistoryProvider(key));
         ref.invalidate(offersForCargoProvider(widget.cargo.id));
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('detail_offer_sent'))));
+        if (result == 'sent') {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('detail_offer_sent'))));
+        }
       }
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('error_generic'))));
@@ -1638,12 +1655,8 @@ class _CargoContactBarState extends ConsumerState<CargoContactBar> {
         ? null
         : cargoContactNumber(contactPhone: contact['contact_phone'], registeredPhone: contact['phone']);
     final hidden = contact != null && phone == null && contact['phone_hidden'] == '1';
-    return SafeArea(
-      top: false,
-      child: Container(
+    return CargoBottomPanel(
         key: const ValueKey('cargo-contact-bar'),
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-        decoration: BoxDecoration(color: AppColors.hero, border: Border(top: BorderSide(color: AppColors.line))),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Row(children: [
             if (!hidden) ...[
@@ -1689,6 +1702,24 @@ class _CargoContactBarState extends ConsumerState<CargoContactBar> {
           ]),
           if (hidden) ...[const SizedBox(height: 8), PhoneHiddenNote(strings: s)],
         ]),
+    );
+  }
+}
+
+/// The frame of the load's bottom panel — the TIR Bazarı ad's look: the
+/// header ground, a thin line on top, the phone's bottom safe area.
+class CargoBottomPanel extends StatelessWidget {
+  final Widget child;
+  const CargoBottomPanel({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        decoration: BoxDecoration(color: AppColors.hero, border: Border(top: BorderSide(color: AppColors.line))),
+        child: child,
       ),
     );
   }
@@ -1701,7 +1732,16 @@ class _CargoOfferDialog extends ConsumerStatefulWidget {
   final AppStrings strings;
   final String carrierId;
   final OfferModel? pending;
-  const _CargoOfferDialog({required this.cargo, required this.strings, required this.carrierId, this.pending});
+  /// This carrier's earlier offers on the load (status lines, as the page's
+  /// form showed them) — kept here now that the form is not on the phone.
+  final List<OfferModel> history;
+  const _CargoOfferDialog({
+    required this.cargo,
+    required this.strings,
+    required this.carrierId,
+    this.pending,
+    this.history = const [],
+  });
 
   @override
   ConsumerState<_CargoOfferDialog> createState() => _CargoOfferDialogState();
@@ -1747,7 +1787,26 @@ class _CargoOfferDialogState extends ConsumerState<_CargoOfferDialog> {
           message: note,
         ));
       }
-      if (mounted) Navigator.pop(context, true);
+      if (mounted) Navigator.pop(context, 'sent');
+    } on AppException catch (e) {
+      if (mounted) setState(() => _error = s.error(e.code));
+    } catch (_) {
+      if (mounted) setState(() => _error = s.t('error_generic'));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// "Təklifi geri götür" — as the page's form offered it.
+  Future<void> _withdraw(String offerId) async {
+    final s = widget.strings;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(offerRepositoryProvider).withdraw(offerId);
+      if (mounted) Navigator.pop(context, 'withdrawn');
     } on AppException catch (e) {
       if (mounted) setState(() => _error = s.error(e.code));
     } catch (_) {
@@ -1760,6 +1819,7 @@ class _CargoOfferDialogState extends ConsumerState<_CargoOfferDialog> {
   @override
   Widget build(BuildContext context) {
     final s = widget.strings;
+    final pending = widget.pending;
     return AlertDialog(
       key: const ValueKey('cargo-offer-dialog'),
       title: Text(s.t('detail_your_offer_title')),
@@ -1783,9 +1843,31 @@ class _CargoOfferDialogState extends ConsumerState<_CargoOfferDialog> {
           const SizedBox(height: 8),
           Text(_error!, style: TextStyle(color: AppColors.danger)),
         ],
+        if (pending != null) ...[
+          const SizedBox(height: 4),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              key: const ValueKey('cargo-offer-withdraw'),
+              onPressed: _busy ? null : () => _withdraw(pending.id),
+              child: Text(s.t('detail_withdraw_offer')),
+            ),
+          ),
+        ],
+        for (final o in widget.history)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                '${o.offeredPrice.toStringAsFixed(0)} ${o.currency} — ${s.t('offer_status_${o.status}')}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+          ),
       ]),
       actions: [
-        TextButton(onPressed: _busy ? null : () => Navigator.pop(context, false), child: Text(s.t('common_cancel'))),
+        TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: Text(s.t('common_cancel'))),
         FilledButton(
           key: const ValueKey('cargo-offer-send'),
           onPressed: _busy ? null : _send,

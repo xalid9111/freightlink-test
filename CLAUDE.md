@@ -492,6 +492,14 @@ files to the owner separately (they are run by hand in the SQL editor).
   pending offer is updated, not doubled; "Təklifiniz göndərildi ✓"). The
   page's contact card and offer form stay; the computer is unchanged
   (cargo_contact_bar_test.dart).
+  Later the same day (owner: "1-A, redaktə et və digər idarə düymələri,
+  kompüter olduğu kimi qalsın, təkrarçılıq olmasın"): on the phone one's OWN
+  load gets its management buttons (Redaktə et …) in the same bottom panel
+  (CargoBottomPanel) instead of the contact bar; the page no longer repeats
+  the contact card, "Mesaj yaz" button, offer form or owner buttons (the
+  bar has them; Şikayət et and Daxil olan təkliflər stay); the offer window
+  also shows the earlier offers and "Təklifi geri götür" for a pending one.
+  The computer keeps the old page.
   The phone's Loads page top (owner, later 17.11.2026: "xəritənin sonu
   kəskindir … iş mərkəzi və digərlərini qaytar yerinə"): the old map
   section as before — the logo, slogan, heart and profile picture over the
