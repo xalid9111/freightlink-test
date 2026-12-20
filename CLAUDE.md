@@ -1821,6 +1821,21 @@ files to the owner separately (they are run by hand in the SQL editor).
   Mağaza əlavə et, its words only as a tooltip) — they ride up and down with
   the list and leave when it is opened high; "Bugünkü plan" under the
   list's line.
+  "Konum üçün icazə ver" (owner, 20.12.2026, Android: the place button said
+  "Mövqeyinizi təyin etmək olmadı" at once and the dot stood at Baku's
+  centre; "Xəritə bölməsinə girəndə Konum üçün icazə ver yazısı çıxsın və
+  konumu aktiv etdikdə konum düzgün göstərsin"): Parklar, Servislər and
+  Mağazalar open through mapLocate (services/presentation/location_ask.dart)
+  — location not allowed yet = the window "Konum üçün icazə ver" (Sonra ·
+  İcazə ver; once a visit on entering, again from the place button; blocked
+  in the browser = where to open it + "Yenidən"); allowed = straight to the
+  place. A second tap while the GPS still searches waits for the same answer
+  (UserLocationController._running); on the web no timeLimit reaches the
+  browser (geolocator_web 4.1.4 sends it in microseconds: 15 s ≈ 4 h — the
+  app's own .timeout limits it), a 30 s old fix is taken at once
+  (gpsSettings), and a coarse first answer (> 60 m) is refined by the GPS
+  for up to 30 s. The maps draw "my place" only for a real position — never
+  the city guessed from the internet connection (map_location_ask_test.dart).
   The user's own place (owner, 21.11.2026: "işıq kimi yanıb sönsün, diqqət
   çəksin", mockup approved) blinks on Parklar, Servislər and Mağazalar:
   MyLocationDot (core/widgets/my_location_dot.dart) — the blue dot with its

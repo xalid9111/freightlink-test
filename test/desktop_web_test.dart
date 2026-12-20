@@ -39,7 +39,7 @@ void main() {
       expect(gpsMessageKey(GpsState.locating), isNull);
     });
     test('the GPS button message says why, not just "failed"', () {
-      for (final f in ['services_map_screen.dart', 'service_edit_screen.dart']) {
+      for (final f in ['location_ask.dart', 'service_edit_screen.dart']) {
         final src = File('lib/features/services/presentation/$f').readAsStringSync();
         expect(src.contains("gpsMessageKey(ref.read(userLocationProvider).state) ?? 'svc_gps_failed'"), isTrue, reason: f);
       }

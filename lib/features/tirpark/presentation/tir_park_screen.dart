@@ -16,6 +16,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../auth/presentation/providers/auth_providers.dart';
 import '../../../services/geo_service.dart';
 import '../../chat/presentation/widgets/location_message.dart' show ChatLocation, showNavigationPicker;
+import '../../services/presentation/location_ask.dart';
 import '../../services/presentation/services_providers.dart';
 import '../data/tir_park_repository.dart';
 import '../domain/osm_truck_park.dart';
@@ -102,13 +103,9 @@ class _TirParkScreenState extends ConsumerState<TirParkScreen> with SingleTicker
   }
 
   Future<void> _locate({bool initial = false}) async {
-    final p = await ref.read(userLocationProvider.notifier).locate();
-    if (!mounted || p == null) {
-      if (!initial && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ref.read(stringsProvider).t('svc_gps_failed'))));
-      }
-      return;
-    }
+    // "Konum üçün icazə ver" first when not allowed (owner, 20.12.2026).
+    final p = await mapLocate(context, ref, entering: initial);
+    if (!mounted || p == null) return;
     setState(() => _center = p);
     _move(p, 11);
   }
@@ -262,7 +259,9 @@ class _TirParkScreenState extends ConsumerState<TirParkScreen> with SingleTicker
     ref.watch(currentLocaleProvider);
     final async = ref.watch(tirParksProvider);
     final parks = async.valueOrNull ?? const <TirPark>[];
-    final me = ref.watch(userLocationProvider).point;
+    final loc = ref.watch(userLocationProvider);
+    // Only a real position is "my place" (never the city guessed from the connection).
+    final me = loc.state == GpsState.approximate ? null : loc.point;
     final from = me ?? _center;
     final found = nearbyParks(parks, from.latitude, from.longitude, radiusKm: kTirParkRadiusKm, query: _query, needs: _needs);
     TirPark? selected;

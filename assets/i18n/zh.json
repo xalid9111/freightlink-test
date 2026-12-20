@@ -2722,5 +2722,10 @@
   "adb_bonus_unpay_yes": "是，撤回",
   "adb_bonus_unpaid": "付款已撤回 ✓",
   "adb_admin_opened_day": "管理员开启 · 不计入",
-  "mk_ad_count": "广告数 {n}"
+  "mk_ad_count": "广告数 {n}",
+  "map_loc_title": "允许获取位置",
+  "map_loc_body": "允许获取您的位置，即可在地图上查看附近的卡车停车场、服务、商店以及您自己的位置。",
+  "map_loc_blocked": "此网站的位置权限已被阻止。请在浏览器设置中为 tirlink.app 开启位置权限（Android Chrome：⋮ → 设置 → 网站设置 → 位置；iPhone：设置 → Safari → 位置），然后点击“重试”。",
+  "map_loc_allow": "允许",
+  "map_loc_later": "稍后"
 }

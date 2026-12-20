@@ -120,10 +120,29 @@ class UserLocation {
 class UserLocationController extends StateNotifier<UserLocation> {
   UserLocationController() : super(const UserLocation(GpsState.idle, null));
 
+  /// The search that is running now: a second call (the map's button pressed
+  /// while the first search still waits for the GPS — owner's Android,
+  /// 20.12.2026: "Mövqeyinizi təyin etmək olmadı" at once) waits for it
+  /// instead of failing.
+  Future<LatLng?>? _running;
+  StreamSubscription<Position>? _refine;
+  Timer? _refineStop;
+
   /// [allowApprox] false = only a real GPS / browser position (e.g. when
   /// the position is saved as the service's address pin).
-  Future<LatLng?> locate({bool allowApprox = true}) async {
-    if (state.state == GpsState.locating) return state.point;
+  Future<LatLng?> locate({bool allowApprox = true}) {
+    final running = _running;
+    if (running != null) return running;
+    final next = _locate(allowApprox: allowApprox);
+    _running = next;
+    next.whenComplete(() {
+      if (identical(_running, next)) _running = null;
+    });
+    return next;
+  }
+
+  Future<LatLng?> _locate({required bool allowApprox}) async {
+    _stopRefine();
     state = UserLocation(GpsState.locating, state.point);
     try {
       var perm = await Geolocator.checkPermission();
@@ -144,19 +163,18 @@ class UserLocationController extends StateNotifier<UserLocation> {
       }
       Position pos;
       try {
-        pos = await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)),
-        ).timeout(const Duration(seconds: 20));
+        pos = await Geolocator.getCurrentPosition(locationSettings: gpsSettings(precise: true)).timeout(const Duration(seconds: 25));
       } on PermissionDeniedException {
         rethrow;
       } catch (_) {
         // Computers without GPS: one more try with the network position.
-        pos = await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 10)),
-        ).timeout(const Duration(seconds: 15));
+        pos = await Geolocator.getCurrentPosition(locationSettings: gpsSettings(precise: false)).timeout(const Duration(seconds: 15));
       }
       final p = LatLng(pos.latitude, pos.longitude);
       state = UserLocation(GpsState.ok, p);
+      // A phone's first answer is often the coarse network one (hundreds of
+      // metres off): keep listening a little for the real GPS fix.
+      if (pos.accuracy > kGpsGoodMetres) _startRefine(pos.accuracy);
       return p;
     } catch (e) {
       LocationPermission? now;
@@ -176,6 +194,38 @@ class UserLocationController extends StateNotifier<UserLocation> {
       state = UserLocation(failed, state.point);
     }
     return null;
+  }
+
+  void _startRefine(double accuracy) {
+    var best = accuracy;
+    try {
+      _refine = Geolocator.getPositionStream(locationSettings: gpsSettings(precise: true, watch: true)).listen(
+        (pos) {
+          if (pos.accuracy >= best) return;
+          best = pos.accuracy;
+          state = UserLocation(GpsState.ok, LatLng(pos.latitude, pos.longitude));
+          if (best <= kGpsGoodMetres) _stopRefine();
+        },
+        onError: (_) => _stopRefine(),
+        cancelOnError: true,
+      );
+      _refineStop = Timer(kGpsRefineFor, _stopRefine);
+    } catch (_) {
+      _stopRefine();
+    }
+  }
+
+  void _stopRefine() {
+    _refineStop?.cancel();
+    _refineStop = null;
+    _refine?.cancel();
+    _refine = null;
+  }
+
+  @override
+  void dispose() {
+    _stopRefine();
+    super.dispose();
   }
 
   static Future<LatLng?> _approxByIp() async {
