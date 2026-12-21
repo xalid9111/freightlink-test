@@ -1345,6 +1345,20 @@ files to the owner separately (they are run by hand in the SQL editor).
   a plain server read at once and every 20 s (adbizLive), and every write
   on the device reads the day again at once (adbizResync); a realtime error
   never empties the list.
+  Kassa: the open day and card payouts (owner, 21.12.2026, SQL 0156, "A
+  razıyam, B razıyam"; the kassa showed −46.66 while 100 AZN was in it):
+  A — a day's salary belongs to the kassa period its day was OPENED in
+  (adbiz_days.opened_at): "Kassa bağlandı" takes the day open at that moment
+  in with its pay (adbiz_kassa_closes.day_salary, _adbiz_open_day_pay) and
+  the next period never counts it again (not as Yığılmış maaş, not when
+  "Maaşı götür" is pressed later); B — "Ödənildi" opens AdbizPayBonusDialog:
+  Məbləğ (the whole account by default; less leaves the rest in the account,
+  adbiz_bonus_payouts.carry) and Kassadan (nağd) · Kartla (method; a card
+  payout never leaves the kassa); "Geri qaytar" undoes the last one, its
+  remainder too; the last-payout line says "· Kartla". adbiz_bonus_pay(p_user,
+  p_amount, p_method); before 0156 the app makes only the old whole-account
+  cash call and says "SQL 0156" for the rest (adbiz_kassa_card_payout_test,
+  SQL 188).
 - Sounds and counts (owner, 13.11.2026): the message sound plays once per
   NEW unread message id (never per count change), and the received list is
   realtime + a server read every 20 s (liveWithResync), so a late / lost

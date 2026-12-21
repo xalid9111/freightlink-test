@@ -184,7 +184,8 @@ class AdbizSalaryCard extends StatelessWidget {
                       s.t('adb_bonus_last_paid', {
                         'sum': adbizAmount(r.lastPayoutAmount!),
                         'date': r.lastPayoutAt == null ? '' : dmy(r.lastPayoutAt!.toLocal()),
-                      }),
+                      }) +
+                      (r.lastPayoutMethod == 'card' ? ' · ${s.t('adb_pay_card')}' : ''),
                       key: ValueKey('adb-bonus-last-paid-${r.userId}'),
                       style: TextStyle(fontSize: 12.5, color: AppColors.adbTextSoft)),
                 ),
@@ -233,26 +234,117 @@ Future<void> adbizEditSalary(BuildContext context, WidgetRef ref, AppStrings s, 
   }
 }
 
-/// "Ödənildi": asked first; the account leaves the kassa (0150).
+/// "Ödənildi" (0150; 0156, owner 21.12.2026: "B razıyam"): the Baş admin
+/// writes the amount (the whole account by default; less leaves the rest in
+/// the account) and how it was paid — from the kassa (cash, leaves the
+/// kassa) or by card (does not leave the kassa).
 Future<void> adbizPayBonus(BuildContext context, WidgetRef ref, AppStrings s, AdbizKassaRow row) async {
-  if (!await adbizKassaAsk(context, s,
-      key: 'adb-bonus-pay-ask',
-      icon: Icons.payments_outlined,
-      color: AppColors.adbGold,
-      title: s.t('adb_bonus_pay_ask'),
-      amount: adbizAmount(row.bonusBalance),
-      body: s.t('adb_bonus_pay_body', {'name': row.name, 'sum': adbizAmount(row.bonusBalance)}),
-      ok: s.t('adb_bonus_yes_pay'))) {
-    return;
-  }
+  final r = await showDialog<(double, String)>(
+    context: context,
+    builder: (_) => AdbizPayBonusDialog(s: s, name: row.name, balance: row.bonusBalance),
+  );
+  if (r == null || !context.mounted) return;
+  final whole = (r.$1 - row.bonusBalance).abs() < 0.005;
   try {
-    final paid = await ref.read(adbizRepositoryProvider).bonusPay(row.userId);
+    final paid = await ref.read(adbizRepositoryProvider).bonusPay(row.userId,
+        amount: whole && r.$2 == 'cash' ? null : r.$1, method: r.$2);
     ref.invalidate(adbizKassaProvider);
     ref.invalidate(adbizKassaDetailProvider);
     ref.invalidate(adbizBonusProvider);
     if (context.mounted) adbizSnack(context, paid > 0 ? s.t('adb_bonus_paid') : s.t('adb_bonus_nothing'));
   } catch (e) {
     if (context.mounted) adbizSnack(context, adbizError(s, e));
+  }
+}
+
+/// The "Ödənildi" window: amount + Kassadan (nağd) · Kartla.
+class AdbizPayBonusDialog extends StatefulWidget {
+  final AppStrings s;
+  final String name;
+  final double balance;
+  const AdbizPayBonusDialog({super.key, required this.s, required this.name, required this.balance});
+
+  @override
+  State<AdbizPayBonusDialog> createState() => _AdbizPayBonusDialogState();
+}
+
+class _AdbizPayBonusDialogState extends State<AdbizPayBonusDialog> {
+  late final TextEditingController _ctrl = TextEditingController(text: adbizNumText(widget.balance));
+  String _method = 'cash';
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  double? get _amount => double.tryParse(_ctrl.text.trim().replaceAll(',', '.'));
+  bool get _ok {
+    final a = _amount;
+    return a != null && a > 0 && a <= widget.balance + 0.005;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.s;
+    final a = _amount;
+    final left = a == null ? widget.balance : (widget.balance - a).clamp(0, widget.balance).toDouble();
+    return AlertDialog(
+      key: const ValueKey('adb-bonus-pay-ask'),
+      title: Text(s.t('adb_bonus_pay_ask')),
+      content: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(widget.name, style: TextStyle(color: AppColors.textSoft)),
+          const SizedBox(height: 8),
+          TextField(
+            key: const ValueKey('adb-bonus-pay-amount'),
+            controller: _ctrl,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: s.t('adb_bonus_pay_amount'), suffixText: 'AZN'),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            _ok ? s.t('adb_bonus_pay_left', {'sum': adbizAmount(left)}) : s.t('adb_bonus_pay_bad'),
+            key: const ValueKey('adb-bonus-pay-left'),
+            style: TextStyle(fontSize: 12.5, color: _ok ? AppColors.textSoft : AppColors.danger),
+          ),
+          const SizedBox(height: 12),
+          Text(s.t('adb_bonus_pay_how'), style: TextStyle(fontSize: 13, color: AppColors.textSoft)),
+          const SizedBox(height: 6),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            ChoiceChip(
+              key: const ValueKey('adb-bonus-pay-cash'),
+              label: Text(s.t('adb_pay_cash')),
+              selected: _method == 'cash',
+              onSelected: (_) => setState(() => _method = 'cash'),
+            ),
+            ChoiceChip(
+              key: const ValueKey('adb-bonus-pay-card'),
+              label: Text(s.t('adb_pay_card')),
+              selected: _method == 'card',
+              onSelected: (_) => setState(() => _method = 'card'),
+            ),
+          ]),
+          const SizedBox(height: 8),
+          Text(
+            _method == 'card'
+                ? s.t('adb_bonus_pay_card_note')
+                : s.t('adb_bonus_pay_cash_note', {'sum': adbizAmount(a ?? 0)}),
+            key: const ValueKey('adb-bonus-pay-note'),
+            style: TextStyle(fontSize: 12.5, color: AppColors.textSoft),
+          ),
+        ]),
+      ),
+      actions: [
+        TextButton(key: const ValueKey('adb-kassa-ask-no'), onPressed: () => Navigator.pop(context), child: Text(s.t('adb_no'))),
+        FilledButton(
+          key: const ValueKey('adb-kassa-ask-yes'),
+          onPressed: _ok ? () => Navigator.pop(context, (double.parse(_amount!.toStringAsFixed(2)), _method)) : null,
+          child: Text(s.t('adb_bonus_yes_pay')),
+        ),
+      ],
+    );
   }
 }
 
@@ -265,7 +357,8 @@ Future<void> adbizUnpayBonus(BuildContext context, WidgetRef ref, AppStrings s, 
       color: AppColors.danger,
       title: s.t('adb_bonus_unpay_ask'),
       amount: sum,
-      body: s.t('adb_bonus_unpay_body', {'name': row.name, 'sum': sum}),
+      body: s.t(row.lastPayoutMethod == 'card' ? 'adb_bonus_unpay_card_body' : 'adb_bonus_unpay_body',
+          {'name': row.name, 'sum': sum}),
       ok: s.t('adb_bonus_unpay_yes'))) {
     return;
   }

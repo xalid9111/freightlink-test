@@ -2669,7 +2669,7 @@
   "adb_salary_extra": "Надбавка за день",
   "adb_salary_sunday_bonus": "Бонус за воскресенье",
   "adb_bonus_balance": "Накоплено на счёте",
-  "adb_bonus_leaves_kassa": "Списывается из кассы при выплате",
+  "adb_bonus_leaves_kassa": "Оплата из кассы списывается из кассы, оплата картой — нет",
   "adb_bonus_pay": "Выплачено",
   "adb_bonus_pay_ask": "Выплатить счёт?",
   "adb_bonus_pay_body": "{name}: {sum} будет списано из кассы, счёт начнётся с 0. Выплата остаётся в истории.",
@@ -2729,5 +2729,15 @@
   "map_loc_allow": "Разрешить",
   "map_loc_later": "Позже",
   "map_satellite": "Спутник",
-  "map_street": "Схема"
+  "map_street": "Схема",
+  "adb_bonus_pay_amount": "Сумма",
+  "adb_bonus_pay_how": "Как оплачено?",
+  "adb_pay_cash": "Из кассы (наличные)",
+  "adb_pay_card": "Картой",
+  "adb_bonus_pay_cash_note": "{sum} будет списано из кассы.",
+  "adb_bonus_pay_card_note": "Оплата картой из кассы не списывается.",
+  "adb_bonus_pay_left": "Останется на счёте: {sum}",
+  "adb_bonus_pay_bad": "Сумма должна быть больше 0 и не больше, чем на счёте",
+  "adb_bonus_unpay_card_body": "{name}: {sum} вернётся на счёт (оплачено картой, касса не затрагивается). Операция остаётся в истории.",
+  "adb_pay_needs_sql": "Для этой оплаты сначала нужно запустить SQL 0156"
 }

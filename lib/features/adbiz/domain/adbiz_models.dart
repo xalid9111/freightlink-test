@@ -598,6 +598,8 @@ class AdbizKassaRow {
   /// The last "Ödənildi" not taken back (0153, "Geri qaytar"); null = none.
   final double? lastPayoutAmount;
   final DateTime? lastPayoutAt;
+  /// How the last payout was paid (0156): 'cash' (from the kassa) or 'card'.
+  final String? lastPayoutMethod;
   const AdbizKassaRow(
       {required this.userId,
       required this.name,
@@ -615,7 +617,8 @@ class AdbizKassaRow {
       this.adminOpen,
       this.sundayBonus = false,
       this.lastPayoutAmount,
-      this.lastPayoutAt});
+      this.lastPayoutAt,
+      this.lastPayoutMethod});
 
   factory AdbizKassaRow.fromJson(Map<String, dynamic> j) => AdbizKassaRow(
         userId: j['user_id'] as String,
@@ -635,6 +638,7 @@ class AdbizKassaRow {
         sundayBonus: j['sunday_bonus'] == true,
         lastPayoutAmount: j['last_payout'] is Map ? _d((j['last_payout'] as Map)['amount']) : null,
         lastPayoutAt: j['last_payout'] is Map ? _t((j['last_payout'] as Map)['paid_at']) : null,
+        lastPayoutMethod: j['last_payout'] is Map ? (j['last_payout'] as Map)['method'] as String? : null,
       );
 }
 

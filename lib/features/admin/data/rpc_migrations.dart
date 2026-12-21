@@ -267,7 +267,7 @@ const kRpcMigration = <String, String>{
   'adbiz_kassa_reopen': '0149_ad_business_kassa_owed_reopen.sql',
   'adbiz_salary_set2': '0150_ad_business_salary_bonus.sql',
   'adbiz_bonus': '0150_ad_business_salary_bonus.sql',
-  'adbiz_bonus_pay': '0150_ad_business_salary_bonus.sql',
+  'adbiz_bonus_pay': '0156_ad_business_kassa_card_payout.sql',
   'adbiz_admin_bonus_set': '0151_ad_business_admin_bonus.sql',
   'adbiz_admin_bonus_remove': '0151_ad_business_admin_bonus.sql',
   'adbiz_admin_bonus_take': '0151_ad_business_admin_bonus.sql',

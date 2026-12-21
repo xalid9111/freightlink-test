@@ -2669,7 +2669,7 @@
   "adb_salary_extra": "ყოველდღიური დამატება",
   "adb_salary_sunday_bonus": "კვირის ბონუსი",
   "adb_bonus_balance": "ანგარიშზე დაგროვდა",
-  "adb_bonus_leaves_kassa": "გადახდისას სალაროდან ჩამოიჭრება",
+  "adb_bonus_leaves_kassa": "სალაროდან გადახდა სალაროდან ჩამოიჭრება, ბარათით — არა",
   "adb_bonus_pay": "გადახდილია",
   "adb_bonus_pay_ask": "გადაიხადოს ანგარიში?",
   "adb_bonus_pay_body": "{name}: {sum} ჩამოიჭრება სალაროდან, ანგარიში 0-დან დაიწყება. გადახდა ისტორიაში რჩება.",
@@ -2729,5 +2729,15 @@
   "map_loc_allow": "დაშვება",
   "map_loc_later": "მოგვიანებით",
   "map_satellite": "სატელიტური ხედი",
-  "map_street": "რუკის ხედი"
+  "map_street": "რუკის ხედი",
+  "adb_bonus_pay_amount": "თანხა",
+  "adb_bonus_pay_how": "როგორ გადაიხადა?",
+  "adb_pay_cash": "სალაროდან (ნაღდი)",
+  "adb_pay_card": "ბარათით",
+  "adb_bonus_pay_cash_note": "{sum} ჩამოიჭრება სალაროდან.",
+  "adb_bonus_pay_card_note": "ბარათით გადახდა სალაროდან არ ჩამოიჭრება.",
+  "adb_bonus_pay_left": "ანგარიშზე დარჩება: {sum}",
+  "adb_bonus_pay_bad": "თანხა უნდა იყოს 0-ზე მეტი და არაუმეტეს ანგარიშზე არსებულისა",
+  "adb_bonus_unpay_card_body": "{name}: {sum} დაბრუნდება ანგარიშზე (გადახდილია ბარათით, სალაროს არ ეხება). ოპერაცია ისტორიაში რჩება.",
+  "adb_pay_needs_sql": "ამ გადახდისთვის ჯერ SQL 0156 უნდა გაეშვას"
 }
