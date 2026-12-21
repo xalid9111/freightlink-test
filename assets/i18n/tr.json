@@ -2727,5 +2727,7 @@
   "map_loc_body": "Yakındaki TIR parklarını, servisleri, mağazaları ve kendi konumunuzu haritada görmek için konumunuza izin verin.",
   "map_loc_blocked": "Konum bu site için kapalı. Tarayıcı ayarlarında tirlink.app için Konum iznini açın (Android Chrome: ⋮ → Ayarlar → Site ayarları → Konum; iPhone: Ayarlar → Safari → Konum), sonra «Tekrar» düğmesine basın.",
   "map_loc_allow": "İzin ver",
-  "map_loc_later": "Sonra"
+  "map_loc_later": "Sonra",
+  "map_satellite": "Uydu görüntüsü",
+  "map_street": "Harita görünümü"
 }

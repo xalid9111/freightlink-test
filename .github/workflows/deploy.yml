@@ -35,7 +35,8 @@ jobs:
             --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
             --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }} \
             --dart-define=APP_ENV=production \
-            --dart-define=BUILD_ID=${{ github.sha }}
+            --dart-define=BUILD_ID=${{ github.sha }} \
+            --dart-define=TOMTOM_KEY=${{ secrets.TOMTOM_KEY }}
           touch build/web/.nojekyll
           # The published version for push_sw.js (owner, 07.12.2026): the
           # device keeps main.dart.js only while it is of this commit.

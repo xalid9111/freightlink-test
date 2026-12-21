@@ -2727,5 +2727,7 @@
   "map_loc_body": "Allow your location to see nearby truck parks, services, shops and your own place on the map.",
   "map_loc_blocked": "Location is blocked for this site. Turn on Location for tirlink.app in your browser settings (Android Chrome: ⋮ → Settings → Site settings → Location; iPhone: Settings → Safari → Location), then tap «Retry».",
   "map_loc_allow": "Allow",
-  "map_loc_later": "Later"
+  "map_loc_later": "Later",
+  "map_satellite": "Satellite view",
+  "map_street": "Map view"
 }

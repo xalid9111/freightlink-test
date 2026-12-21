@@ -491,7 +491,7 @@ class _ServicesMapScreenState extends ConsumerState<ServicesMapScreen>
                 },
               ),
               children: [
-                const AppTileLayer(),
+                const AppTileLayer(allowSatellite: true),
                 if (selected != null && selectedHasPin && me != null)
                   PolylineLayer(polylines: [
                     Polyline(
@@ -501,7 +501,7 @@ class _ServicesMapScreenState extends ConsumerState<ServicesMapScreen>
                     ),
                   ]),
                 MarkerLayer(markers: _markers(items, me, promos, s.t('mk_promo_premium'))),
-                const AppMapAttribution(),
+                const AppMapAttribution(allowSatellite: true),
               ],
             ),
           ),
@@ -655,6 +655,7 @@ class _ServicesMapScreenState extends ConsumerState<ServicesMapScreen>
                 right: 12,
                 bottom: box.maxHeight * e + 10,
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  MapSatelliteButton(satelliteTooltip: s.t('map_satellite'), mapTooltip: s.t('map_street')),
                   _RoundButton(
                     icon: loc.state == GpsState.locating ? Icons.gps_not_fixed : Icons.my_location,
                     tooltip: s.t('svc_my_location'),

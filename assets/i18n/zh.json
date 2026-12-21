@@ -2727,5 +2727,7 @@
   "map_loc_body": "允许获取您的位置，即可在地图上查看附近的卡车停车场、服务、商店以及您自己的位置。",
   "map_loc_blocked": "此网站的位置权限已被阻止。请在浏览器设置中为 tirlink.app 开启位置权限（Android Chrome：⋮ → 设置 → 网站设置 → 位置；iPhone：设置 → Safari → 位置），然后点击“重试”。",
   "map_loc_allow": "允许",
-  "map_loc_later": "稍后"
+  "map_loc_later": "稍后",
+  "map_satellite": "卫星图",
+  "map_street": "地图"
 }

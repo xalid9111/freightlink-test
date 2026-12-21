@@ -374,7 +374,7 @@ class _TirParkScreenState extends ConsumerState<TirParkScreen> with SingleTicker
                       ),
                       children: [
                         // Night: the map dimmed to the dark page (owner's picture).
-                        const AppTileLayer(),
+                        const AppTileLayer(allowSatellite: true),
                         if (selected != null && me != null)
                           PolylineLayer(polylines: [
                             Polyline(
@@ -445,7 +445,7 @@ class _TirParkScreenState extends ConsumerState<TirParkScreen> with SingleTicker
                               child: const IgnorePointer(child: MyLocationDot(dot: 22)),
                             ),
                         ]),
-                        const AppMapAttribution(),
+                        const AppMapAttribution(allowSatellite: true),
                       ],
                     ),
                   ),
@@ -526,6 +526,7 @@ class _TirParkScreenState extends ConsumerState<TirParkScreen> with SingleTicker
                           // "konum işarəsi onun üzərində olsun"): my place,
                           // then the round + right on top of the list.
                           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                            MapSatelliteButton(satelliteTooltip: s.t('map_satellite'), mapTooltip: s.t('map_street')),
                             _RoundButton(buttonKey: 'tp-locate', icon: Icons.my_location, tooltip: s.t('svc_my_location'), onTap: () => _locate()),
                             const SizedBox(height: 10),
                             MapAddRoundButton(buttonKey: 'tp-add', tooltip: s.t('tp_add'), onTap: _startAdding),
