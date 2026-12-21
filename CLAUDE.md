@@ -752,6 +752,15 @@ files to the owner separately (they are run by hand in the SQL editor).
   another admin; every deletion in the Audit Log.
 - Profil keeps every card built while scrolling (kProfileCacheExtent,
   owner 16.11.2026: rows "jumped" on the way back up).
+  Shown once, whole (owner's screen recording, 21.12.2026: after a reload
+  Profil showed "T" and an empty cover, then the photo / cover, and an
+  admin's card switched from "Admin idarəetməsi" to "Baş admin idarəetməsi"
+  with a new Maliyyə row — the cards below moved): the page keeps its
+  spinner until its own profile, profile_details (cover), the roles, the
+  UTEP card and (admins) the head / finance flags have answered, at most 2 s
+  (HoldUntilReady, core/widgets/hold_until_ready.dart); once shown it stays.
+  The pictures themselves still load on their own; no new requests, no SQL
+  (hold_until_ready_test.dart).
 - Profil (owner's two-screen design, 04.11.2026): the card on the Profil tab
   itself has the cover on top (the existing profile_details.cover_url and its
   editor) with the photo half over its edge, name, roles, country, badges; then one

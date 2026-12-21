@@ -16,6 +16,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/age.dart';
 import '../../../core/utils/gif.dart';
 import '../../../core/widgets/framed_image.dart';
+import '../../../core/widgets/hold_until_ready.dart';
 import '../../../core/widgets/published_notice.dart';
 import '../../../core/widgets/image_frame_editor.dart';
 import '../../../core/widgets/birth_date_field.dart';
@@ -93,7 +94,19 @@ class ProfileScreen extends ConsumerWidget {
             return Center(child: Text(strings.t('profile_not_logged_in')));
           }
           final isAdmin = user.role == AppConstants.roleAdmin;
-          return SafeArea(
+          // Shown once, whole (owner, 21.12.2026): the card's name / photo /
+          // cover, the roles line, the UTEP card and (an admin) the admin
+          // card's title answered — at most 2 s. Nothing new is asked: the
+          // cards below watch the same providers.
+          bool done(AsyncValue<Object?> a) => a.hasValue || a.hasError;
+          final ready = done(ref.watch(publicProfileProvider(user.id))) &&
+              done(ref.watch(profileDetailsProvider(user.id))) &&
+              done(ref.watch(myActivitiesProvider)) &&
+              done(ref.watch(adbizMeProvider)) &&
+              (!isAdmin || (done(ref.watch(isHeadAdminProvider)) && done(ref.watch(isFinanceAdminProvider))));
+          return HoldUntilReady(
+            ready: ready,
+            child: SafeArea(
             bottom: false,
             child: ListView(
               // Profil is a short page: every card stays built while scrolling
@@ -287,6 +300,7 @@ class ProfileScreen extends ConsumerWidget {
                 ]),
               ],
             ),
+          ),
           );
         },
       ),
