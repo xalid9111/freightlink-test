@@ -1,5 +1,7 @@
 import '../../favorites/favorites.dart';
 import '../../notices/notices.dart' show NoticeBell;
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -46,8 +48,24 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
   String _query = '';
   String? _opening; // user id whose direct chat is being opened
 
+  /// The list is shown once it is whole, at most [kChatListHold] after the
+  /// page opened (chatListReady); once shown it stays.
+  static const kChatListHold = Duration(seconds: 2);
+  bool _holdOver = false;
+  bool _shown = false;
+  Timer? _hold;
+
+  @override
+  void initState() {
+    super.initState();
+    _hold = Timer(kChatListHold, () {
+      if (mounted) setState(() => _holdOver = true);
+    });
+  }
+
   @override
   void dispose() {
+    _hold?.cancel();
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -77,14 +95,17 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
     final conversationsAsync = ref.watch(myConversationsProvider);
     final localeCode = ref.watch(currentLocaleProvider).languageCode;
     final unreadByConversation = ref.watch(unreadByConversationProvider).valueOrNull ?? const <String, int>{};
-    final groups = ref.watch(myGroupsProvider).valueOrNull ?? const <ChatGroup>[];
+    final groupsAsync = ref.watch(myGroupsProvider);
+    final groups = groupsAsync.valueOrNull ?? const <ChatGroup>[];
     final groupUnread = ref.watch(groupUnreadProvider);
     final groupActivity = ref.watch(groupLastActivityProvider);
     final favChats = (ref.watch(userFavoritesProvider).valueOrNull ?? const <FavKey>[]).toSet();
     // Chats I deleted "for me" stay hidden until a newer message arrives
     // (migration 0031); the list is sorted by the latest message.
-    final clears = ref.watch(chatClearsProvider).valueOrNull ?? const <String, DateTime>{};
-    final activity = ref.watch(chatActivityProvider).valueOrNull ?? const <String, DateTime>{};
+    final clearsAsync = ref.watch(chatClearsProvider);
+    final activityAsync = ref.watch(chatActivityProvider);
+    final clears = clearsAsync.valueOrNull ?? const <String, DateTime>{};
+    final activity = activityAsync.valueOrNull ?? const <String, DateTime>{};
     // Refresh the activity map whenever my unread counts change (new message).
     ref.listen(unreadByConversationProvider, (_, __) => ref.invalidate(chatActivityProvider));
 
@@ -191,6 +212,18 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
         ),
       ));
     }
+    // Shown once whole (owner, 21.12.2026): the names have come too.
+    bool done(AsyncValue<Object?> a) => a.hasValue || a.hasError;
+    final ready = chatListReady(
+      conversations: done(conversationsAsync),
+      groups: done(groupsAsync),
+      clears: done(clearsAsync),
+      activity: done(activityAsync),
+      profiles: [for (final id in byPartner.keys) done(ref.watch(publicProfileProvider(id)))],
+      holdOver: _holdOver,
+      shownBefore: _shown,
+    );
+    if (ready) _shown = true;
     // Liked chats first (owner, 07.11.2026), then the newest.
     entries.sort((a, b) => a.favorite != b.favorite ? (a.favorite ? -1 : 1) : b.time.compareTo(a.time));
 
@@ -250,8 +283,8 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
           ref.invalidate(chatClearsProvider);
           ref.invalidate(chatActivityProvider);
         },
-        child: conversationsAsync.isLoading && entries.isEmpty
-            ? const Center(child: CircularProgressIndicator())
+        child: !ready
+            ? const Center(key: ValueKey('chat-list-wait'), child: CircularProgressIndicator())
             : _LazyList(
                 children: [
                   if (conversationsAsync.hasError && entries.isEmpty)
