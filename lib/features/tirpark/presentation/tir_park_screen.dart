@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/utils/coordinates.dart';
+import '../../../core/widgets/map_camera_memory.dart';
 import '../../../core/widgets/my_location_dot.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_controller.dart';
@@ -58,7 +59,11 @@ class _TirParkScreenState extends ConsumerState<TirParkScreen> with SingleTicker
   final _search = TextEditingController();
   final _searchFocus = FocusNode();
   final _sheet = DraggableScrollableController();
-  LatLng _center = kDefaultServiceCenter;
+  LatLng _center = MapCameraMemory.center ?? kDefaultServiceCenter;
+
+  /// Opened from Servislər / Mağazalar in this visit: the map starts where
+  /// that one stood and does not jump to my place on its own.
+  final bool _fromMemory = MapCameraMemory.known;
   // OSM map data (owner, 11.11.2026, 0117): the screen's area, asked for
   // 0.4 s after the map stops moving, from zoom 7 on; the last answer stays
   // on the map while the next one loads.
@@ -108,7 +113,8 @@ class _TirParkScreenState extends ConsumerState<TirParkScreen> with SingleTicker
     final p = await mapLocate(context, ref, entering: initial);
     if (!mounted || p == null) return;
     setState(() => _center = p);
-    _move(p, 11);
+    if (initial && _fromMemory) return;
+    _move(p, kMyPlaceZoom);
   }
 
   Future<void> _submitSearch(List<TirPark> parks) async {
@@ -346,7 +352,7 @@ class _TirParkScreenState extends ConsumerState<TirParkScreen> with SingleTicker
                       mapController: _map,
                       options: MapOptions(
                         initialCenter: _center,
-                        initialZoom: 10,
+                        initialZoom: MapCameraMemory.zoom ?? 10,
                         minZoom: 3,
                         maxZoom: 18,
                         backgroundColor: AppColors.hero,
@@ -354,10 +360,11 @@ class _TirParkScreenState extends ConsumerState<TirParkScreen> with SingleTicker
                         onMapReady: () {
                           _mapReady = true;
                           premiumMapReady();
-                          if (me != null) _move(me, 11);
+                          if (me != null && !_fromMemory) _move(me, kMyPlaceZoom);
                           _osmFrom(_map.camera);
                         },
                         onPositionChanged: (camera, _) {
+                          MapCameraMemory.keep(camera);
                           final labels = camera.zoom >= kParkLabelZoom;
                           if (labels != _labels) {
                             WidgetsBinding.instance.addPostFrameCallback((_) {
