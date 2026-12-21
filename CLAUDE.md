@@ -2047,6 +2047,14 @@ files to the owner separately (they are run by hand in the SQL editor).
   keywords, no unproven claims. sitemap.xml lists them with xhtml:link
   alternates; no app pages, ads or #/ routes (seo_pages_test.dart).
 - Messages tab lists only chats the user is part of (even for admins).
+  Shown once, whole (owner's screen recording, 21.12.2026: the list changed
+  3–4 times in 1.4 s — the group alone, then chats with "?" / "Şəxsi
+  söhbət", then the names): Mesajlar keeps its spinner until the chats, the
+  groups, the order data (chatClears / chatActivity) and every partner's
+  name have answered, at most 2 s (kChatListHold; then what has come is
+  shown, as before); once shown the list never turns back into the spinner
+  (chatListReady, chat_list_logic_test.dart). Pictures still come by
+  themselves; no new requests, no SQL.
 - Users block one another (owner, 24.11.2026, SQL 0135: "istifadəçilər bir
   birlərini blok edə bilsinlər … Mesajlar → ada basılaraq profilə keçilir və
   sonda Blok et"): another person's profile ends with "Blok et" (signed in,

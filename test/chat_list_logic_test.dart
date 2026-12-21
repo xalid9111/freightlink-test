@@ -1,3 +1,5 @@
+import 'dart:io';
+
 // Messages list: a chat deleted "for me" must not hide that person from
 // the people search, and a shown chat must not be listed twice.
 import 'package:flutter_test/flutter_test.dart';
@@ -51,5 +53,28 @@ void main() {
     test('no results stay empty', () {
       expect(peopleWithoutShownChats(<String>[], id, {'x'}), isEmpty);
     });
+  });
+
+  group('chatListReady (owner, 21.12.2026: the list shown once, whole)', () {
+    bool r({bool c = true, bool g = true, bool cl = true, bool a = true, List<bool> p = const [true, true],
+            bool hold = false, bool shown = false}) =>
+        chatListReady(conversations: c, groups: g, clears: cl, activity: a, profiles: p, holdOver: hold, shownBefore: shown);
+    test('everything answered = shown', () => expect(r(), isTrue));
+    test('groups alone are not enough (the chats still come)', () => expect(r(c: false), isFalse));
+    test('a missing name holds the list ("?" rows)', () => expect(r(p: [true, false]), isFalse));
+    test('the order data holds it too (no jumping rows)', () {
+      expect(r(cl: false), isFalse);
+      expect(r(a: false), isFalse);
+    });
+    test('the 2 s limit lets it through', () => expect(r(c: false, p: [false], hold: true), isTrue));
+    test('once shown it never turns back into the spinner', () => expect(r(c: false, shown: true), isTrue));
+    test('no chats at all = shown at once', () => expect(r(p: const []), isTrue));
+  });
+
+  test('wired: the Mesajlar page uses it with a 2 s limit', () {
+    final src = File('lib/features/chat/presentation/conversations_screen.dart').readAsStringSync();
+    expect(src, contains('static const kChatListHold = Duration(seconds: 2);'));
+    expect(src, contains('final ready = chatListReady('));
+    expect(src, contains("child: !ready\n            ? const Center(key: ValueKey('chat-list-wait')"));
   });
 }

@@ -27,3 +27,21 @@
 /// so they stay findable and the chat can be opened again.
 List<T> peopleWithoutShownChats<T>(Iterable<T> hits, String Function(T) idOf, Set<String> shownPartnerIds) =>
     [for (final h in hits) if (!shownPartnerIds.contains(idOf(h))) h];
+
+/// Mesajlar shows its list ONCE, when it is whole (owner's screen recording,
+/// 21.12.2026: the list changed 3–4 times in 1.4 s — the group first, then
+/// chats with "?" and "Şəxsi söhbət", then the names): the chats, the groups,
+/// the order data (deleted-for-me, last activity) and every partner's name
+/// must have answered (a value or an error). [holdOver] (the screen's 2 s
+/// limit) or [shownBefore] lets it through anyway, so a slow name never holds
+/// the list and a shown list never turns back into the spinner.
+bool chatListReady({
+  required bool conversations,
+  required bool groups,
+  required bool clears,
+  required bool activity,
+  required Iterable<bool> profiles,
+  bool holdOver = false,
+  bool shownBefore = false,
+}) =>
+    shownBefore || holdOver || (conversations && groups && clears && activity && profiles.every((p) => p));
