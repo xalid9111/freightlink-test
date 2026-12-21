@@ -124,4 +124,10 @@ void main() {
     final src = File('lib/features/adbiz/presentation/adbiz_salary.dart').readAsStringSync();
     expect(src, contains('AdbizMonthTakenCard(userId: widget.userId)'));
   });
+
+  test('the Baş admin finds it on the worker\'s kassa page (Ümumi kassa → the worker)', () {
+    final src = File('lib/features/adbiz/presentation/adbiz_kassa.dart').readAsStringSync();
+    expect(src, contains('AdbizMonthTakenCard(userId: widget.userId)'));
+    expect(src, contains("'/profile/adbiz/kassa/\${r.userId}'"));
+  });
 }
