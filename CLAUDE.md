@@ -430,6 +430,13 @@ files to the owner separately (they are run by hand in the SQL editor).
   white under the truck, and white over it as the page scrolls (260 pt), so
   the dark day texts stay readable. The computer keeps its moving map
   (home_road_scene_test.dart).
+  The picture sooner (owner, 21.12.2026, video: it came ~0.4 s after the
+  first screen): opened on Yüklər on a phone, index.html (<script
+  id="home-road-preload">) fetches ONLY the saved mode's picture (day /
+  night) at low priority before the app starts; the app takes it from the
+  browser. Measured (CPU ×4, slow network): main.dart.js and the first
+  screen unchanged, the picture's wait 1.8 → 0.9 s; other pages, the
+  computer: nothing fetched (home_road_preload_test.dart).
   Night scrolls (owner, 17.12.2026: "Gecə fonunu sürüşən et. Rəsm sabit
   qalmasın"): at night the picture moves up with the page by exactly the
   scrolled distance (a pull-down never moves it down), its lower edge fading
