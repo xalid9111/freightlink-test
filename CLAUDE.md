@@ -42,6 +42,12 @@ icazəm olmadan bu sərhədi keçmə.
 7. **Daimi yaddaş.** Bu qaydalar bu faylda (CLAUDE.md) saxlanılır və
    söhbət dəyişsə, yeni sessiya açılsa və ya kontekst sıxlaşdırılsa belə
    qüvvədədir.
+8. **Sürət və işlək funksiyalar (sahib, 21.12.2026).** *"www.tirlink.app
+   projesində bütün düzəlişləri mənim icazəm olmadan dəyişdirmək, silmək,
+   funksiyanın işləvselliyini dəyişdirmək və s. dəyişikliklər etmək,
+   saytın sürətini yavaşladacaq və ya donduracaq, açılmasını gecikdirə
+   biləcək dəyişikliklər etmək qəti qadağandır."* Hər işdən əvvəl plan
+   sahibə göstərilir; yalnız onun "bəli"sindən sonra başlanır.
 
 Where §2.3 / §6.2 / §6.3 below allow related changes or finishing without
 asking, §0 wins: anything outside the owner's exact task needs his
