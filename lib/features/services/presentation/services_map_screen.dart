@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../../core/utils/coordinates.dart';
 import '../../../core/widgets/my_location_dot.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_controller.dart';
@@ -149,6 +150,17 @@ class _ServicesMapScreenState extends ConsumerState<ServicesMapScreen>
   Future<void> _submitSearch() async {
     final key = (q: _searchCtrl.text.trim(), lang: ref.read(currentLocaleProvider).languageCode);
     if (key.q.length < 2) return;
+    // A pasted coordinate (Google Maps) is the point itself.
+    final c = coordinateSuggestion(key.q);
+    if (c != null) {
+      _pickPlace(c);
+      return;
+    }
+    if (looksLikeCoordinates(key.q)) {
+      _searchFocus.unfocus();
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ref.read(stringsProvider).t('svc_place_not_found'))));
+      return;
+    }
     final services = ref.read(serviceTextSearchProvider(key)).valueOrNull ?? const <ServiceProvider>[];
     if (services.isNotEmpty && foldText(services.first.name) == foldText(key.q)) {
       _pickService(services.first);
