@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/utils/coordinates.dart';
+import '../../../core/widgets/map_camera_memory.dart';
 import '../../../core/widgets/my_location_dot.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_controller.dart';
@@ -66,6 +67,10 @@ class _ServicesMapScreenState extends ConsumerState<ServicesMapScreen>
   bool _geocoding = false;
   int _zoomBucket = 11;
   bool _mapReady = false;
+
+  /// Opened from Parklar / the other pill in this visit: the map starts where
+  /// that one stood and does not jump to my place on its own.
+  final bool _fromMemory = MapCameraMemory.known;
   List<ServiceProvider> _lastItems = const [];
   Map<String, PlacePromo> _lastPromos = const {};
 
@@ -121,7 +126,8 @@ class _ServicesMapScreenState extends ConsumerState<ServicesMapScreen>
       _query = _query.copyWith(lat: p.latitude, lng: p.longitude);
       _moved = false;
     });
-    _moveMap(p, 12);
+    if (initial && _fromMemory) return;
+    _moveMap(p, kMyPlaceZoom);
   }
 
   Future<void> _searchPlace() async {
@@ -454,8 +460,8 @@ class _ServicesMapScreenState extends ConsumerState<ServicesMapScreen>
             child: FlutterMap(
               mapController: _map,
               options: MapOptions(
-                initialCenter: LatLng(_query.lat, _query.lng),
-                initialZoom: 11,
+                initialCenter: MapCameraMemory.center ?? LatLng(_query.lat, _query.lng),
+                initialZoom: MapCameraMemory.zoom ?? 11,
                 minZoom: 3,
                 maxZoom: 18,
                 backgroundColor: AppColors.hero,
@@ -464,7 +470,7 @@ class _ServicesMapScreenState extends ConsumerState<ServicesMapScreen>
                   _mapReady = true;
                   premiumMapReady();
                   final p = ref.read(userLocationProvider).point;
-                  if (p != null) _moveMap(p, 12);
+                  if (p != null && !_fromMemory) _moveMap(p, kMyPlaceZoom);
                 },
                 onTap: (_, __) {
                   _searchFocus.unfocus();
@@ -476,6 +482,7 @@ class _ServicesMapScreenState extends ConsumerState<ServicesMapScreen>
                   }
                 },
                 onPositionChanged: (camera, hasGesture) {
+                  MapCameraMemory.keep(camera);
                   final b = camera.zoom.floor();
                   final movedNow = hasGesture && !_moved;
                   if (b != _zoomBucket || movedNow) {

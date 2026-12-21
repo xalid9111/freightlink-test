@@ -1856,6 +1856,17 @@ files to the owner separately (they are run by hand in the SQL editor).
   (route map, park panel) stay street. The key is the GitHub secret
   TOMTOM_KEY passed by deploy.yml (--dart-define); no key = no button, the
   maps as before (map_satellite_test.dart).
+  Switching keeps the map's place (owner, 21.12.2026: "peyk görüntüsü açıq
+  vəziyyətdə Parklar, Servislər, Mağazalar arasında keçid etdikdə ekran
+  qaralır 3-4 saniyə" → "1, 2 və 4"): each pill is its own page with a new
+  map that started elsewhere (Parklar Baku zoom 10 → my place 11, Servislər /
+  Mağazalar zoom 11 → 12), so every switch downloaded two other sets of tiles
+  over the dark ground. Now MapCameraMemory (core/widgets/map_camera_memory
+  .dart) keeps where the Xəritə map stood in this visit; the next one opens
+  exactly there and does not jump to my place on its own (_fromMemory); "my
+  place" is one zoom on all three (kMyPlaceZoom = 12). Measured in Chromium:
+  Parklar → Servislər asked 30 new tiles before, 0 now
+  (map_camera_memory_test.dart).
   The user's own place (owner, 21.11.2026: "işıq kimi yanıb sönsün, diqqət
   çəksin", mockup approved) blinks on Parklar, Servislər and Mağazalar:
   MyLocationDot (core/widgets/my_location_dot.dart) — the blue dot with its
