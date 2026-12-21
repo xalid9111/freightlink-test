@@ -61,7 +61,8 @@ class _AdbizMonthTakenCardState extends ConsumerState<AdbizMonthTakenCard> {
             icon: Icon(Icons.chevron_left, color: AppColors.adbText),
             onPressed: () => _step(-1),
           ),
-          Text(title, key: const ValueKey('adb-month-taken-month'), style: TextStyle(fontSize: 14, color: AppColors.adbText)),
+          Text(title,
+              key: const ValueKey('adb-month-taken-month'), style: TextStyle(fontSize: 14, color: AppColors.adbText)),
           IconButton(
             key: const ValueKey('adb-month-taken-next'),
             visualDensity: VisualDensity.compact,
@@ -77,16 +78,20 @@ class _AdbizMonthTakenCardState extends ConsumerState<AdbizMonthTakenCard> {
               style: TextStyle(fontSize: 34, fontWeight: FontWeight.w600, color: AppColors.adbGold)),
         ),
         if (m != null) ...[
-          const SizedBox(height: 10),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            _chip(s.t('adb_taken_daily', {'n': '${m.salaryDays}'}), m.salary),
-            _chip(s.t('adb_pay_cash'), m.payoutCash),
-            _chip(s.t('adb_pay_card'), m.payoutCard),
-            if (m.adjust != null) _chip(s.t('adb_taken_adjust'), m.adjust!, key: 'adb-month-taken-adjust'),
-          ]),
+          // The worker sees only the total on top (owner, 21.12.2026, 0158 c).
+          if (m.adjust != null) ...[
+            const SizedBox(height: 10),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              _chip(s.t('adb_taken_daily', {'n': '${m.salaryDays}'}), m.salary),
+              _chip(s.t('adb_pay_cash'), m.payoutCash),
+              _chip(s.t('adb_pay_card'), m.payoutCard),
+              if (m.adjust != null) _chip(s.t('adb_taken_adjust'), m.adjust!, key: 'adb-month-taken-adjust'),
+            ]),
+          ],
           if (m.owed > 0) ...[
             const SizedBox(height: 8),
-            Text(s.t('adb_taken_owed', {'sum': adbizAmount(m.owed)}), key: const ValueKey('adb-month-taken-owed'), style: soft),
+            Text(s.t('adb_taken_owed', {'sum': adbizAmount(m.owed)}),
+                key: const ValueKey('adb-month-taken-owed'), style: soft),
           ],
           if (m.items.isNotEmpty) const SizedBox(height: 8),
           for (var i = 0; i < m.items.length; i++) _row(s, m, m.items[i], i),
@@ -115,7 +120,9 @@ class _AdbizMonthTakenCardState extends ConsumerState<AdbizMonthTakenCard> {
         decoration: BoxDecoration(color: AppColors.adbPanelHi, borderRadius: BorderRadius.circular(10)),
         child: Text.rich(TextSpan(children: [
           TextSpan(text: '$label ', style: TextStyle(fontSize: 12, color: AppColors.adbTextSoft)),
-          TextSpan(text: adbizAmount(sum), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: AppColors.adbText)),
+          TextSpan(
+              text: adbizAmount(sum),
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: AppColors.adbText)),
         ])),
       );
 
@@ -123,7 +130,11 @@ class _AdbizMonthTakenCardState extends ConsumerState<AdbizMonthTakenCard> {
     final what = switch (it.kind) {
       'salary' => s.t('adb_taken_row_daily'),
       'payout' => '${s.t('adb_bonus_pay')} · ${s.t(it.method == 'card' ? 'adb_pay_card' : 'adb_pay_cash')}',
-      _ => '${s.t('adb_taken_adjust')} · ${s.t(it.method == 'card' ? 'adb_pay_card' : 'adb_pay_cash')}',
+      _ => '${s.t(switch (it.type) {
+          'bonus' => 'adb_taken_bonus',
+          'extra' => 'adb_taken_extra',
+          _ => 'adb_taken_adjust',
+        })} · ${s.t(it.method == 'card' ? 'adb_pay_card' : 'adb_pay_cash')}',
     };
     final adjust = it.kind == 'adjust';
     return Container(
@@ -164,7 +175,7 @@ class _AdbizMonthTakenCardState extends ConsumerState<AdbizMonthTakenCard> {
     );
     if (r == null || !mounted) return;
     try {
-      await ref.read(adbizRepositoryProvider).payAdjustAdd(userId, r.date, r.amount, r.method, r.note);
+      await ref.read(adbizRepositoryProvider).payAdjustAdd(userId, r.date, r.amount, r.method, r.note, type: r.type);
       _refresh();
       if (mounted) adbizSnack(context, s.t('adb_saved'));
     } catch (e) {
@@ -210,7 +221,10 @@ class AdbizAdjustDraft {
   final double amount; // signed: + given more, − written too much
   final String method; // 'cash' (from the kassa) | 'card'
   final String note;
-  const AdbizAdjustDraft(this.date, this.amount, this.method, this.note);
+
+  /// 'bonus' | 'extra' (0158, only with +): the worker sees the row; null = hidden from him.
+  final String? type;
+  const AdbizAdjustDraft(this.date, this.amount, this.method, this.note, {this.type});
 }
 
 /// "Düzəliş et": + / −, amount, kassadan / kartla, date, note (required).
@@ -228,6 +242,7 @@ class _AdbizAdjustDialogState extends State<AdbizAdjustDialog> {
   final _note = TextEditingController();
   bool _plus = true;
   String _method = 'cash';
+  String? _type; // 'bonus' | 'extra' (0158); a second tap takes it off
   late DateTime _date = DateTime(widget.today.year, widget.today.month, widget.today.day);
 
   @override
@@ -262,9 +277,30 @@ class _AdbizAdjustDialogState extends State<AdbizAdjustDialog> {
               key: const ValueKey('adb-adjust-minus'),
               label: Text(s.t('adb_adjust_minus')),
               selected: !_plus,
-              onSelected: (_) => setState(() => _plus = false),
+              onSelected: (_) => setState(() {
+                _plus = false;
+                _type = null;
+              }),
             ),
           ]),
+          // "Bonus" · "Əlavə" (owner, 21.12.2026, 0158): shown to the worker.
+          if (_plus) ...[
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              ChoiceChip(
+                key: const ValueKey('adb-adjust-bonus'),
+                label: Text(s.t('adb_adjust_bonus')),
+                selected: _type == 'bonus',
+                onSelected: (_) => setState(() => _type = _type == 'bonus' ? null : 'bonus'),
+              ),
+              ChoiceChip(
+                key: const ValueKey('adb-adjust-extra'),
+                label: Text(s.t('adb_adjust_extra')),
+                selected: _type == 'extra',
+                onSelected: (_) => setState(() => _type = _type == 'extra' ? null : 'extra'),
+              ),
+            ]),
+          ],
           const SizedBox(height: 8),
           TextField(
             key: const ValueKey('adb-adjust-amount'),
@@ -318,7 +354,9 @@ class _AdbizAdjustDialogState extends State<AdbizAdjustDialog> {
           onPressed: _ok
               ? () => Navigator.pop(
                   context,
-                  AdbizAdjustDraft(_date, (_plus ? 1 : -1) * double.parse(_value!.toStringAsFixed(2)), _method, _note.text.trim()))
+                  AdbizAdjustDraft(
+                      _date, (_plus ? 1 : -1) * double.parse(_value!.toStringAsFixed(2)), _method, _note.text.trim(),
+                      type: _plus ? _type : null))
               : null,
           child: Text(s.t('adb_save')),
         ),

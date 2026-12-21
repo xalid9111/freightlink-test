@@ -2751,5 +2751,9 @@
   "adb_adjust_minus": "− Artıq yazılıb",
   "adb_adjust_cash_note": "Kassadan: kassada da nəzərə alınır.",
   "adb_adjust_card_note": "Kartla: kassaya toxunmur.",
-  "adb_adjust_note": "Qeyd (məcburi)"
+  "adb_adjust_note": "Qeyd (məcburi)",
+  "adb_adjust_bonus": "Bonus",
+  "adb_adjust_extra": "Əlavə",
+  "adb_taken_bonus": "Bonus",
+  "adb_taken_extra": "Əlavə ödəniş"
 }

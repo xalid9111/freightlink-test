@@ -2751,5 +2751,9 @@
   "adb_adjust_minus": "− Written too much",
   "adb_adjust_cash_note": "From the till: the till counts it too.",
   "adb_adjust_card_note": "By card: the till is not touched.",
-  "adb_adjust_note": "Note (required)"
+  "adb_adjust_note": "Note (required)",
+  "adb_adjust_bonus": "Bonus",
+  "adb_adjust_extra": "Extra",
+  "adb_taken_bonus": "Bonus",
+  "adb_taken_extra": "Extra payment"
 }

@@ -873,7 +873,10 @@ class AdbizTakenItem {
   final String? method;
   final String? note;
   final String? by;
-  const AdbizTakenItem({required this.kind, this.id, required this.date, required this.amount, this.method, this.note, this.by});
+  /// A correction's kind (0158): 'bonus' | 'extra' — shown to the worker too; null = a plain one.
+  final String? type;
+  const AdbizTakenItem(
+      {required this.kind, this.id, required this.date, required this.amount, this.method, this.note, this.by, this.type});
 
   factory AdbizTakenItem.fromJson(Map<String, dynamic> j) => AdbizTakenItem(
         kind: (j['kind'] as String?) ?? '',
@@ -883,6 +886,7 @@ class AdbizTakenItem {
         method: j['method'] as String?,
         note: j['note'] as String?,
         by: j['by'] as String?,
+        type: j['type'] as String?,
       );
 }
 

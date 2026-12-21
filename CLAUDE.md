@@ -1375,6 +1375,17 @@ files to the owner separately (they are run by hand in the SQL editor).
   səhifəni görə + düzəliş edə bilmirəm" — no page opened a worker's
   account): the same card stands on the worker's kassa page (Ümumi kassa →
   the worker, /profile/adbiz/kassa/<uid>) under its cards.
+  "Bonus" · "Əlavə" (owner, 21.12.2026, SQL 0158: "düzəliş et pəncərəsinə 2
+  buton əlavə et … sistem bunları işçi pəncərəsində görsün"; answers "a)
+  bəli, b) bəli görsün, c) işçi yuxarıda sadəcə toplam verilən pulu
+  görsün"): with "+ Əlavə verildi" the window has Bonus · Əlavə (one or
+  none, a second tap takes it off; never with −; adbiz_pay_adjustments.kind,
+  adbiz_pay_adjust_add p_kind). Such a row is shown to the worker too —
+  "Bonus" / "Əlavə ödəniş" · kassadan / kartla, date, amount and the note
+  (no 🗑, no who); a plain correction stays hidden from him. On top the
+  worker sees only the total (no Gündəlik maaş / Kassadan / Kartla chips);
+  the owner's / Baş admin's view, the totals and the kassa are unchanged
+  (adbiz_month_taken_test, SQL 190).
 - Sounds and counts (owner, 13.11.2026): the message sound plays once per
   NEW unread message id (never per count change), and the received list is
   realtime + a server read every 20 s (liveWithResync), so a late / lost

@@ -2751,5 +2751,9 @@
   "adb_adjust_minus": "− Fazla yazılmış",
   "adb_adjust_cash_note": "Kasadan: kasada da hesaba katılır.",
   "adb_adjust_card_note": "Kartla: kasaya dokunmaz.",
-  "adb_adjust_note": "Not (zorunlu)"
+  "adb_adjust_note": "Not (zorunlu)",
+  "adb_adjust_bonus": "Bonus",
+  "adb_adjust_extra": "Ek",
+  "adb_taken_bonus": "Bonus",
+  "adb_taken_extra": "Ek ödeme"
 }

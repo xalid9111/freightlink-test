@@ -30,6 +30,8 @@ Map<String, dynamic> _json({bool manager = true}) => {
         {'kind': 'payout', 'date': '2026-12-21', 'amount': 120, 'method': 'card'},
         if (manager)
           {'kind': 'adjust', 'id': 'a1', 'date': '2026-12-21', 'amount': 5.5, 'method': 'cash', 'note': 'yol pulu'},
+        // 0158: a bonus row reaches the worker too (no id for him).
+        {'kind': 'adjust', 'id': manager ? 'a2' : null, 'date': '2026-12-21', 'amount': 100, 'method': 'card', 'note': 'bons', 'type': 'bonus'},
       ],
     };
 
@@ -58,7 +60,8 @@ void main() {
     expect(m.salaryDays, 5);
     expect(m.payoutCard, 120);
     expect(m.adjust, 5.5);
-    expect(m.items.last.note, 'yol pulu');
+    expect(m.items[2].note, 'yol pulu');
+    expect(m.items.last.type, 'bonus');
     expect(AdbizMonthTaken.fromJson(_json(manager: false)).adjust, isNull);
   });
 
@@ -80,10 +83,20 @@ void main() {
     expect(find.byKey(const ValueKey('adb-month-taken-adjust')), findsNothing);
     expect(find.byKey(const ValueKey('adb-month-taken-add')), findsNothing);
     expect(find.byIcon(Icons.delete_outline), findsNothing);
+    // 0158 c: on top only the total, no parts
+    expect(find.text('adb_pay_cash'), findsNothing);
+    expect(find.textContaining('adb_taken_daily'), findsNothing);
+    // 0158: the bonus row with its note
+    expect(find.textContaining('adb_taken_bonus'), findsOneWidget);
+    expect(find.text('bons'), findsOneWidget);
   });
 
   Future<AdbizAdjustDraft?> dialog(WidgetTester t, Future<void> Function() act) async {
     AdbizAdjustDraft? r;
+    // The window is taller with "Bonus" · "Əlavə" (0158): a phone-like height.
+    t.view.physicalSize = const Size(800, 1400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
     await t.pumpWidget(MaterialApp(
       home: Builder(
         builder: (c) => TextButton(
@@ -109,15 +122,46 @@ void main() {
       expect(save().onPressed, isNull, reason: 'the note is required');
       await t.enterText(find.byKey(const ValueKey('adb-adjust-text')), 'artıq yazılıb');
       await t.tap(find.byKey(const ValueKey('adb-adjust-minus')));
+      await t.pump();
       await t.tap(find.byKey(const ValueKey('adb-adjust-card')));
       await t.pump();
       expect(find.text('adb_adjust_card_note'), findsOneWidget);
       await t.tap(find.byKey(const ValueKey('adb-adjust-save')));
     });
     expect(r!.amount, -6.66);
+    expect(r.type, isNull, reason: 'a − correction is never a bonus');
     expect(r.method, 'card');
     expect(r.note, 'artıq yazılıb');
     expect(r.date, DateTime(2026, 12, 21));
+  });
+
+  testWidgets('0158: "Bonus" / "Əlavə" with +, a second tap takes it off, hidden with −', (t) async {
+    final r = await dialog(t, () async {
+      expect(find.byKey(const ValueKey('adb-adjust-bonus')), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('adb-adjust-extra')));
+      await t.pump();
+      await t.tap(find.byKey(const ValueKey('adb-adjust-bonus')));
+      await t.pump();
+      expect(t.widget<ChoiceChip>(find.byKey(const ValueKey('adb-adjust-bonus'))).selected, isTrue);
+      expect(t.widget<ChoiceChip>(find.byKey(const ValueKey('adb-adjust-extra'))).selected, isFalse);
+      await t.tap(find.byKey(const ValueKey('adb-adjust-minus')));
+      await t.pump();
+      expect(find.byKey(const ValueKey('adb-adjust-bonus')), findsNothing);
+      await t.tap(find.byKey(const ValueKey('adb-adjust-plus')));
+      await t.pump();
+      expect(t.widget<ChoiceChip>(find.byKey(const ValueKey('adb-adjust-bonus'))).selected, isFalse);
+      await t.tap(find.byKey(const ValueKey('adb-adjust-bonus')));
+      await t.pump();
+      await t.tap(find.byKey(const ValueKey('adb-adjust-card')));
+      await t.pump();
+      await t.enterText(find.byKey(const ValueKey('adb-adjust-amount')), '100');
+      await t.enterText(find.byKey(const ValueKey('adb-adjust-text')), 'bons');
+      await t.pump();
+      await t.tap(find.byKey(const ValueKey('adb-adjust-save')));
+    });
+    expect(r!.amount, 100);
+    expect(r.type, 'bonus');
+    expect(r.method, 'card');
   });
 
   test('the card stands on "Mənim hesabım" and the account page', () {
