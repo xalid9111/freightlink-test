@@ -1758,7 +1758,16 @@ files to the owner separately (they are run by hand in the SQL editor).
   Maşınlarım's truck page (/fleet/t/:id) and TIR Park management / work
   (/tirpark/manage, /tirpark/work) the same; their first open may show the
   short spinner while the part arrives, later opens none
-  (deferred_sections_test.dart: no direct import pulls them back). B — the
+  (deferred_sections_test.dart: no direct import pulls them back).
+  TIR Bazarı without the black frame (owner's screen recording, 21.12.2026:
+  a tap on the tab showed ~0.3 s of a black screen with a spinner): its part
+  ("market", 9 files, ~74 KB gzip) is read quietly once start-up step 3 is
+  free AND nobody has touched the screen for 2 s (DeferredPage.
+  preloadWhenIdle, main.dart → preloadMarketPart, web only; an error or 2
+  minutes of touching = loaded on open as before); a DeferredPage whose part
+  is loaded builds its page at once, no spinner frame. Measured (CPU ×4):
+  black 0.9 s → none, content 1.9 → 1.2 s after the tap, the preload one 63
+  ms task ~14 s after opening (deferred_preload_test.dart). B — the
   app's own Material / Cupertino / Widgets delegates for ONLY az · tr · ru ·
   en · ka · zh (core/localization/app_localization_delegates.dart, the same
   classes Flutter's switch returns) with Flutter's own date tables of those
