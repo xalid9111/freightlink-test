@@ -2669,7 +2669,7 @@
   "adb_salary_extra": "Her gün ek",
   "adb_salary_sunday_bonus": "Pazar primi",
   "adb_bonus_balance": "Hesapta biriken",
-  "adb_bonus_leaves_kassa": "Ödenince kasadan düşülür",
+  "adb_bonus_leaves_kassa": "Kasadan ödenince kasadan düşülür, kartla ödenince düşülmez",
   "adb_bonus_pay": "Ödendi",
   "adb_bonus_pay_ask": "Hesap ödensin mi?",
   "adb_bonus_pay_body": "{name}: {sum} kasadan düşülecek, hesap 0'dan başlayacak. Ödeme geçmişte kalır.",
@@ -2729,5 +2729,15 @@
   "map_loc_allow": "İzin ver",
   "map_loc_later": "Sonra",
   "map_satellite": "Uydu görüntüsü",
-  "map_street": "Harita görünümü"
+  "map_street": "Harita görünümü",
+  "adb_bonus_pay_amount": "Tutar",
+  "adb_bonus_pay_how": "Nasıl ödendi?",
+  "adb_pay_cash": "Kasadan (nakit)",
+  "adb_pay_card": "Kartla",
+  "adb_bonus_pay_cash_note": "{sum} kasadan düşülecek.",
+  "adb_bonus_pay_card_note": "Kartla ödeme kasadan düşülmez.",
+  "adb_bonus_pay_left": "Hesapta kalacak: {sum}",
+  "adb_bonus_pay_bad": "Tutar 0'dan büyük olmalı ve hesaptakinden fazla olmamalıdır",
+  "adb_bonus_unpay_card_body": "{name}: {sum} yeniden hesabına dönecek (kartla ödendi, kasaya dokunmaz). İşlem geçmişte kalır.",
+  "adb_pay_needs_sql": "Bu ödeme için önce SQL 0156 çalıştırılmalıdır"
 }

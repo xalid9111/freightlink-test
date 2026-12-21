@@ -6,6 +6,14 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/config/supabase_config.dart';
 import '../domain/adbiz_models.dart';
 
+/// The server has no such function (a newer SQL not run yet).
+bool adbizRpcMissing(PostgrestException e) => e.code == 'PGRST202' || e.code == '42883';
+
+/// "Ödənildi" with an amount / kartla needs SQL 0156, not run yet.
+class AdbizPayNeedsSql implements Exception {
+  const AdbizPayNeedsSql();
+}
+
 /// SQL 0110 not run yet in Supabase: the module stays hidden.
 class AdbizNotReady implements Exception {
   const AdbizNotReady();
@@ -211,9 +219,20 @@ class AdbizRepository {
   Future<AdbizBonus> bonus([String? userId]) => _run(() async =>
       AdbizBonus.fromJson(Map<String, dynamic>.from(await _c.rpc('adbiz_bonus', params: {'p_user': userId}) as Map)));
 
-  /// "Ödənildi" (0150, Baş admin only): the account leaves the kassa; returns the amount.
-  Future<double> bonusPay(String userId) => _run(() async {
-        final r = await _c.rpc('adbiz_bonus_pay', params: {'p_user': userId});
+  /// "Ödənildi" (0150, Baş admin only); returns the amount. 0156: [amount]
+  /// (null = the whole account) and [method] 'cash' (from the kassa) or
+  /// 'card' (not from the kassa). Before 0156 is run only the old call
+  /// (the whole account, from the kassa) exists.
+  Future<double> bonusPay(String userId, {double? amount, String method = 'cash'}) => _run(() async {
+        Object? r;
+        try {
+          r = await _c.rpc('adbiz_bonus_pay',
+              params: {'p_user': userId, 'p_amount': amount, 'p_method': method});
+        } on PostgrestException catch (e) {
+          if (!adbizRpcMissing(e)) rethrow;
+          if (method != 'cash' || amount != null) throw const AdbizPayNeedsSql();
+          r = await _c.rpc('adbiz_bonus_pay', params: {'p_user': userId});
+        }
         return r is num ? r.toDouble() : double.tryParse('$r') ?? 0;
       });
 

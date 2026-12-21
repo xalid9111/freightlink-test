@@ -2669,7 +2669,7 @@
   "adb_salary_extra": "每日补贴",
   "adb_salary_sunday_bonus": "周日奖金",
   "adb_bonus_balance": "账户累计",
-  "adb_bonus_leaves_kassa": "支付时从收银中扣除",
+  "adb_bonus_leaves_kassa": "从收银台支付会从收银台扣除，刷卡支付不扣除",
   "adb_bonus_pay": "已支付",
   "adb_bonus_pay_ask": "支付账户？",
   "adb_bonus_pay_body": "{name}：{sum} 将从收银中扣除，账户从 0 开始。支付记录保留在历史中。",
@@ -2729,5 +2729,15 @@
   "map_loc_allow": "允许",
   "map_loc_later": "稍后",
   "map_satellite": "卫星图",
-  "map_street": "地图"
+  "map_street": "地图",
+  "adb_bonus_pay_amount": "金额",
+  "adb_bonus_pay_how": "如何支付？",
+  "adb_pay_cash": "从收银台（现金）",
+  "adb_pay_card": "刷卡",
+  "adb_bonus_pay_cash_note": "{sum} 将从收银台扣除。",
+  "adb_bonus_pay_card_note": "刷卡支付不从收银台扣除。",
+  "adb_bonus_pay_left": "账户剩余：{sum}",
+  "adb_bonus_pay_bad": "金额必须大于 0 且不超过账户余额",
+  "adb_bonus_unpay_card_body": "{name}：{sum} 将退回账户（刷卡支付，不影响收银台）。记录保留在历史中。",
+  "adb_pay_needs_sql": "此付款需先运行 SQL 0156"
 }

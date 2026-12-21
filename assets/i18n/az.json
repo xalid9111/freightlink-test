@@ -2669,7 +2669,7 @@
   "adb_salary_extra": "Hər gün əlavə",
   "adb_salary_sunday_bonus": "Bazar bonusu",
   "adb_bonus_balance": "Hesabda yığılıb",
-  "adb_bonus_leaves_kassa": "Ödəniləndə kassadan çıxılır",
+  "adb_bonus_leaves_kassa": "Kassadan ödəniləndə kassadan çıxılır, kartla ödəniləndə çıxılmır",
   "adb_bonus_pay": "Ödənildi",
   "adb_bonus_pay_ask": "Hesab ödənilsin?",
   "adb_bonus_pay_body": "{name}: {sum} kassadan çıxılacaq, hesab 0-dan başlayacaq. Ödəniş tarixçədə qalır.",
@@ -2729,5 +2729,15 @@
   "map_loc_allow": "İcazə ver",
   "map_loc_later": "Sonra",
   "map_satellite": "Peyk görüntüsü",
-  "map_street": "Xəritə görüntüsü"
+  "map_street": "Xəritə görüntüsü",
+  "adb_bonus_pay_amount": "Məbləğ",
+  "adb_bonus_pay_how": "Necə ödənildi?",
+  "adb_pay_cash": "Kassadan (nağd)",
+  "adb_pay_card": "Kartla",
+  "adb_bonus_pay_cash_note": "{sum} kassadan çıxılacaq.",
+  "adb_bonus_pay_card_note": "Kartla ödəniş kassadan çıxılmır.",
+  "adb_bonus_pay_left": "Hesabda qalacaq: {sum}",
+  "adb_bonus_pay_bad": "Məbləğ 0-dan böyük olmalı və hesabdakından çox olmamalıdır",
+  "adb_bonus_unpay_card_body": "{name}: {sum} yenidən hesabına qayıdacaq (kartla ödənilib, kassaya toxunmur). Əməliyyat tarixçədə qalır.",
+  "adb_pay_needs_sql": "Bu ödəniş üçün əvvəlcə SQL 0156 işlədilməlidir"
 }

@@ -2669,7 +2669,7 @@
   "adb_salary_extra": "Extra every day",
   "adb_salary_sunday_bonus": "Sunday bonus",
   "adb_bonus_balance": "Saved in the account",
-  "adb_bonus_leaves_kassa": "Leaves the cash box when paid",
+  "adb_bonus_leaves_kassa": "Paid from the till: taken from the till; paid by card: not taken",
   "adb_bonus_pay": "Paid",
   "adb_bonus_pay_ask": "Pay the account?",
   "adb_bonus_pay_body": "{name}: {sum} will leave the cash box and the account starts from 0. The payment stays in the history.",
@@ -2729,5 +2729,15 @@
   "map_loc_allow": "Allow",
   "map_loc_later": "Later",
   "map_satellite": "Satellite view",
-  "map_street": "Map view"
+  "map_street": "Map view",
+  "adb_bonus_pay_amount": "Amount",
+  "adb_bonus_pay_how": "How was it paid?",
+  "adb_pay_cash": "From the till (cash)",
+  "adb_pay_card": "By card",
+  "adb_bonus_pay_cash_note": "{sum} will be taken from the till.",
+  "adb_bonus_pay_card_note": "A card payment is not taken from the till.",
+  "adb_bonus_pay_left": "Left in the account: {sum}",
+  "adb_bonus_pay_bad": "The amount must be above 0 and not more than the account",
+  "adb_bonus_unpay_card_body": "{name}: {sum} goes back to the account (paid by card, the till is not touched). It stays in the history.",
+  "adb_pay_needs_sql": "Run SQL 0156 first for this payment"
 }

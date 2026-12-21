@@ -47,6 +47,7 @@ class UtepTitle extends StatelessWidget {
 String adbizError(AppStrings s, Object e) {
   if (e is AdbizRefused) return s.t('adb_err_${e.reason}');
   if (e is AdbizNotReady) return s.t('adb_not_ready');
+  if (e is AdbizPayNeedsSql) return s.t('adb_pay_needs_sql');
   return s.t('adb_err_generic');
 }
 
