@@ -1359,6 +1359,18 @@ files to the owner separately (they are run by hand in the SQL editor).
   p_amount, p_method); before 0156 the app makes only the old whole-account
   cash call and says "SQL 0156" for the rest (adbiz_kassa_card_payout_test,
   SQL 188).
+  "Bu ay götürdüyü" (owner, 21.12.2026, SQL 0157, answers "1 bəli, 2 B, 3 B,
+  4 bəli"): on "Mənim hesabım" and on a worker's account page a card shows
+  the calendar month's (Baku) money taken = daily pay taken + "Ödənildi"
+  payouts (kassadan + kartla) + the Baş admin's corrections; "Hələ
+  verilməyib" (closed days not yet paid) stands apart, not in the total;
+  ‹ › change the month. Only the Baş admin adds a correction ("Düzəliş et":
+  + əlavə verildi / − artıq yazılıb, amount, Kassadan · Kartla, date, note
+  required; a cash one moves the kassa too) and takes one back (🗑, asked
+  first; deleted_at, audited 'pay.adjust' / 'pay.adjust_delete'); the worker
+  sees only the total, never the correction rows. adbiz_pay_adjustments (no
+  direct access), adbiz_month_taken / adbiz_pay_adjust_add / _delete; the
+  card is hidden until 0157 is run (adbiz_month_taken_test, SQL 189).
 - Sounds and counts (owner, 13.11.2026): the message sound plays once per
   NEW unread message id (never per count change), and the received list is
   realtime + a server read every 20 s (liveWithResync), so a late / lost

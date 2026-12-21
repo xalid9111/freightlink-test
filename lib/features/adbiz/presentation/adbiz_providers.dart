@@ -204,6 +204,16 @@ final adbizMyKassaProvider = FutureProvider.autoDispose<AdbizMyKassa?>((ref) asy
 
 /// "Hesabda yığılıb" (0150): null = the worker himself; null value = not
 /// ready (SQL not run) / not allowed.
+/// "Bu ay götürdüyü" (0157): (user — null = me, year, month); null = SQL 0157 not run / no access.
+final adbizMonthTakenProvider =
+    FutureProvider.autoDispose.family<AdbizMonthTaken?, (String?, int, int)>((ref, k) async {
+  try {
+    return await ref.watch(adbizRepositoryProvider).monthTaken(k.$1, k.$2, k.$3);
+  } catch (_) {
+    return null;
+  }
+});
+
 final adbizBonusProvider = FutureProvider.autoDispose.family<AdbizBonus?, String?>((ref, userId) async {
   try {
     return await ref.watch(adbizRepositoryProvider).bonus(userId);

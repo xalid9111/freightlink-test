@@ -236,6 +236,18 @@ class AdbizRepository {
         return r is num ? r.toDouble() : double.tryParse('$r') ?? 0;
       });
 
+  /// "Bu ay götürdüyü" (0157): the worker himself (null) or the owner / Baş admin.
+  Future<AdbizMonthTaken> monthTaken(String? userId, int year, int month) => _run(() async => AdbizMonthTaken.fromJson(
+      Map<String, dynamic>.from(await _c.rpc('adbiz_month_taken', params: {'p_user': userId, 'p_year': year, 'p_month': month}) as Map)));
+
+  /// The Baş admin's correction (0157): signed amount, kassadan ('cash') / kartla ('card'), a note.
+  Future<void> payAdjustAdd(String userId, DateTime date, double amount, String method, String note) => _run(() => _c.rpc(
+      'adbiz_pay_adjust_add',
+      params: {'p_user': userId, 'p_date': isoDate(date), 'p_amount': amount, 'p_method': method, 'p_note': note}));
+
+  /// Takes a correction back (0157; the row stays in the history).
+  Future<void> payAdjustDelete(String id) => _run(() => _c.rpc('adbiz_pay_adjust_delete', params: {'p_id': id}));
+
   /// "Geri qaytar" (0153, Baş admin only): the last "Ödənildi" taken back; returns the amount.
   Future<double> bonusUnpay(String userId) => _run(() async {
         final r = await _c.rpc('adbiz_bonus_unpay', params: {'p_user': userId});

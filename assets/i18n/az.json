@@ -2739,5 +2739,17 @@
   "adb_bonus_pay_left": "Hesabda qalacaq: {sum}",
   "adb_bonus_pay_bad": "Məbləğ 0-dan böyük olmalı və hesabdakından çox olmamalıdır",
   "adb_bonus_unpay_card_body": "{name}: {sum} yenidən hesabına qayıdacaq (kartla ödənilib, kassaya toxunmur). Əməliyyat tarixçədə qalır.",
-  "adb_pay_needs_sql": "Bu ödəniş üçün əvvəlcə SQL 0156 işlədilməlidir"
+  "adb_pay_needs_sql": "Bu ödəniş üçün əvvəlcə SQL 0156 işlədilməlidir",
+  "adb_taken_title": "Bu ay götürdüyü",
+  "adb_taken_daily": "Gündəlik maaş ({n} gün)",
+  "adb_taken_adjust": "Düzəliş",
+  "adb_taken_owed": "Hələ verilməyib (bağlanmış günlərin maaşı): {sum}",
+  "adb_taken_row_daily": "Gündəlik maaş",
+  "adb_taken_edit": "Düzəliş et",
+  "adb_taken_delete_ask": "Düzəliş silinsin?",
+  "adb_adjust_plus": "+ Əlavə verildi",
+  "adb_adjust_minus": "− Artıq yazılıb",
+  "adb_adjust_cash_note": "Kassadan: kassada da nəzərə alınır.",
+  "adb_adjust_card_note": "Kartla: kassaya toxunmur.",
+  "adb_adjust_note": "Qeyd (məcburi)"
 }

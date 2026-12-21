@@ -2739,5 +2739,17 @@
   "adb_bonus_pay_left": "Left in the account: {sum}",
   "adb_bonus_pay_bad": "The amount must be above 0 and not more than the account",
   "adb_bonus_unpay_card_body": "{name}: {sum} goes back to the account (paid by card, the till is not touched). It stays in the history.",
-  "adb_pay_needs_sql": "Run SQL 0156 first for this payment"
+  "adb_pay_needs_sql": "Run SQL 0156 first for this payment",
+  "adb_taken_title": "Taken this month",
+  "adb_taken_daily": "Daily pay ({n} days)",
+  "adb_taken_adjust": "Correction",
+  "adb_taken_owed": "Not given yet (closed days' pay): {sum}",
+  "adb_taken_row_daily": "Daily pay",
+  "adb_taken_edit": "Correct",
+  "adb_taken_delete_ask": "Delete the correction?",
+  "adb_adjust_plus": "+ Given more",
+  "adb_adjust_minus": "− Written too much",
+  "adb_adjust_cash_note": "From the till: the till counts it too.",
+  "adb_adjust_card_note": "By card: the till is not touched.",
+  "adb_adjust_note": "Note (required)"
 }

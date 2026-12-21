@@ -2739,5 +2739,17 @@
   "adb_bonus_pay_left": "ანგარიშზე დარჩება: {sum}",
   "adb_bonus_pay_bad": "თანხა უნდა იყოს 0-ზე მეტი და არაუმეტეს ანგარიშზე არსებულისა",
   "adb_bonus_unpay_card_body": "{name}: {sum} დაბრუნდება ანგარიშზე (გადახდილია ბარათით, სალაროს არ ეხება). ოპერაცია ისტორიაში რჩება.",
-  "adb_pay_needs_sql": "ამ გადახდისთვის ჯერ SQL 0156 უნდა გაეშვას"
+  "adb_pay_needs_sql": "ამ გადახდისთვის ჯერ SQL 0156 უნდა გაეშვას",
+  "adb_taken_title": "ამ თვეში აიღო",
+  "adb_taken_daily": "დღიური ხელფასი ({n} დღე)",
+  "adb_taken_adjust": "შესწორება",
+  "adb_taken_owed": "ჯერ არ მიცემულა (დახურული დღეების ხელფასი): {sum}",
+  "adb_taken_row_daily": "დღიური ხელფასი",
+  "adb_taken_edit": "შესწორება",
+  "adb_taken_delete_ask": "წაიშალოს შესწორება?",
+  "adb_adjust_plus": "+ დამატებით მიეცა",
+  "adb_adjust_minus": "− ზედმეტად ჩაიწერა",
+  "adb_adjust_cash_note": "სალაროდან: სალაროშიც აისახება.",
+  "adb_adjust_card_note": "ბარათით: სალაროს არ ეხება.",
+  "adb_adjust_note": "შენიშვნა (სავალდებულო)"
 }

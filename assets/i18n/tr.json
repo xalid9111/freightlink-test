@@ -2739,5 +2739,17 @@
   "adb_bonus_pay_left": "Hesapta kalacak: {sum}",
   "adb_bonus_pay_bad": "Tutar 0'dan büyük olmalı ve hesaptakinden fazla olmamalıdır",
   "adb_bonus_unpay_card_body": "{name}: {sum} yeniden hesabına dönecek (kartla ödendi, kasaya dokunmaz). İşlem geçmişte kalır.",
-  "adb_pay_needs_sql": "Bu ödeme için önce SQL 0156 çalıştırılmalıdır"
+  "adb_pay_needs_sql": "Bu ödeme için önce SQL 0156 çalıştırılmalıdır",
+  "adb_taken_title": "Bu ay aldığı",
+  "adb_taken_daily": "Günlük maaş ({n} gün)",
+  "adb_taken_adjust": "Düzeltme",
+  "adb_taken_owed": "Henüz verilmedi (kapanan günlerin maaşı): {sum}",
+  "adb_taken_row_daily": "Günlük maaş",
+  "adb_taken_edit": "Düzelt",
+  "adb_taken_delete_ask": "Düzeltme silinsin mi?",
+  "adb_adjust_plus": "+ Ek verildi",
+  "adb_adjust_minus": "− Fazla yazılmış",
+  "adb_adjust_cash_note": "Kasadan: kasada da hesaba katılır.",
+  "adb_adjust_card_note": "Kartla: kasaya dokunmaz.",
+  "adb_adjust_note": "Not (zorunlu)"
 }
