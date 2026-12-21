@@ -2751,5 +2751,9 @@
   "adb_adjust_minus": "− 多记了",
   "adb_adjust_cash_note": "从收银台：收银台也会计入。",
   "adb_adjust_card_note": "刷卡：不影响收银台。",
-  "adb_adjust_note": "备注（必填）"
+  "adb_adjust_note": "备注（必填）",
+  "adb_adjust_bonus": "奖金",
+  "adb_adjust_extra": "补发",
+  "adb_taken_bonus": "奖金",
+  "adb_taken_extra": "额外付款"
 }

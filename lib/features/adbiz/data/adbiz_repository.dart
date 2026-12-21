@@ -241,9 +241,16 @@ class AdbizRepository {
       Map<String, dynamic>.from(await _c.rpc('adbiz_month_taken', params: {'p_user': userId, 'p_year': year, 'p_month': month}) as Map)));
 
   /// The Baş admin's correction (0157): signed amount, kassadan ('cash') / kartla ('card'), a note.
-  Future<void> payAdjustAdd(String userId, DateTime date, double amount, String method, String note) => _run(() => _c.rpc(
-      'adbiz_pay_adjust_add',
-      params: {'p_user': userId, 'p_date': isoDate(date), 'p_amount': amount, 'p_method': method, 'p_note': note}));
+  /// [type] (0158): 'bonus' | 'extra' — the worker sees such a row; null = a plain correction (0157 call).
+  Future<void> payAdjustAdd(String userId, DateTime date, double amount, String method, String note, {String? type}) =>
+      _run(() => _c.rpc('adbiz_pay_adjust_add', params: {
+            'p_user': userId,
+            'p_date': isoDate(date),
+            'p_amount': amount,
+            'p_method': method,
+            'p_note': note,
+            if (type != null) 'p_kind': type,
+          }));
 
   /// Takes a correction back (0157; the row stays in the history).
   Future<void> payAdjustDelete(String id) => _run(() => _c.rpc('adbiz_pay_adjust_delete', params: {'p_id': id}));

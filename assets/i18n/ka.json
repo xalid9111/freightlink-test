@@ -2751,5 +2751,9 @@
   "adb_adjust_minus": "− ზედმეტად ჩაიწერა",
   "adb_adjust_cash_note": "სალაროდან: სალაროშიც აისახება.",
   "adb_adjust_card_note": "ბარათით: სალაროს არ ეხება.",
-  "adb_adjust_note": "შენიშვნა (სავალდებულო)"
+  "adb_adjust_note": "შენიშვნა (სავალდებულო)",
+  "adb_adjust_bonus": "ბონუსი",
+  "adb_adjust_extra": "დამატება",
+  "adb_taken_bonus": "ბონუსი",
+  "adb_taken_extra": "დამატებითი გადახდა"
 }

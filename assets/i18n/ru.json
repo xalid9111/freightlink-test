@@ -2751,5 +2751,9 @@
   "adb_adjust_minus": "− Записано лишнее",
   "adb_adjust_cash_note": "Из кассы: учитывается и в кассе.",
   "adb_adjust_card_note": "Картой: касса не затрагивается.",
-  "adb_adjust_note": "Примечание (обязательно)"
+  "adb_adjust_note": "Примечание (обязательно)",
+  "adb_adjust_bonus": "Бонус",
+  "adb_adjust_extra": "Доплата",
+  "adb_taken_bonus": "Бонус",
+  "adb_taken_extra": "Дополнительная выплата"
 }
