@@ -1846,6 +1846,16 @@ files to the owner separately (they are run by hand in the SQL editor).
   to exactly that point at zoom 17 (kCoordinateZoom; the add-park pin lands
   on it); nothing is sent to the address service; impossible numbers say
   "Yer tapılmadı" (coordinates_test.dart).
+  Satellite view (owner, 21.12.2026: "xəritəyə peyk görüntüsü … pulsuz" →
+  "TomTom ilə davam et"): on Parklar, Servislər and Mağazalar a round button
+  over the place button (MapSatelliteButton, map-satellite; satellite icon,
+  map icon in the accent colour while on) switches the street map ↔ TomTom's
+  satellite tiles (MapSatellite, core/widgets/map_tiles.dart:
+  api.tomtom.com/map/1/tile/sat/main, free daily tile allowance; "© TomTom"
+  credit); the choice is kept on the device (map_satellite_v1); other maps
+  (route map, park panel) stay street. The key is the GitHub secret
+  TOMTOM_KEY passed by deploy.yml (--dart-define); no key = no button, the
+  maps as before (map_satellite_test.dart).
   The user's own place (owner, 21.11.2026: "işıq kimi yanıb sönsün, diqqət
   çəksin", mockup approved) blinks on Parklar, Servislər and Mağazalar:
   MyLocationDot (core/widgets/my_location_dot.dart) — the blue dot with its

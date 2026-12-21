@@ -313,7 +313,7 @@ void main() {
     // (owner, 31.10.2026).
     final tp = src('lib/features/tirpark/presentation/tir_park_screen.dart');
     for (final page in [svc, tp]) {
-      expect(page, contains('const AppTileLayer(),'));
+      expect(page, contains('const AppTileLayer(allowSatellite: true),'));
       expect(page.contains('ColorFilter.matrix'), isFalse);
     }
     // Measured in the map area (not the screen), so the buttons sit right
