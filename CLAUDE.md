@@ -1371,6 +1371,10 @@ files to the owner separately (they are run by hand in the SQL editor).
   sees only the total, never the correction rows. adbiz_pay_adjustments (no
   direct access), adbiz_month_taken / adbiz_pay_adjust_add / _delete; the
   card is hidden until 0157 is run (adbiz_month_taken_test, SQL 189).
+  The Baş admin's way to it (owner, 21.12.2026: "baş admin panelindən bu
+  səhifəni görə + düzəliş edə bilmirəm" — no page opened a worker's
+  account): the same card stands on the worker's kassa page (Ümumi kassa →
+  the worker, /profile/adbiz/kassa/<uid>) under its cards.
 - Sounds and counts (owner, 13.11.2026): the message sound plays once per
   NEW unread message id (never per count change), and the received list is
   realtime + a server read every 20 s (liveWithResync), so a late / lost

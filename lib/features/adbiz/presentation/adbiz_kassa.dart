@@ -12,6 +12,7 @@ import '../data/adbiz_repository.dart';
 import '../domain/adbiz_models.dart';
 import 'adbiz_company_screen.dart' show AdbizGlass;
 import 'adbiz_notebook_screen.dart' show adbizAmount;
+import 'adbiz_month_taken.dart';
 import 'adbiz_providers.dart';
 import 'adbiz_salary.dart';
 import 'adbiz_widgets.dart';
@@ -384,7 +385,9 @@ class _AdbizKassaScreenState extends ConsumerState<AdbizKassaScreen> {
   void initState() {
     super.initState();
     _tick = Timer.periodic(kAdbizResyncEvery, (_) {
-      if (mounted) ref.invalidate(adbizKassaDetailProvider(widget.userId));
+      if (!mounted) return;
+      ref.invalidate(adbizKassaDetailProvider(widget.userId));
+      ref.invalidate(adbizMonthTakenProvider);
     });
   }
 
@@ -435,6 +438,7 @@ class _AdbizKassaScreenState extends ConsumerState<AdbizKassaScreen> {
       await call();
       ref.invalidate(adbizKassaDetailProvider(widget.userId));
       ref.invalidate(adbizKassaProvider);
+      ref.invalidate(adbizMonthTakenProvider);
       if (mounted) adbizSnack(context, done);
     } catch (e) {
       if (mounted) adbizSnack(context, adbizError(s, e));
@@ -459,10 +463,20 @@ class _AdbizKassaScreenState extends ConsumerState<AdbizKassaScreen> {
       );
     } else {
       body = RefreshIndicator(
-        onRefresh: () async => ref.invalidate(adbizKassaDetailProvider(widget.userId)),
+        onRefresh: () async {
+          ref.invalidate(adbizKassaDetailProvider(widget.userId));
+          ref.invalidate(adbizMonthTakenProvider);
+        },
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
           AdbizKassaView(
               s: s, d: d, onName: chief ? () => showAdbizBonusesSheet(context, s, widget.userId, d.name) : null),
+          // "Bu ay götürdüyü" (0157) of this worker: the owner / Baş admin
+          // see it here, the Baş admin corrects it; hidden until 0157.
+          if (ref.watch(adbizMonthTakenProvider((widget.userId, DateTime.now().year, DateTime.now().month))).valueOrNull !=
+              null) ...[
+            const SizedBox(height: 14),
+            AdbizMonthTakenCard(userId: widget.userId),
+          ],
           if (chief) ...[
             const SizedBox(height: 14),
             AdbizKassaActions(
