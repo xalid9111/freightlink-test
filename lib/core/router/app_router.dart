@@ -65,6 +65,11 @@ import '../../features/adbiz/presentation/adbiz_kassa.dart' deferred as ab_kassa
 import '../../features/adbiz/presentation/adbiz_salary.dart' deferred as ab_salary;
 import '../../features/support/support.dart';
 
+/// TIR Bazarı's part, read quietly once the first screen is done and the
+/// screen is not being touched (owner's screen recording, 21.12.2026), so
+/// the tab opens without the black spinner frame.
+Future<void> preloadMarketPart() => DeferredPage.preloadWhenIdle('market', market.loadLibrary);
+
 /// Phase 1 shipped `appRouter` as a bare top-level GoRouter. Phase 3
 /// promoted it to a Riverpod provider for auth-aware redirects. A later
 /// pass added the bottom-navigation shell. This pass adds the real
@@ -411,12 +416,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/market/new',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => DeskFrame(section: 6, child: DeferredPage(load: market.loadLibrary, builder: (_) => market.MarketEditScreen())),
+        builder: (context, state) => DeskFrame(section: 6, child: DeferredPage(part: 'market', load: market.loadLibrary, builder: (_) => market.MarketEditScreen())),
       ),
       GoRoute(
         path: '/market/edit/:id',
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => DeskFrame(section: 6, child: DeferredPage(
+          part: 'market',
           load: market.loadLibrary,
           builder: (_) => market.MarketEditScreen(listingId: state.pathParameters['id']),
         )),
@@ -425,6 +431,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/market/l/:id',
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => DeskFrame(section: 6, child: DeferredPage(
+          part: 'market',
           load: market.loadLibrary,
           builder: (_) => market.MarketDetailScreen(listingId: state.pathParameters['id']!),
         )),
@@ -432,12 +439,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/market/mine',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => DeskFrame(section: 6, child: DeferredPage(load: market.loadLibrary, builder: (_) => market.MyMarketListingsScreen())),
+        builder: (context, state) => DeskFrame(section: 6, child: DeferredPage(part: 'market', load: market.loadLibrary, builder: (_) => market.MyMarketListingsScreen())),
       ),
       GoRoute(
         path: '/market/favorites',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => DeskFrame(section: 6, child: DeferredPage(load: market.loadLibrary, builder: (_) => market.MarketFavoritesScreen())),
+        builder: (context, state) => DeskFrame(section: 6, child: DeferredPage(part: 'market', load: market.loadLibrary, builder: (_) => market.MarketFavoritesScreen())),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) => MainShell(navigationShell: navigationShell, location: state.uri.path),
@@ -571,7 +578,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(observers: [ShellOverlayObserver()], routes: [
             GoRoute(
               path: '/market',
-              builder: (context, state) => NavRoom.behind(child: DeferredPage(load: market.loadLibrary, builder: (_) => market.MarketHomeScreen())),
+              builder: (context, state) => NavRoom.behind(child: DeferredPage(part: 'market', load: market.loadLibrary, builder: (_) => market.MarketHomeScreen())),
             ),
           ]),
         ],

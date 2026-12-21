@@ -191,7 +191,7 @@ void main() {
       if (b.contains('CargoDetailScreen')) continue;
       expect(b.startsWith('NavRoom') || b.startsWith('const NavRoom'), isTrue, reason: b);
     }
-    for (final s in ['CargoMarketplaceScreen()', 'ConversationsScreen()', 'ProfileScreen()', 'DeferredPage(load: market.loadLibrary, builder: (_) => market.MarketHomeScreen())']) {
+    for (final s in ['CargoMarketplaceScreen()', 'ConversationsScreen()', 'ProfileScreen()', "DeferredPage(part: 'market', load: market.loadLibrary, builder: (_) => market.MarketHomeScreen())"]) {
       expect(shellPart, contains('NavRoom.behind(child: $s)'), reason: s);
     }
     expect(src('lib/features/cargo/presentation/cargo_marketplace_screen.dart'), contains('math.max(96, MediaQuery.paddingOf(context).bottom + 16)'));

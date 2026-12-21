@@ -132,6 +132,9 @@ Future<void> main() async {
     // The other languages, a little later (the first screen's own requests
     // go first on a slow network).
     Future.delayed(const Duration(seconds: 3), catalog.loadRest);
+    // TIR Bazarı's part, quietly, after start-up step 3 and only while the
+    // screen is not touched (DeferredPage.preloadWhenIdle).
+    if (kIsWeb) unawaited(preloadMarketPart());
   });
 }
 
