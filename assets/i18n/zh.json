@@ -2739,5 +2739,17 @@
   "adb_bonus_pay_left": "账户剩余：{sum}",
   "adb_bonus_pay_bad": "金额必须大于 0 且不超过账户余额",
   "adb_bonus_unpay_card_body": "{name}：{sum} 将退回账户（刷卡支付，不影响收银台）。记录保留在历史中。",
-  "adb_pay_needs_sql": "此付款需先运行 SQL 0156"
+  "adb_pay_needs_sql": "此付款需先运行 SQL 0156",
+  "adb_taken_title": "本月已领取",
+  "adb_taken_daily": "日薪（{n} 天）",
+  "adb_taken_adjust": "调整",
+  "adb_taken_owed": "尚未发放（已结束日的工资）：{sum}",
+  "adb_taken_row_daily": "日薪",
+  "adb_taken_edit": "调整",
+  "adb_taken_delete_ask": "删除此调整？",
+  "adb_adjust_plus": "+ 额外发放",
+  "adb_adjust_minus": "− 多记了",
+  "adb_adjust_cash_note": "从收银台：收银台也会计入。",
+  "adb_adjust_card_note": "刷卡：不影响收银台。",
+  "adb_adjust_note": "备注（必填）"
 }

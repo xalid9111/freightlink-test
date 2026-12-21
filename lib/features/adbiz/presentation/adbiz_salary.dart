@@ -19,6 +19,7 @@ import '../domain/adbiz_models.dart';
 import 'adbiz_company_screen.dart' show AdbizGlass;
 import 'adbiz_bonus_ribbon.dart';
 import 'adbiz_kassa.dart';
+import 'adbiz_month_taken.dart';
 import 'adbiz_notebook_screen.dart' show adbizAmount;
 import 'adbiz_providers.dart';
 import 'adbiz_widgets.dart';
@@ -827,7 +828,9 @@ class _AdbizAccountScreenState extends ConsumerState<AdbizAccountScreen> {
   void initState() {
     super.initState();
     _tick = Timer.periodic(kAdbizResyncEvery, (_) {
-      if (mounted) ref.invalidate(adbizBonusProvider(widget.userId));
+      if (!mounted) return;
+      ref.invalidate(adbizBonusProvider(widget.userId));
+      ref.invalidate(adbizMonthTakenProvider);
     });
   }
 
@@ -855,10 +858,18 @@ class _AdbizAccountScreenState extends ConsumerState<AdbizAccountScreen> {
                     : Text(async.hasError ? adbizError(s, async.error!) : s.t('adb_bonus_none'),
                         style: TextStyle(color: AppColors.adbTextSoft)))
             : RefreshIndicator(
-                onRefresh: () async => ref.invalidate(adbizBonusProvider(widget.userId)),
+                onRefresh: () async {
+                  ref.invalidate(adbizBonusProvider(widget.userId));
+                  ref.invalidate(adbizMonthTakenProvider);
+                },
                 child: ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 96), children: [
                   _today(s, b),
                   const SizedBox(height: 12),
+                  // "Bu ay götürdüyü" (0157); hidden until the SQL is run.
+                  if (ref.watch(adbizMonthTakenProvider((widget.userId, DateTime.now().year, DateTime.now().month))).valueOrNull != null) ...[
+                    AdbizMonthTakenCard(userId: widget.userId),
+                    const SizedBox(height: 12),
+                  ],
                   _balance(s, b),
                   const SizedBox(height: 12),
                   _days(s, b),

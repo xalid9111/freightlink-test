@@ -862,3 +862,63 @@ class AdbizAdminBonus {
         takenAt: _t(j['taken_at']),
       );
 }
+
+/// One row of "Bu ay götürdüyü" (0157): 'salary' (a daily pay taken),
+/// 'payout' ("Ödənildi") or 'adjust' (the Baş admin's correction).
+class AdbizTakenItem {
+  final String kind;
+  final String? id;
+  final DateTime date;
+  final double amount;
+  final String? method;
+  final String? note;
+  final String? by;
+  const AdbizTakenItem({required this.kind, this.id, required this.date, required this.amount, this.method, this.note, this.by});
+
+  factory AdbizTakenItem.fromJson(Map<String, dynamic> j) => AdbizTakenItem(
+        kind: (j['kind'] as String?) ?? '',
+        id: j['id'] as String?,
+        date: _t(j['date']) ?? DateTime(2000),
+        amount: _d(j['amount']),
+        method: j['method'] as String?,
+        note: j['note'] as String?,
+        by: j['by'] as String?,
+      );
+}
+
+/// "Bu ay götürdüyü" (0157, owner 21.12.2026): what a worker took in a month.
+/// [adjust] is null for the worker himself (he sees only the total).
+class AdbizMonthTaken {
+  final int year, month;
+  final double total, salary, payoutCash, payoutCard, owed;
+  final int salaryDays;
+  final double? adjust;
+  final bool canEdit;
+  final List<AdbizTakenItem> items;
+  const AdbizMonthTaken(
+      {required this.year,
+      required this.month,
+      required this.total,
+      required this.salary,
+      required this.salaryDays,
+      required this.payoutCash,
+      required this.payoutCard,
+      required this.owed,
+      this.adjust,
+      this.canEdit = false,
+      this.items = const []});
+
+  factory AdbizMonthTaken.fromJson(Map<String, dynamic> j) => AdbizMonthTaken(
+        year: _d(j['year']).round(),
+        month: _d(j['month']).round(),
+        total: _d(j['total']),
+        salary: _d(j['salary']),
+        salaryDays: _d(j['salary_days']).round(),
+        payoutCash: _d(j['payout_cash']),
+        payoutCard: _d(j['payout_card']),
+        owed: _d(j['owed']),
+        adjust: j['adjust'] == null ? null : _d(j['adjust']),
+        canEdit: j['can_edit'] == true,
+        items: [for (final r in (j['items'] as List? ?? const [])) AdbizTakenItem.fromJson(Map<String, dynamic>.from(r as Map))],
+      );
+}
