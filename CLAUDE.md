@@ -42,6 +42,12 @@ icazəm olmadan bu sərhədi keçmə.
 7. **Daimi yaddaş.** Bu qaydalar bu faylda (CLAUDE.md) saxlanılır və
    söhbət dəyişsə, yeni sessiya açılsa və ya kontekst sıxlaşdırılsa belə
    qüvvədədir.
+8. **Sürət və işlək funksiyalar (sahib, 21.12.2026).** *"www.tirlink.app
+   projesində bütün düzəlişləri mənim icazəm olmadan dəyişdirmək, silmək,
+   funksiyanın işləvselliyini dəyişdirmək və s. dəyişikliklər etmək,
+   saytın sürətini yavaşladacaq və ya donduracaq, açılmasını gecikdirə
+   biləcək dəyişikliklər etmək qəti qadağandır."* Hər işdən əvvəl plan
+   sahibə göstərilir; yalnız onun "bəli"sindən sonra başlanır.
 
 Where §2.3 / §6.2 / §6.3 below allow related changes or finishing without
 asking, §0 wins: anything outside the owner's exact task needs his
@@ -1586,6 +1592,18 @@ files to the owner separately (they are run by hand in the SQL editor).
   25.11.2026: "loqo kənarları dairə şəklində olsun, kvadrat deyil"):
   index.html #app-loading img border-radius 16 px (of 72), the built-in and
   an admin's Yüklənmə səhifəsi logo alike.
+  The logo stays put (owner's screen recording, 21.12.2026: it dropped ~22
+  pt 0.6 s after it showed, Android and iPhone — the phone grew the page by
+  its bar's height and the centred box moved): the logo's centre is the
+  window's middle measured once right after the markup (<script
+  id="splash-place">, --fl-splash-y; only a new width — a turn — measures
+  again), the spinner hangs 50 px under it (it no longer pushes the logo
+  up, so the Baş admin's logo is in the exact middle).
+  Day start-up logo (owner, 21.12.2026, choice B, SQL 0159): Admin →
+  Loqolar has a fourth place "Yüklənmə səhifəsi (gündüz)" (slot splash_day,
+  preview on white); in day mode the start-up page shows it, else the
+  built-in day logo — never the night logo (its white letters vanished on
+  the white ground); night unchanged (splash_day_logo_test, SQL 191).
   Start-up animation (PR #279 + SQL 0138, hotfix owner 30.11.2026): when
   the device's animation is on (computer on by default, phone only after the
   Baş admin enables it; the setting reaches a device on its next start),

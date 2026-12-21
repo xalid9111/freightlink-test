@@ -172,6 +172,29 @@
       border-radius: 50%;
       animation: fl-spin 0.9s linear infinite;
     }
+    /* The logo stays where it first appears (owner's screen recording,
+       21.12.2026: the logo dropped ~22 pt 0.6 s after it showed — the phone
+       grew the page by the status bar's height and the centre moved).
+       Its centre is the window's middle measured once at the start
+       (--fl-splash-y, set right after this markup; a turn of the phone
+       measures again); the spinner hangs under it and no longer pushes the
+       logo up. */
+    #app-loading picture {
+      position: absolute;
+      left: 50%;
+      top: var(--fl-splash-y, 50%);
+      transform: translate(-50%, -50%);
+      display: block;
+      line-height: 0;
+    }
+    #app-loading img { display: block; }
+    #app-loading .spinner {
+      position: absolute;
+      left: 50%;
+      top: calc(var(--fl-splash-y, 50%) + 50px);
+      margin-left: -17px;
+    }
+    #app-loading[data-boot-error] pre { margin-top: 180px !important; }
     @media (prefers-reduced-motion: reduce) {
       #app-loading { transition: none; }
       #app-loading .spinner { animation: none; }
@@ -320,6 +343,25 @@
     <div class="spinner"></div>
     <video id="startup-video" muted autoplay playsinline preload="none" aria-hidden="true"></video>
   </div>
+  <script id="splash-place">
+// Where the start-up logo stands: the middle of the window as it is now,
+// kept while the phone settles its bars (no jump); only a new width (a turn
+// of the phone) measures again. Never throws.
+(function () {
+  try {
+    var de = document.documentElement, w = -1;
+    var place = function () {
+      var h = window.innerHeight;
+      if (h > 200) {
+        de.style.setProperty('--fl-splash-y', Math.round(h / 2) + 'px');
+        w = window.innerWidth;
+      }
+    };
+    place();
+    window.addEventListener('resize', function () { if (window.innerWidth !== w) place(); });
+  } catch (e) {}
+})();
+  </script>
   <!-- The Baş admin's logos (Admin → Loqolar, SQL 0124), the device's last copy. -->
   <script id="site-logos">
 // The site's logos chosen by the Baş admin (owner, 15.11.2026, SQL 0124).
@@ -748,12 +790,18 @@
   }
 
   var saved = read();
-  if (!saved.splash && document.documentElement.classList.contains('day')) {
+  // Day mode has its own start-up logo (owner, 21.12.2026, SQL 0159, choice
+  // B): the Baş admin's day logo, else the built-in day logo — never the
+  // night logo (its white letters vanished on the white ground).
+  var isDay = document.documentElement.classList.contains('day');
+  function splashOf(o) { return isDay ? o.splash_day : o.splash; }
+  function builtInDay() {
     var source = document.querySelector('#app-loading picture source');
     var image = document.querySelector('#app-loading img');
     if (source) source.setAttribute('srcset', 'icons/tirlink-splash-day-v5-144.webp');
     if (image) image.setAttribute('src', 'icons/tirlink-splash-day-v5-144.png');
   }
+  if (isDay && !saved.splash_day) builtInDay();
   if (localStorage.getItem(KEY) == null) {
     var box = document.getElementById('app-loading');
     if (box) box.classList.add('logos-pending');
@@ -762,18 +810,13 @@
       if (!o) { applyStartupImage(null, false); return; }
       if (localStorage.getItem(KEY) != null) return; // the app answered first
       try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {}
-      if (o.splash && box && !box.classList.contains('is-leaving')) applySplash(o.splash);
-      else if (!o.splash && document.documentElement.classList.contains('day')) {
-        var src = document.querySelector('#app-loading picture source');
-        var im = document.querySelector('#app-loading img');
-        if (src) src.setAttribute('srcset', 'icons/tirlink-splash-day-v5-144.webp');
-        if (im) im.setAttribute('src', 'icons/tirlink-splash-day-v5-144.png');
-      }
+      if (splashOf(o) && box && !box.classList.contains('is-leaving')) applySplash(splashOf(o));
+      else if (!splashOf(o) && isDay) builtInDay();
       applyIcon(o.app_icon);
       applyStartupImage(o.app_icon, !!o.splash);
     });
   } else {
-    applySplash(saved.splash);
+    applySplash(splashOf(saved));
     applyIcon(saved.app_icon);
     applyStartupImage(saved.app_icon, !!saved.splash);
   }
