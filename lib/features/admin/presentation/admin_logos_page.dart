@@ -39,6 +39,8 @@ const kLogoPlaces = [
   LogoPlace('home_logo', 'Ana səhifədəki loqo',
       '"TırLink" yazısının solunda: Yüklər, kompüterin yan menyusu, giriş səhifəsi', 256),
   LogoPlace('splash', 'Yüklənmə səhifəsi', 'Sayt açılarkən qara fonda görünən loqo', 288),
+  // Day mode (owner, 21.12.2026, SQL 0159, choice B).
+  LogoPlace('splash_day', 'Yüklənmə səhifəsi (gündüz)', 'Gündüz rejimində sayt açılarkən ağ fonda görünən loqo', 288),
 ];
 
 /// Admin → "Loqolar" (owner, 15.11.2026, SQL 0124): the Baş admin uploads a
@@ -129,7 +131,7 @@ class _LogoCardState extends ConsumerState<_LogoCard> {
         builder: (c) => AlertDialog(
           title: Text(widget.place.title),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
-            _Preview(image: MemoryImage(png), icon: widget.place.opaque),
+            _Preview(image: MemoryImage(png), icon: widget.place.opaque, day: widget.place.slot == 'splash_day'),
             const SizedBox(height: 8),
             Text(widget.place.where, textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSoft)),
           ]),
@@ -169,9 +171,11 @@ class _LogoCardState extends ConsumerState<_LogoCard> {
                 : AssetImage(switch (p.slot) {
                     'app_icon' => kBuiltInAppIcon,
                     'splash' => AppColors.isDay ? kBuiltInDaySplash : kBuiltInSplash,
+                    'splash_day' => kBuiltInDaySplash,
                     _ => TirLinkWordmark.themedLogoAsset,
                   }),
             icon: p.opaque,
+            day: p.slot == 'splash_day',
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -211,7 +215,10 @@ class _LogoCardState extends ConsumerState<_LogoCard> {
 class _Preview extends StatelessWidget {
   final ImageProvider image;
   final bool icon;
-  const _Preview({required this.image, required this.icon});
+
+  /// The day start-up logo on its white ground (SQL 0159).
+  final bool day;
+  const _Preview({required this.image, required this.icon, this.day = false});
 
   @override
   Widget build(BuildContext context) {
@@ -219,7 +226,7 @@ class _Preview extends StatelessWidget {
       width: 88,
       height: 88,
       decoration: BoxDecoration(
-        color: icon ? kAppIconGround : null,
+        color: icon ? kAppIconGround : (day ? kDaySplashGround : null),
         borderRadius: BorderRadius.circular(88 * kLogoCornerFraction),
       ),
       clipBehavior: Clip.antiAlias,

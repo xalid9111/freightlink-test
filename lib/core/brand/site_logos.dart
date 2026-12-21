@@ -15,22 +15,26 @@ import 'site_logos_js_stub.dart' if (dart.library.js_interop) 'site_logos_js_web
 /// in Admin → Loqolar. Three places:
 ///   * [appIcon]  — Home Screen / tab icon (square, not transparent);
 ///   * [homeLogo] — left of "TırLink" (Yüklər, computer sidebar, login page);
-///   * [splash]   — the dark start-up screen.
+///   * [splash]   — the dark start-up screen;
+///   * [splashDay] — the white (day mode) start-up screen (owner, 21.12.2026,
+///     SQL 0159; null = the app's built-in day logo).
 /// null = the app's built-in logo. Read once after start (visitors too);
 /// the start-up page and the icon links read the device's last copy
 /// (web/site_logos.js) before the app is loaded.
 class SiteLogos {
   SiteLogos._();
 
-  static const slots = ['app_icon', 'home_logo', 'splash'];
+  static const slots = ['app_icon', 'home_logo', 'splash', 'splash_day'];
 
   static final ValueNotifier<String?> homeLogo = ValueNotifier<String?>(null);
   static final ValueNotifier<String?> appIcon = ValueNotifier<String?>(null);
   static final ValueNotifier<String?> splash = ValueNotifier<String?>(null);
+  static final ValueNotifier<String?> splashDay = ValueNotifier<String?>(null);
 
   static ValueNotifier<String?> of(String slot) => switch (slot) {
         'app_icon' => appIcon,
         'home_logo' => homeLogo,
+        'splash_day' => splashDay,
         _ => splash,
       };
 
@@ -86,6 +90,10 @@ const double kLogoCornerFraction = 20 / 88;
 /// manifest.json's background / theme colour) — the icon must not be
 /// transparent.
 const Color kAppIconGround = Color(0xFF02050C);
+
+/// The day start-up page's ground (#FFF, web/index.html html.day) — the
+/// day logo's preview in Admin → Loqolar stands on it (SQL 0159).
+const Color kDaySplashGround = Color(0xFFFFFFFF);
 
 /// The picture as it is framed in the editor (move / zoom, square), drawn
 /// into a [size]×[size] PNG. [background] fills first (the app icon must
