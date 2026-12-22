@@ -374,9 +374,17 @@
     var de = document.documentElement, w = -1;
     // Android Home Screen app (owner, 22.12.2026, choice A): Android's own
     // launch screen shows the icon in the middle of the WHOLE screen, ~9 %
-    // bigger than our 72 px logo; the page starts at the screen's top, so
-    // the logo stands at screen.height / 2 and 78 px (html.fl-android-launch)
-    // — the two screens look like one, no jump. Everywhere else as before.
+    // bigger than our 72 px logo. The page starts UNDER the clock's bar
+    // (measured on the owner's two videos), so the logo stands at
+    // screen.height / 2 minus that bar, 78 px (html.fl-android-launch) — the
+    // two screens look like one, no jump. Everywhere else as before.
+    // The bar's height is not told to a page: it is what is missing from the
+    // screen without the navigation bar (24) and, while the app is opening,
+    // Chrome's own toolbar (56); nothing missing = the page is under it.
+    var clockBar = function (missing) {
+      if (missing <= 30) return 0;
+      return Math.max(24, Math.min(48, missing - (missing >= 100 ? 80 : 24)));
+    };
     var android = false;
     try {
       android = /Android/i.test(navigator.userAgent) &&
@@ -387,7 +395,7 @@
       if (h > 200) {
         var y = h / 2, sh = window.screen && window.screen.height;
         if (android && sh >= h && sh - h <= 160) {
-          y = sh / 2;
+          y = sh / 2 - clockBar(sh - h);
           de.classList.add('fl-android-launch');
         }
         de.style.setProperty('--fl-splash-y', Math.round(y) + 'px');

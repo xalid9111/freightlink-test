@@ -1619,9 +1619,11 @@ files to the owner separately (they are run by hand in the SQL editor).
   Home Screen icon shows Android's OWN launch screen (~1.6 s: the icon in the
   middle of the whole screen) and then our start-up page (~1.1 s) — our logo
   stood ~24 pt higher and ~9 % smaller, a visible jump. In the Android Home
-  Screen app only (Android + display-mode standalone, the page from the
-  screen's top) <script id="splash-place"> puts the logo at screen.height / 2
-  and html.fl-android-launch makes it 78 px (an admin's own picture keeps its
+  Screen app only (Android + display-mode standalone) <script
+  id="splash-place"> puts the logo at screen.height / 2 minus the clock's bar
+  (the page starts under it; the first try without it dropped the logo ~40 pt,
+  owner's 2nd video — clockBar: what the screen has more than the window,
+  less the 24 navigation bar and Chrome's 56 opening toolbar, 24–48) and html.fl-android-launch makes it 78 px (an admin's own picture keeps its
   square corners); tabs, iPhone and computers unchanged
   (android_launch_logo_test.dart). The white strip at the very bottom for
   ~0.17 s right after the tap is Android's own navigation bar during the
