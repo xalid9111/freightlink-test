@@ -12,7 +12,8 @@ void main() {
 
   test('the logo stands where it first appears (no jump while the bars settle)', () {
     expect(html, contains('<script id="splash-place">'));
-    expect(html, contains("de.style.setProperty('--fl-splash-y', Math.round(h / 2) + 'px');"));
+    expect(html, contains("de.style.setProperty('--fl-splash-y', Math.round(y) + 'px');"));
+    expect(html, contains('var y = h / 2, sh = window.screen && window.screen.height;'));
     // only a new width (a turn of the phone) measures again
     expect(html, contains("window.addEventListener('resize', function () { if (window.innerWidth !== w) place(); });"));
     expect(html, contains('top: var(--fl-splash-y, 50%);'));

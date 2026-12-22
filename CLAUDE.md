@@ -1615,6 +1615,18 @@ files to the owner separately (they are run by hand in the SQL editor).
   id="splash-place">, --fl-splash-y; only a new width — a turn — measures
   again), the spinner hangs 50 px under it (it no longer pushes the logo
   up, so the Baş admin's logo is in the exact middle).
+  The Android launch (owner's video, 22.12.2026, choice A): a tap on the
+  Home Screen icon shows Android's OWN launch screen (~1.6 s: the icon in the
+  middle of the whole screen) and then our start-up page (~1.1 s) — our logo
+  stood ~24 pt higher and ~9 % smaller, a visible jump. In the Android Home
+  Screen app only (Android + display-mode standalone, the page from the
+  screen's top) <script id="splash-place"> puts the logo at screen.height / 2
+  and html.fl-android-launch makes it 78 px (an admin's own picture keeps its
+  square corners); tabs, iPhone and computers unchanged
+  (android_launch_logo_test.dart). The white strip at the very bottom for
+  ~0.17 s right after the tap is Android's own navigation bar during the
+  window's opening animation, before our page exists — the manifest's
+  colours are already dark (#02050C); nothing in the page can reach it.
   Day start-up logo (owner, 21.12.2026, choice B, SQL 0159): Admin →
   Loqolar has a fourth place "Yüklənmə səhifəsi (gündüz)" (slot splash_day,
   preview on white); in day mode the start-up page shows it, else the
