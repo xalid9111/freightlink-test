@@ -1960,6 +1960,13 @@ files to the owner separately (they are run by hand in the SQL editor).
   map-compass, map_north "Şimala qaytar", the needle points north) stands
   over the satellite button and a tap turns the map back to north (then it
   goes). Every other map keeps rotation off (map_rotation_test.dart).
+  The compass as in the owner's picture (22.12.2026, "həmişə görünsün,
+  şəkildəki kimi"): a real compass drawn in code (CompassPainter: silver rim,
+  white face, N · NE · E · SE · S · SW · W · NW, red north / blue south
+  needle; 46 pt), ALWAYS shown, right-aligned under the filter button — under
+  the pills on Parklar / Mağazalar, under the category chips on Servislər —
+  no longer in the bottom buttons; its dial turns with the map so N faces the
+  real north; a tap on a turned map turns it back to north.
   The user's own place (owner, 21.11.2026: "işıq kimi yanıb sönsün, diqqət
   çəksin", mockup approved) blinks on Parklar, Servislər and Mağazalar:
   MyLocationDot (core/widgets/my_location_dot.dart) — the blue dot with its

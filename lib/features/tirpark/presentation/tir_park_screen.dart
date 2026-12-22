@@ -517,6 +517,13 @@ class _TirParkScreenState extends ConsumerState<TirParkScreen> with SingleTicker
                         child: ParksServicesSwitch(
                             parks: true, s: s, onParks: () {}, onServices: () => context.go('/services'), onShops: () => context.go('/services?shops=1')),
                       ),
+                      // The compass, always, right under the filter button
+                      // (owner's picture, 22.12.2026).
+                      const SizedBox(height: 10),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: MapCompassButton(controller: _map, tooltip: s.t('map_north')),
+                      ),
                     ]),
                   ),
                   // "TIR parkı əlavə et +" and my position sit right on top of
@@ -535,7 +542,6 @@ class _TirParkScreenState extends ConsumerState<TirParkScreen> with SingleTicker
                           // "konum işarəsi onun üzərində olsun"): my place,
                           // then the round + right on top of the list.
                           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                            MapCompassButton(controller: _map, tooltip: s.t('map_north')),
                             MapSatelliteButton(satelliteTooltip: s.t('map_satellite'), mapTooltip: s.t('map_street')),
                             _RoundButton(buttonKey: 'tp-locate', icon: Icons.my_location, tooltip: s.t('svc_my_location'), onTap: () => _locate()),
                             const SizedBox(height: 10),

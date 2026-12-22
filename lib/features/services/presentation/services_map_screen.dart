@@ -629,6 +629,13 @@ class _ServicesMapScreenState extends ConsumerState<ServicesMapScreen>
                       ],
                     )),
                   ),
+                  // The compass, always, right under the filter button / the
+                  // chips (owner's picture, 22.12.2026).
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: MapCompassButton(controller: _map, tooltip: s.t('map_north')),
+                  ),
                   if (gpsMessageKey(loc.state) != null) ...[
                     const SizedBox(height: 8),
                     _GpsBanner(s: s, messageKey: gpsMessageKey(loc.state)!, onRetry: () => _locate()),
@@ -664,7 +671,6 @@ class _ServicesMapScreenState extends ConsumerState<ServicesMapScreen>
                 right: 12,
                 bottom: box.maxHeight * e + 10,
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  MapCompassButton(controller: _map, tooltip: s.t('map_north')),
                   MapSatelliteButton(satelliteTooltip: s.t('map_satellite'), mapTooltip: s.t('map_street')),
                   _RoundButton(
                     icon: loc.state == GpsState.locating ? Icons.gps_not_fixed : Icons.my_location,

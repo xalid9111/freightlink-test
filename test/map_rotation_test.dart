@@ -33,7 +33,7 @@ void main() {
       final src = File(f).readAsStringSync();
       expect(src, contains('interactionOptions: kTurnableMapInteraction'), reason: f);
       expect(src, contains('initialRotation: MapCameraMemory.rotation ?? 0'), reason: f);
-      expect(src, contains("MapCompassButton(controller: _map, tooltip: s.t('map_north'))"), reason: f);
+      expect(src, contains("child: MapCompassButton(controller: _map, tooltip: s.t('map_north'))"), reason: f);
       expect(src, isNot(contains('MarkerLayer(markers')), reason: '$f: every pin layer keeps pins upright');
     }
     for (final f in [
@@ -57,25 +57,39 @@ void main() {
     expect(MapCameraMemory.rotation, isNull);
   });
 
-  testWidgets('compass: hidden facing north, shown turned, a tap turns back', (t) async {
+  testWidgets('compass: always shown, turns with the map, a tap turns back', (t) async {
     final ctrl = MapController();
     await t.pumpWidget(MaterialApp(
       home: Scaffold(
         body: Stack(children: [
           FlutterMap(mapController: ctrl, options: const MapOptions(initialCenter: LatLng(40.4, 49.8), initialZoom: 10), children: const []),
-          Align(alignment: Alignment.bottomRight, child: MapCompassButton(controller: ctrl, tooltip: 'north')),
+          Align(alignment: Alignment.topRight, child: MapCompassButton(controller: ctrl, tooltip: 'north')),
         ]),
       ),
     ));
     await t.pump();
-    expect(find.byKey(const ValueKey('map-compass')), findsNothing);
+    CompassPainter painter() => t.widget<CustomPaint>(find.descendant(of: find.byKey(const ValueKey('map-compass')), matching: find.byType(CustomPaint))).painter! as CompassPainter;
+    expect(find.byKey(const ValueKey('map-compass')), findsOneWidget);
+    expect(painter().rotation, 0);
+    expect(t.getSize(find.byKey(const ValueKey('map-compass'))), const Size(46, 46));
     ctrl.rotate(45);
     await t.pump();
-    expect(find.byKey(const ValueKey('map-compass')), findsOneWidget);
+    expect(painter().rotation, 45);
     await t.tap(find.byKey(const ValueKey('map-compass')));
     await t.pump();
     expect(ctrl.camera.rotation, 0);
-    expect(find.byKey(const ValueKey('map-compass')), findsNothing);
+    expect(find.byKey(const ValueKey('map-compass')), findsOneWidget);
+    expect(painter().rotation, 0);
+  });
+
+  test('compass under the filter on every Xəritə map, not in the bottom buttons', () {
+    for (final f in ['lib/features/tirpark/presentation/tir_park_screen.dart', 'lib/features/services/presentation/services_map_screen.dart']) {
+      final src = File(f).readAsStringSync();
+      final compass = src.indexOf('MapCompassButton(');
+      expect(compass, greaterThan(src.indexOf('ParksServicesSwitch(')), reason: f);
+      expect(compass, lessThan(src.indexOf('MapSatelliteButton(')), reason: f);
+      expect('MapCompassButton('.allMatches(src).length, 1, reason: f);
+    }
   });
 
   Future<MapController> mapWith(WidgetTester t) async {
