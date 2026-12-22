@@ -1951,6 +1951,15 @@ files to the owner separately (they are run by hand in the SQL editor).
   place" is one zoom on all three (kMyPlaceZoom = 12). Measured in Chromium:
   Parklar → Servislər asked 30 new tiles before, 0 now
   (map_camera_memory_test.dart).
+  Two fingers turn the map (owner, 22.12.2026, "kompas düyməsi ilə
+  birlikdə"): ONLY Parklar, Servislər and Mağazalar (kTurnableMapInteraction,
+  core/widgets/map_rotation.dart); a pinch zooms unless the fingers clearly
+  turn first (gesture race, 20°); every pin, its name and my place stay
+  upright (MarkerLayer rotate: true); MapCameraMemory keeps the turn between
+  the three; while turned a round compass button (MapCompassButton,
+  map-compass, map_north "Şimala qaytar", the needle points north) stands
+  over the satellite button and a tap turns the map back to north (then it
+  goes). Every other map keeps rotation off (map_rotation_test.dart).
   The user's own place (owner, 21.11.2026: "işıq kimi yanıb sönsün, diqqət
   çəksin", mockup approved) blinks on Parklar, Servislər and Mağazalar:
   MyLocationDot (core/widgets/my_location_dot.dart) — the blue dot with its
