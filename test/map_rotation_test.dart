@@ -71,7 +71,7 @@ void main() {
     CompassPainter painter() => t.widget<CustomPaint>(find.descendant(of: find.byKey(const ValueKey('map-compass')), matching: find.byType(CustomPaint))).painter! as CompassPainter;
     expect(find.byKey(const ValueKey('map-compass')), findsOneWidget);
     expect(painter().rotation, 0);
-    expect(t.getSize(find.byKey(const ValueKey('map-compass'))), const Size(46, 46));
+    expect(t.getSize(find.byKey(const ValueKey('map-compass'))), const Size(50, 50));
     ctrl.rotate(45);
     await t.pump();
     expect(painter().rotation, 45);
