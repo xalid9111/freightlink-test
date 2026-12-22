@@ -82,18 +82,17 @@ void main() {
   });
 
   group('guards', () {
-    // Owner, 07.12.2026 ("A təsdiq"): the worker also keeps main.dart.js of
-    // the published version on the device — that ONE file, nothing else.
-    test('the push worker: push + notificationclick + only main.dart.js kept', () {
+    // Owner, 22.12.2026: the worker also keeps the app shell of the published
+    // version (app_file_cache_test.dart) — only listed, checked files.
+    test('the push worker: push + notificationclick + only the listed app files kept', () {
       final sw = src('web/push_sw.js');
       expect(sw.contains("addEventListener('push'"), isTrue);
       expect(sw.contains("addEventListener('notificationclick'"), isTrue);
       expect("addEventListener('fetch'".allMatches(sw).length, 1);
-      expect(sw, contains("var APP_FILE = '/main.dart.js';"));
-      expect(sw, contains('url.pathname !== APP_FILE || url.search) return;'));
-      expect(sw, contains("if (req.method !== 'GET') return;"));
-      expect(RegExp(r'cache\.(put|add)').allMatches(sw).length, 1, reason: 'one put: the verified app file');
-      expect(sw, contains('cache.put(APP_FILE'));
+      expect(sw, contains("if (req.method !== 'GET' || req.headers.has('range')) return;"));
+      expect(RegExp(r'cache\.(put|add)').allMatches(sw).length, 2, reason: 'the unchanged kept file, the checked new one');
+      expect(sw, contains("if (kept && kept.headers.get('X-FL-Sha') === sha) { await cache.put(path, kept); return; }"));
+      expect(sw.indexOf('await sha256(body) !== sha'), lessThan(sw.indexOf("'X-FL-Sha': sha")));
       expect(src('web/flutter_service_worker.js'), contains('unregister'), reason: 'the old Flutter worker stays a kill switch');
     });
 

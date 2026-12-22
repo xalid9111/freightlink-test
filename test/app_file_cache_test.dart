@@ -2,42 +2,50 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// Owner, 07.12.2026 ("A təsdiq"): the iPhone Home Screen app downloaded the
-/// 1.9 MB main.dart.js on every open. push_sw.js keeps that one file of the
-/// PUBLISHED version (app_build.txt = the commit, written by deploy.yml);
-/// a new version reaches the device at once; pwa_guard.js registers the
-/// worker for everybody, after the start, asking for nothing.
+/// Owner, 22.12.2026 ("ikona basıldığında ən sürətli açılış"): push_sw.js
+/// keeps the whole app shell of one published version (before, since
+/// 07.12.2026, only main.dart.js). The opening asks the network for nothing
+/// of it; a new version is fetched after the opening and shows next time.
 void main() {
   String src(String p) => File(p).readAsStringSync();
 
-  test('the kept copy is used only for the version read from the network now', () {
+  test('only a complete, checked version becomes current', () {
     final sw = src('web/push_sw.js');
-    expect(sw, contains("fetch('/app_build.txt?t=' + Date.now(), opts)"));
-    expect(sw, contains("var opts = { cache: 'no-store' };"));
-    expect(sw, contains("hit.headers.get('X-TirLink-Build') === build"));
-    // Kept only when the file carries the commit (no old file under a new tag).
-    expect(sw, contains("text.indexOf('\"' + build + '\"') < 0) return;"));
-    // Unknown version / a reload request: the network, as before.
-    expect(sw, contains('if (!build) return fetch(req);'));
-    expect(sw, contains("if (req.cache === 'reload' || req.cache === 'no-store') return fetch(req);"));
-    expect(sw, contains('setTimeout(function () { if (ctrl) ctrl.abort(); }, 3000);'));
-    // Kill switch removes the copy.
+    expect(sw, contains("fetch('/app_build.txt?t=' + Date.now(), { cache: 'no-store'"));
+    expect(sw, contains('list.build !== build'));
+    expect(sw, contains("if (await sha256(body) !== sha) throw new Error(path + ' changed');"));
+    final update = sw.substring(sw.indexOf('async function update()'), sw.indexOf('async function sweep('));
+    expect(update.indexOf('await Promise.all([worker()'), lessThan(update.indexOf('await writeMeta(CURRENT, build);')));
+    expect(update, contains('await caches.delete(name);\n    throw e;'));
+    // Kill switch removes everything kept.
     expect(sw, contains('var APP_CACHE_ON = true;'));
-    expect(sw, contains("(!APP_CACHE_ON || k !== APP_CACHE)"));
-    expect(sw, contains("if (!APP_CACHE_ON) return;"));
+    expect(sw, contains('(!APP_CACHE_ON && /^tirlink-(shell|meta)-/.test(k))'));
+    expect(sw, contains('if (!APP_CACHE_ON) return;'));
   });
 
-  // Owner, 07.12.2026: "Versiya nişanını da sürətləndir".
-  test('the version is asked for at the page open, used once, at most 10 s old', () {
+  test('a page keeps the files of its own version; anything unknown = the network', () {
     final sw = src('web/push_sw.js');
-    expect(sw, contains("if (req.mode === 'navigate') {"));
-    expect(sw, contains('early = { at: Date.now(), promise: currentBuild() };'));
-    expect(sw, contains('if (early && now - early.at < 10000) {'));
-    expect(sw, contains('early = null;'));
-    expect(sw, contains('var build = await buildFor(Date.now());'));
-    // The page itself is never answered by the worker.
-    final nav = sw.substring(sw.indexOf("if (req.mode === 'navigate') {"));
-    expect(nav.substring(0, nav.indexOf('}')).contains('respondWith'), isFalse);
+    expect(sw, contains('caches.open(SHELL + build)).match(path)'));
+    expect(sw, contains("if (url.pathname === '/' || url.pathname === '/index.html') event.respondWith(page(event));"));
+    expect(sw, contains('url.origin !== self.location.origin) return;'));
+    expect(sw, contains(r'/\/i18n\//.test(url.pathname)'));
+    expect('return fetch(event.request);'.allMatches(sw).length, 2);
+  });
+
+  test('the shell list is written by the deploy, after index.html is final', () {
+    final d = src('.github/workflows/deploy.yml');
+    final list = d.indexOf('python3 scripts/app_shell_manifest.py build/web "\${{ github.sha }}"');
+    expect(list, greaterThan(d.indexOf("Fill index.html's public Supabase address")));
+    expect(list, lessThan(d.indexOf('actions/upload-pages-artifact')));
+    expect(File('web/app_shell.json').existsSync(), isFalse, reason: 'only the deploy writes it');
+  });
+
+  test('the logo work is done once and kept, never in the busy start', () {
+    final h = src('web/index.html');
+    expect(h, contains('if (m) useIcons(m); else later(function () { makeIcons(url, revision); });'));
+    expect(h, contains('if (ready) { show(ready.src, ready.side); return; }'));
+    expect(h, contains('later(function () { iconImage(src).then(function (image) {'));
+    expect(h, contains('if (window.flAfterOpening) window.flAfterOpening();'));
   });
 
   test('deploy writes the version; deploy still runs only on main', () {
@@ -52,6 +60,7 @@ void main() {
     final g = src('web/pwa_guard.js');
     expect(g, contains("navigator.serviceWorker.register('/push_sw.js', { scope: '/' })"));
     expect(g, contains('}, 4000);'));
+    expect(g, contains("postMessage('fl-shell-check')"));
     expect(g, contains("window.addEventListener('load', keepApp);"));
     expect(src('web/index.html'), isNot(contains('serviceWorker.register(')));
     // The push worker is still never unregistered by the cleanup.

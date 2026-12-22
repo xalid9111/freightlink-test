@@ -130,7 +130,7 @@ Future<void> main() async {
   WidgetsBinding.instance.addPostFrameCallback((_) {
     // The logo of index.html goes away only now: the first screen is drawn.
     // Yüklər on a phone (owner, 22.12.2026: a soft opening): once its own
-    // pictures are drawn too, at most 1.5 s later.
+    // pictures are drawn too, but never past FirstScreenPictures.leaveBy.
     final view = WidgetsBinding.instance.platformDispatcher.views.first;
     final phone = view.physicalSize.width / view.devicePixelRatio < kDesktopMinWidth;
     if (kIsWeb && phone && CargoFeedPrefetch.opensOnLoads(Uri.base)) {

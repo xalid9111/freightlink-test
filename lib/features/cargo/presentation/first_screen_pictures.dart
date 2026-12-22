@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../../core/brand/site_logos.dart';
+import '../../../core/perf/startup_timing_stub.dart'
+    if (dart.library.js_interop) '../../../core/perf/startup_timing_web.dart' as timing;
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/light_image.dart';
 import '../../../core/widgets/tirlink_wordmark.dart';
@@ -19,8 +21,18 @@ import 'cargo_marketplace_screen.dart' show HomeRoadScene;
 class FirstScreenPictures {
   FirstScreenPictures._();
 
-  /// Never longer than this: then the page opens with what has come.
-  static const longest = Duration(milliseconds: 1500);
+  /// Fast opening (owner, 22.12.2026: "1.5 saniyəni keçməsin"): the logo
+  /// starts to melt at the latest this long after the site began to open, so
+  /// with the 450 ms fade the page stands at 1.5 s. A phone that needs longer
+  /// for the page itself opens it as soon as it is drawn.
+  static const leaveBy = Duration(milliseconds: 1050);
+
+  /// What is left of [leaveBy] when the page has been open for [openMs].
+  static Duration timeLeft(double openMs) {
+    if (openMs < 0) return Duration.zero;
+    final left = leaveBy - Duration(milliseconds: openMs.round());
+    return left.isNegative ? Duration.zero : left;
+  }
 
   static List<ImageProvider> _own() {
     final day = AppColors.isDay;
@@ -31,7 +43,7 @@ class FirstScreenPictures {
     ];
   }
 
-  /// Done when the pictures are on the page (or failed), at most [longest].
+  /// Done when the pictures are on the page (or failed), at most [timeLeft].
   /// [logos] = the Baş admin's logos being read.
   static Future<void> ready({required Future<void> logos}) => settled([
         for (final p in _own()) loaded(p),
@@ -39,20 +51,16 @@ class FirstScreenPictures {
           final url = SiteLogos.homeLogo.value;
           return loaded(url == null ? AssetImage(TirLinkWordmark.themedLogoAsset) as ImageProvider : LightNetworkImage(url, 256));
         }),
-      ]);
+      ], atMost: timeLeft(timing.startupNow().toDouble()));
 
-  /// All of [parts] and then two drawn frames (the pictures really on the
-  /// screen); never longer than [atMost], never an error.
-  static Future<void> settled(List<Future<void>> parts, {Duration atMost = longest}) async {
-    Future<void> all() async {
-      await Future.wait(parts);
-      await SchedulerBinding.instance.endOfFrame;
-      await SchedulerBinding.instance.endOfFrame;
-    }
-
+  /// All of [parts], never waited for longer than [atMost], never an error;
+  /// then one more drawn frame, so the page is really on the screen before the
+  /// logo starts to melt.
+  static Future<void> settled(List<Future<void>> parts, {required Duration atMost}) async {
     try {
-      await all().timeout(atMost);
+      if (atMost > Duration.zero) await Future.wait(parts).timeout(atMost);
     } catch (_) {}
+    await SchedulerBinding.instance.endOfFrame;
   }
 
   /// Done when [picture] is decoded or could not be loaded.
