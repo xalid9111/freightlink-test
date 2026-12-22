@@ -1629,6 +1629,16 @@ files to the owner separately (they are run by hand in the SQL editor).
   ~0.17 s right after the tap is Android's own navigation bar during the
   window's opening animation, before our page exists — the manifest's
   colours are already dark (#02050C); nothing in the page can reach it.
+  The soft opening (owner, 22.12.2026, choice A, tap.az's opening as the
+  sample: "yumşaq açılış ver ki yüklənmə üçün zaman qazanaq … kəskin keçid
+  olmasın"): opened on Yüklər on a phone (day + night), the start-up logo
+  stays until the page's own pictures (road, header logo, İş Mərkəzi, the
+  first load-type icons) are drawn — at most 1.5 s after the first frame
+  (FirstScreenPictures, no new requests) — and then melts away over 450 ms
+  (html.fl-soft-open; before, the plain logo was cut without any fade). The
+  owner accepted ~1 s more of the logo screen for a page that comes whole.
+  Other pages, the computer: as before; less motion = no fade
+  (soft_opening_test.dart).
   Day start-up logo (owner, 21.12.2026, choice B, SQL 0159): Admin →
   Loqolar has a fourth place "Yüklənmə səhifəsi (gündüz)" (slot splash_day,
   preview on white); in day mode the start-up page shows it, else the

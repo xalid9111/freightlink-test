@@ -19,6 +19,7 @@ import 'core/theme/flag_font.dart';
 import 'core/theme/night_preview_badge.dart';
 import 'core/theme/theme_mode.dart';
 import 'core/theme/ui_scale.dart';
+import 'core/layout/desktop_layout.dart' show kDesktopMinWidth;
 import 'core/layout/desktop_preview.dart';
 import 'core/constants/app_constants.dart';
 import 'core/localization/app_localization_delegates.dart';
@@ -31,6 +32,7 @@ import 'core/startup/splash.dart';
 import 'core/widgets/page_hero.dart';
 import 'features/cargo/data/cargo_feed_prefetch.dart';
 import 'features/cargo/data/cargo_repository_impl.dart';
+import 'features/cargo/presentation/first_screen_pictures.dart';
 import 'core/startup/startup_steps.dart';
 import 'core/perf/scroll_perf.dart';
 import 'core/perf/startup_meter.dart';
@@ -123,10 +125,19 @@ Future<void> main() async {
   PageHeroPrefetch.start(PageHeroRepository(), Uri.base);
   // The Baş admin's logos (Admin → Loqolar, SQL 0124): read once, in the
   // background; until then (and offline) the built-in logo shows.
-  unawaited(SiteLogos.load());
+  final siteLogos = SiteLogos.load();
+  unawaited(siteLogos);
   WidgetsBinding.instance.addPostFrameCallback((_) {
     // The logo of index.html goes away only now: the first screen is drawn.
-    hideStartupSplash();
+    // Yüklər on a phone (owner, 22.12.2026: a soft opening): once its own
+    // pictures are drawn too, at most 1.5 s later.
+    final view = WidgetsBinding.instance.platformDispatcher.views.first;
+    final phone = view.physicalSize.width / view.devicePixelRatio < kDesktopMinWidth;
+    if (kIsWeb && phone && CargoFeedPrefetch.opensOnLoads(Uri.base)) {
+      unawaited(FirstScreenPictures.ready(logos: siteLogos).whenComplete(hideStartupSplash));
+    } else {
+      hideStartupSplash();
+    }
     StartupMeter.mark('frame');
     if (kIsWeb) unawaited(StartupAnimations.load());
     // The other languages, a little later (the first screen's own requests

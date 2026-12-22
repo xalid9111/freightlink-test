@@ -106,6 +106,9 @@
       try {
         var h = (location.hash || '').replace(/^#/, '').split('?')[0];
         if (!(h === '' || h === '/' || h === '/cargo') || window.innerWidth >= 1100) return;
+        // The soft opening (owner, 22.12.2026): this page's start-up screen
+        // melts away over 450 ms instead of being cut.
+        document.documentElement.classList.add('fl-soft-open');
         var day = localStorage.getItem('flutter.app_theme_mode') === '"day"';
         var l = document.createElement('link');
         l.rel = 'preload';
@@ -146,6 +149,7 @@
       color: #fff;
       background: #02050C;
     }
+    html.fl-soft-open #app-loading { transition: opacity 450ms ease-in-out; }
     #app-loading.is-leaving { opacity: 0; pointer-events: none; }
     #startup-video {
       position: absolute;
@@ -218,7 +222,7 @@
     }
     #app-loading[data-boot-error] pre { margin-top: 180px !important; }
     @media (prefers-reduced-motion: reduce) {
-      #app-loading { transition: none; }
+      #app-loading, html.fl-soft-open #app-loading { transition: none; }
       #app-loading .spinner { animation: none; }
     }
     @keyframes fl-spin { to { transform: rotate(360deg); } }
@@ -1053,12 +1057,14 @@
         releaseStartupVideo(el);
         el.remove();
       }
-      if (!el.classList.contains('startup-playing') || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      // The soft opening: Yüklər on a phone fades from the plain logo too.
+      var soft = document.documentElement.classList.contains('fl-soft-open');
+      if ((!soft && !el.classList.contains('startup-playing')) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
         finish();
       } else {
         // The current frame stays on screen during the 240 ms fade.
         el.addEventListener('transitionend', finish, { once: true });
-        setTimeout(finish, 280);
+        setTimeout(finish, soft ? 520 : 280);
       }
     }
 
