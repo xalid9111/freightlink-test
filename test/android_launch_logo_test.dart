@@ -18,7 +18,11 @@ void main() {
   });
 
   test('the middle of the whole screen, the launch icon size', () {
-    expect(block, contains('y = sh / 2;'));
+    // Minus the clock's bar: the page starts under it (owner's 2nd video,
+    // 22.12.2026: without it the logo dropped ~40 pt).
+    expect(block, contains('y = sh / 2 - clockBar(sh - h);'));
+    expect(block, contains('if (missing <= 30) return 0;'));
+    expect(block, contains('Math.max(24, Math.min(48, missing - (missing >= 100 ? 80 : 24)))'));
     expect(block, contains("de.classList.add('fl-android-launch');"));
     expect(html, contains('html.fl-android-launch #app-loading img { width: 78px; height: 78px; }'));
     // An admin's own start-up picture keeps its square corners.
