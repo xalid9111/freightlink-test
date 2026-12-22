@@ -2755,5 +2755,6 @@
   "adb_adjust_bonus": "奖金",
   "adb_adjust_extra": "补发",
   "adb_taken_bonus": "奖金",
-  "adb_taken_extra": "额外付款"
+  "adb_taken_extra": "额外付款",
+  "map_north": "回到正北"
 }

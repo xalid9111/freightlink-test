@@ -16,16 +16,21 @@ class MapCameraMemory {
   static LatLng? center;
   static double? zoom;
 
+  /// How far the map is turned (degrees; owner, 22.12.2026: two fingers).
+  static double? rotation;
+
   static bool get known => center != null && zoom != null;
 
   static void keep(MapCamera camera) {
     center = camera.center;
     zoom = camera.zoom;
+    rotation = camera.rotation;
   }
 
   /// Tests only.
   static void forget() {
     center = null;
     zoom = null;
+    rotation = null;
   }
 }

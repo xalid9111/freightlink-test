@@ -8,6 +8,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../core/utils/coordinates.dart';
 import '../../../core/widgets/map_camera_memory.dart';
+import '../../../core/widgets/map_rotation.dart';
 import '../../../core/widgets/my_location_dot.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_controller.dart';
@@ -353,10 +354,11 @@ class _TirParkScreenState extends ConsumerState<TirParkScreen> with SingleTicker
                       options: MapOptions(
                         initialCenter: _center,
                         initialZoom: MapCameraMemory.zoom ?? 10,
+                        initialRotation: MapCameraMemory.rotation ?? 0,
                         minZoom: 3,
                         maxZoom: 18,
                         backgroundColor: AppColors.hero,
-                        interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
+                        interactionOptions: kTurnableMapInteraction,
                         onMapReady: () {
                           _mapReady = true;
                           premiumMapReady();
@@ -392,7 +394,7 @@ class _TirParkScreenState extends ConsumerState<TirParkScreen> with SingleTicker
                           ]),
                         // OSM map data under the platform's pins.
                         if (osm.isNotEmpty)
-                          MarkerLayer(markers: [
+                          MarkerLayer(rotate: true, markers: [
                             for (final o in osm)
                               Marker(
                                 key: ValueKey('tp-osm-${o.id}'),
@@ -403,7 +405,7 @@ class _TirParkScreenState extends ConsumerState<TirParkScreen> with SingleTicker
                                 child: GestureDetector(onTap: () => _openOsm(o, s), child: OsmParkPin(selected: o.id == _osmSelected)),
                               ),
                           ]),
-                        MarkerLayer(markers: [
+                        MarkerLayer(rotate: true, markers: [
                           for (final p in shownOnMap)
                             if (!_premium(p, promos))
                               Marker(
@@ -514,6 +516,13 @@ class _TirParkScreenState extends ConsumerState<TirParkScreen> with SingleTicker
                         alignment: Alignment.centerLeft,
                         child: ParksServicesSwitch(
                             parks: true, s: s, onParks: () {}, onServices: () => context.go('/services'), onShops: () => context.go('/services?shops=1')),
+                      ),
+                      // The compass, always, right under the filter button
+                      // (owner's picture, 22.12.2026).
+                      const SizedBox(height: 10),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: MapCompassButton(controller: _map, tooltip: s.t('map_north')),
                       ),
                     ]),
                   ),

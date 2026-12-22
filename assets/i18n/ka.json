@@ -2755,5 +2755,6 @@
   "adb_adjust_bonus": "ბონუსი",
   "adb_adjust_extra": "დამატება",
   "adb_taken_bonus": "ბონუსი",
-  "adb_taken_extra": "დამატებითი გადახდა"
+  "adb_taken_extra": "დამატებითი გადახდა",
+  "map_north": "ჩრდილოეთისკენ მობრუნება"
 }

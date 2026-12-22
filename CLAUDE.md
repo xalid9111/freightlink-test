@@ -430,6 +430,13 @@ files to the owner separately (they are run by hand in the SQL editor).
   white under the truck, and white over it as the page scrolls (260 pt), so
   the dark day texts stay readable. The computer keeps its moving map
   (home_road_scene_test.dart).
+  The picture sooner (owner, 21.12.2026, video: it came ~0.4 s after the
+  first screen): opened on Yüklər on a phone, index.html (<script
+  id="home-road-preload">) fetches ONLY the saved mode's picture (day /
+  night) at low priority before the app starts; the app takes it from the
+  browser. Measured (CPU ×4, slow network): main.dart.js and the first
+  screen unchanged, the picture's wait 1.8 → 0.9 s; other pages, the
+  computer: nothing fetched (home_road_preload_test.dart).
   Night scrolls (owner, 17.12.2026: "Gecə fonunu sürüşən et. Rəsm sabit
   qalmasın"): at night the picture moves up with the page by exactly the
   scrolled distance (a pull-down never moves it down), its lower edge fading
@@ -1944,6 +1951,23 @@ files to the owner separately (they are run by hand in the SQL editor).
   place" is one zoom on all three (kMyPlaceZoom = 12). Measured in Chromium:
   Parklar → Servislər asked 30 new tiles before, 0 now
   (map_camera_memory_test.dart).
+  Two fingers turn the map (owner, 22.12.2026, "kompas düyməsi ilə
+  birlikdə"): ONLY Parklar, Servislər and Mağazalar (kTurnableMapInteraction,
+  core/widgets/map_rotation.dart); a pinch zooms unless the fingers clearly
+  turn first (gesture race, 20°); every pin, its name and my place stay
+  upright (MarkerLayer rotate: true); MapCameraMemory keeps the turn between
+  the three; while turned a round compass button (MapCompassButton,
+  map-compass, map_north "Şimala qaytar", the needle points north) stands
+  over the satellite button and a tap turns the map back to north (then it
+  goes). Every other map keeps rotation off (map_rotation_test.dart).
+  The compass's place (owner's picture, 22.12.2026, "həmişə görünsün";
+  then "şəkil yalnız yer üçün idi, rəngin fərqi yoxdur, dizaynımıza uyğun
+  et"): ALWAYS shown, right-aligned under the filter button — under the
+  pills on Parklar / Mağazalar, under the category chips on Servislər — no
+  longer in the bottom buttons; the look of the maps' round buttons
+  (AppColors.card, AppColors.line, 50 pt) with a needle drawn in code
+  (CompassPainter: accent north half + a small N, textSoft south half) that
+  turns with the map; a tap on a turned map turns it back to north.
   The user's own place (owner, 21.11.2026: "işıq kimi yanıb sönsün, diqqət
   çəksin", mockup approved) blinks on Parklar, Servislər and Mağazalar:
   MyLocationDot (core/widgets/my_location_dot.dart) — the blue dot with its

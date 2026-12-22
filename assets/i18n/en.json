@@ -2755,5 +2755,6 @@
   "adb_adjust_bonus": "Bonus",
   "adb_adjust_extra": "Extra",
   "adb_taken_bonus": "Bonus",
-  "adb_taken_extra": "Extra payment"
+  "adb_taken_extra": "Extra payment",
+  "map_north": "Reset to north"
 }

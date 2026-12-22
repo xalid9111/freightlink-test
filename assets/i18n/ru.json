@@ -2755,5 +2755,6 @@
   "adb_adjust_bonus": "Бонус",
   "adb_adjust_extra": "Доплата",
   "adb_taken_bonus": "Бонус",
-  "adb_taken_extra": "Дополнительная выплата"
+  "adb_taken_extra": "Дополнительная выплата",
+  "map_north": "Повернуть на север"
 }

@@ -8,6 +8,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../core/utils/coordinates.dart';
 import '../../../core/widgets/map_camera_memory.dart';
+import '../../../core/widgets/map_rotation.dart';
 import '../../../core/widgets/my_location_dot.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_controller.dart';
@@ -462,10 +463,11 @@ class _ServicesMapScreenState extends ConsumerState<ServicesMapScreen>
               options: MapOptions(
                 initialCenter: MapCameraMemory.center ?? LatLng(_query.lat, _query.lng),
                 initialZoom: MapCameraMemory.zoom ?? 11,
+                initialRotation: MapCameraMemory.rotation ?? 0,
                 minZoom: 3,
                 maxZoom: 18,
                 backgroundColor: AppColors.hero,
-                interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
+                interactionOptions: kTurnableMapInteraction,
                 onMapReady: () {
                   _mapReady = true;
                   premiumMapReady();
@@ -507,7 +509,7 @@ class _ServicesMapScreenState extends ConsumerState<ServicesMapScreen>
                       strokeWidth: 4,
                     ),
                   ]),
-                MarkerLayer(markers: _markers(items, me, promos, s.t('mk_promo_premium'))),
+                MarkerLayer(rotate: true, markers: _markers(items, me, promos, s.t('mk_promo_premium'))),
                 const AppMapAttribution(allowSatellite: true),
               ],
             ),
@@ -626,6 +628,13 @@ class _ServicesMapScreenState extends ConsumerState<ServicesMapScreen>
                           ),
                       ],
                     )),
+                  ),
+                  // The compass, always, right under the filter button / the
+                  // chips (owner's picture, 22.12.2026).
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: MapCompassButton(controller: _map, tooltip: s.t('map_north')),
                   ),
                   if (gpsMessageKey(loc.state) != null) ...[
                     const SizedBox(height: 8),
