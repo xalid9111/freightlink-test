@@ -39,7 +39,7 @@ void main() {
     final main = File('lib/main.dart').readAsStringSync();
     expect(main, contains("StartupMeter.mark('dart');"));
     expect(main.indexOf("StartupMeter.mark('runApp');"), lessThan(main.indexOf('runApp(\n')));
-    expect(main, contains("hideStartupSplash();\n    StartupMeter.mark('frame');"));
+    expect(main, contains("hideStartupSplash();\n    }\n    StartupMeter.mark('frame');"));
     final loads = File('lib/features/cargo/presentation/cargo_marketplace_screen.dart').readAsStringSync();
     expect(loads, contains("if (i == 0) StartupMeter.mark('cards');"));
   });

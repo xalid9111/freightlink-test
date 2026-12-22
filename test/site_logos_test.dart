@@ -85,7 +85,7 @@ void main() {
     expect(html, contains("var KEY = 'fl_site_logos';"));
     expect(html, contains('window.flLogos = {'));
     expect(html, contains('link[rel="apple-touch-icon"], link[rel="icon"]'));
-    expect(src('lib/main.dart'), contains('unawaited(SiteLogos.load());'));
+    expect(src('lib/main.dart'), contains('final siteLogos = SiteLogos.load();\n  unawaited(siteLogos);'));
     expect(src('lib/features/admin/presentation/admin_shell.dart'), contains("AdminSection('logos', 'Loqolar'"));
     expect(src('lib/features/auth/presentation/login_screen.dart'), contains('showLogo: true'));
     expect(kRpcMigration['admin_site_logo_set'], '0124_site_logos.sql');
