@@ -664,7 +664,8 @@ class CargoListRow extends ConsumerWidget {
 
     // The buttons half over the card's top edge: the row keeps room for them
     // so they are tapped, never cut off.
-    return Stack(clipBehavior: Clip.none, children: [
+    // passthrough: cards side by side on the computer are equally tall.
+    return Stack(clipBehavior: Clip.none, fit: StackFit.passthrough, children: [
       Padding(padding: const EdgeInsets.only(top: kRowButtonsLift), child: card),
       Positioned(
         top: 0,

@@ -1,4 +1,5 @@
 import '../../../models/cargo_model.dart';
+import 'cargo_pictures.dart';
 
 /// Load categories on the Loads page and the load form (owner, 21.10.2026).
 ///
@@ -110,11 +111,15 @@ class CargoCategoryFilter {
   CargoCategoryFilter tapSize(String s) =>
       CargoCategoryFilter(truckType: truckType, groupage: groupage, size: size == s ? null : s);
 
+  /// The one tile a load belongs to (owner, 23.12.2026: "bir birinə
+  /// qarışmasın"): the kind its card shows — a groupage load only QRUPAJ,
+  /// also when a truck type is stored with it; the others their truck type.
+  String? get _tile => groupage ? 'groupage' : truckType;
+
   /// Same rule as the server query (used when 0055 is not run yet and
   /// for the tests). A load whose size is not known matches no size.
   bool matches(CargoModel c) =>
-      (truckType == null || truckCategoryOf(c.truckType) == truckType) &&
-      (!groupage || c.groupage) &&
+      (_tile == null || cargoPictureCategory(truckType: c.truckType, groupage: c.groupage) == _tile) &&
       (size == null || c.loadSize == size);
 
   /// What is kept on the device: the tile only (big / small is not kept).
