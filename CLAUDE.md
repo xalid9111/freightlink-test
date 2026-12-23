@@ -477,6 +477,11 @@ files to the owner separately (they are run by hand in the SQL editor).
   AppColors.accent with the currency under it behind a thin upright line,
   Premium / VIP marks over it, ›; kPhoneLoadColumns = 1, so the order is
   load, VIP, load, VIP …. Tested for 6 languages × 320–390 pt × 125 %.
+  The computer too (owner, 23.12.2026: "Yüklər kompüterdə telefondakı yük
+  kartı formasında görünsün. İstifadəçi şəkil seçsə belə ön səhifəyə karta
+  çıxmasın"): the same CargoListRow, as many side by side as fit at ~360 px
+  (2–5), equally tall; a load's own picture shows only on its page, never on
+  a first-page card. The computer's Daşıyıcılar tiles are unchanged.
   Less clutter (owner's picture, 21.11.2026): the heart and a new "Paylaş"
   stand as two round buttons half over the card's upper right edge
   (kRowButtonsLift); the route runs the whole width on top; the poster's
@@ -722,6 +727,12 @@ files to the owner separately (they are run by hand in the SQL editor).
   device per account and brought into view on open; big / small is not
   kept. Typed spellings ("Tent", "soyuducu reff", "Qazel" …) are matched
   by `truckCategoryOf` — stored loads are never rewritten.
+  One load = one tile (owner, 23.12.2026: "bütün ikonların seçimə uyğun elan
+  göstərməsi … bir birinə qarışmasın", choice A): a load is only under the
+  tile whose icon its card shows (cargoPictureCategory) — groupage only under
+  QRUPAJ, also when an older one carries a truck type (matches +
+  fetchByCategory groupage = false); on the load form QRUPAJ and the truck
+  types take each other off. Stored loads and Daşıyıcılar unchanged; no SQL.
 - Text size (owner, 24.10.2026): 5 steps 1—2—3—4—5 in Profil and in
   Settings (90 / 100 / 108 / 115 / 125 %), kept on the device; 2 = normal
   (the default look). Load page text is larger (info rows 15/17).

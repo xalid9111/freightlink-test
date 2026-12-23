@@ -18,6 +18,7 @@ import 'package:freightlink/features/cargo/data/cargo_media_repository.dart';
 import 'package:freightlink/features/cargo/domain/vip_rows.dart';
 import 'package:freightlink/features/cargo/presentation/providers/cargo_media_providers.dart';
 import 'package:freightlink/features/cargo/presentation/widgets/cargo_card.dart';
+import 'package:freightlink/features/cargo/presentation/widgets/cargo_picture.dart';
 import 'package:freightlink/core/localization/locale_controller.dart';
 import 'package:freightlink/models/cargo_model.dart';
 import 'package:freightlink/repositories/profile_repository.dart';
@@ -231,12 +232,36 @@ void main() {
     expect(m, contains('HeaderCircles(strings: strings)'), reason: 'heart + profile picture');
   });
 
-  test('wired: the phone page uses the rows; the computer keeps its tiles', () {
+  testWidgets('side by side on the computer: equally tall, no overflow, never the picture', (t) async {
+    final s = lang('ru');
+    final withPicture = CargoModel.fromJson({
+      'id': 'p', 'owner_id': 'o1', 'pickup_country': 'Azerbaijan', 'pickup_city': 'Baku', 'destination_country': 'Azerbaijan',
+      'destination_city': 'Ganja', 'weight_kg': 1000, 'pickup_date': '2026-11-30', 'offered_price': 5, 'currency': 'AZN',
+      'truck_type': 'tent', 'image_url': 'https://x.supabase.co/storage/v1/object/public/cargo-photos/u/a.jpg',
+    });
+    await t.pumpWidget(host(
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(child: CargoListRow(cargo: withPicture, strings: s, onTap: () {})),
+            Expanded(child: CargoListRow(cargo: load('c2', vip: true, price: 1250000), strings: s, vip: true, onTap: () {})),
+          ]),
+        ),
+        s,
+        width: 664));
+    await t.pump();
+    expect(t.takeException(), isNull);
+    final a = t.getRect(find.byKey(const ValueKey('cargo-row-p'))), b = t.getRect(find.byKey(const ValueKey('cargo-row-c2')));
+    expect((a.top, a.bottom), (b.top, b.bottom));
+    expect(find.byType(CargoPicture), findsNothing);
+  });
+
+  test('wired: the phone page and the computer use the same row', () {
     final m = src('lib/features/cargo/presentation/cargo_marketplace_screen.dart');
     expect(m, contains('CargoListRow('));
     expect(m, contains('EmptyTruckCarrierCard('));
     expect(m.contains('CargoTile('), isFalse);
     final d = src('lib/features/cargo/presentation/cargo_marketplace_desktop.dart');
-    expect(d, contains('CargoTile('));
+    expect(d, contains('return CargoListRow('), reason: 'owner, 23.12.2026');
+    expect(d.contains('CargoTile('), isFalse, reason: 'no load picture on the first page');
   });
 }

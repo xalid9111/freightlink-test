@@ -189,10 +189,10 @@ class _DesktopMarketplace extends ConsumerWidget {
                       child: Padding(
                         padding: const EdgeInsets.only(bottom: 48),
                         child: LayoutBuilder(
-                          // Same picture tiles as the phone (owner, 22.10.2026),
-                          // as many as fit at about 200 px each.
+                          // The phone's load card, no load picture (owner,
+                          // 23.12.2026), as many as fit at about 360 px each.
                           builder: (context, c) {
-                            final columns = ((c.maxWidth - 2 * kTileGap + kTileGap) / (200 + kTileGap)).floor().clamp(3, 8);
+                            final columns = ((c.maxWidth - kTileGap) / (360 + kTileGap)).floor().clamp(2, 5);
                             // No panel behind the tiles (owner, 24.10.2026).
                             return Padding(
                                 padding: const EdgeInsets.fromLTRB(kTileGap, kTileGap, kTileGap, 0),
@@ -201,7 +201,7 @@ class _DesktopMarketplace extends ConsumerWidget {
                               rows: buildLoadRows(list, columns: columns),
                               buildLoad: (i, vip) {
                                 final cargo = list[i];
-                                return CargoTile(
+                                return CargoListRow(
                                   cargo: cargo,
                                   strings: strings,
                                   vip: vip,

@@ -68,6 +68,21 @@ void main() {
       expect(kCategoryTruckTypes.contains('groupage'), isFalse);
     });
 
+    test('every load is under exactly ONE tile: the one its card shows (owner, 23.12.2026)', () {
+      CargoCategoryFilter tile(String c) =>
+          c == 'groupage' ? const CargoCategoryFilter(groupage: true) : CargoCategoryFilter(truckType: c);
+      List<String> tilesOf(CargoModel l) => [for (final c in kCategoryChoices) if (tile(c).matches(l)) c];
+      for (final c in kCategoryChoices.where((c) => c != 'groupage')) {
+        expect(tilesOf(load(truck: c)), [c]);
+        expect(tilesOf(load(truck: c, groupage: true)), ['groupage'], reason: 'groupage with $c only under QRUPAJ');
+      }
+      expect(tilesOf(load(groupage: true)), ['groupage']);
+      expect(tilesOf(load(truck: 'soyuducu reff')), ['ref']);
+      expect(tilesOf(load(truck: 'nəsə başqa')), isEmpty, reason: 'only in the whole list');
+      final repo = File('lib/features/cargo/data/cargo_repository_impl.dart').readAsStringSync();
+      expect(repo, contains("query.or(truckTypeOrFilter(truckType)).eq('groupage', false)"), reason: 'the server query too');
+    });
+
     test('every truck type is still offered (4 tiles + Açıq, Sistern)', () {
       expect({...kCategoryTruckTypes, ...kOtherTruckTypes}, {'tent', 'ref', 'container', 'dump', 'open', 'tanker'});
       for (final c in [...kCategoryTruckTypes, 'groupage']) {
@@ -173,9 +188,11 @@ void main() {
       expect(File('pubspec.yaml').readAsStringSync().contains('    - assets/images/cargo/'), isTrue);
     });
 
-    test('the form keeps groupage separate from the truck type', () {
+    test('the form: one choice — QRUPAJ and the truck types take each other off (owner, 23.12.2026)', () {
       final form = File('lib/features/cargo/presentation/cargo_quick_form.dart').readAsStringSync();
-      expect(form.contains('onTap: () => setState(() => _groupage = !_groupage),'), isTrue);
+      expect('_groupage = false;'.allMatches(form).length, 4, reason: 'start value, tile, chip, Digər');
+      expect(form, contains('_groupage = !_groupage;\n              _truck = null;\n              _truckOther = false;'));
+      expect(form, contains('((o?.groupage ?? false) ? o?.truckType : null)'), reason: 'an old load keeps its data');
       expect(form.contains('loadSize: effectiveLoadSize(groupage: _groupage, picked: _size),'), isTrue);
     });
   });

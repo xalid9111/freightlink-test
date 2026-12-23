@@ -147,14 +147,17 @@ class _CargoQuickFormState extends ConsumerState<CargoQuickForm> {
       _customTonsCtrl.text = _plain(t);
     }
     final tt = (c.truckType ?? '').trim();
-    if (kTruckTypes.contains(tt)) {
+    // One choice at a time (owner, 23.12.2026): a groupage load shows only
+    // QRUPAJ, also an older one saved with a truck type.
+    if (c.groupage) {
+      _groupage = true;
+    } else if (kTruckTypes.contains(tt)) {
       _truck = tt;
     } else if (tt.isNotEmpty) {
       _truckOther = true;
       _truckOtherCtrl.text = tt;
     }
     _size = c.loadSize;
-    _groupage = c.groupage;
     _images = c.pictures;
     // The load's own contact number (owner only, 0060): filled in when
     // it arrives; never overwrites what the owner typed meanwhile.
@@ -287,7 +290,11 @@ class _CargoQuickFormState extends ConsumerState<CargoQuickForm> {
         // an old load keeps its saved volume.
         volumeM3: o?.volumeM3,
         palletCount: int.tryParse(_palletCtrl.text.trim()),
-        truckType: _truckOther
+        // QRUPAJ has no truck type of its own; an older groupage load keeps
+        // what was stored with it.
+        truckType: _groupage
+            ? ((o?.groupage ?? false) ? o?.truckType : null)
+            : _truckOther
             ? (_truckOtherCtrl.text.trim().isEmpty ? null : _truckOtherCtrl.text.trim())
             : (_truck ?? o?.truckType),
         pickupDate: _pickupDate!,
@@ -386,12 +393,14 @@ class _CargoQuickFormState extends ConsumerState<CargoQuickForm> {
               onTap: () => setState(() {
                 _truck = _truck == t && !_truckOther ? null : t;
                 _truckOther = false;
+                _groupage = false;
               }),
             ),
           ),
           const SizedBox(width: 6),
         ],
-        // QRUPAJ: a load category on its own (not a truck type).
+        // QRUPAJ: a load category on its own (not a truck type); it and the
+        // truck types take each other off (owner, 23.12.2026).
         Expanded(
           child: CargoTypeTile(
             key: const ValueKey('form-cat-groupage'),
@@ -399,7 +408,11 @@ class _CargoQuickFormState extends ConsumerState<CargoQuickForm> {
             label: strings.t('cat_groupage'),
             height: 70,
             selected: _groupage,
-            onTap: () => setState(() => _groupage = !_groupage),
+            onTap: () => setState(() {
+              _groupage = !_groupage;
+              _truck = null;
+              _truckOther = false;
+            }),
           ),
         ),
       ]),
@@ -414,6 +427,7 @@ class _CargoQuickFormState extends ConsumerState<CargoQuickForm> {
             onSelected: (sel) => setState(() {
               _truck = sel ? t : null;
               _truckOther = false;
+              _groupage = false;
             }),
           ),
         ChoiceChip(
@@ -423,6 +437,7 @@ class _CargoQuickFormState extends ConsumerState<CargoQuickForm> {
           onSelected: (sel) => setState(() {
             _truckOther = sel;
             if (sel) _truck = null;
+            _groupage = false;
           }),
         ),
       ]),

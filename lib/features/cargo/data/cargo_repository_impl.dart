@@ -120,7 +120,8 @@ class CargoRepositoryImpl implements CargoRepository {
       // The code in any letter case and the other spellings typed under
       // "Digər" ("Tent", "soyuducu reff" …, owner 25.10.2026); the exact
       // rule is applied below (truckCategoryOf). Nothing stored changes.
-      if (truckType != null) query = query.or(truckTypeOrFilter(truckType));
+      // A groupage load is only under QRUPAJ (owner, 23.12.2026).
+      if (truckType != null) query = query.or(truckTypeOrFilter(truckType)).eq('groupage', false);
       if (groupage) query = query.eq('groupage', true);
       if (loadSize != null) query = query.eq('load_size', loadSize);
       final rows = await query.order('created_at', ascending: false).limit(kCargoFeedMax);
