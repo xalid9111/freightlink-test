@@ -1437,8 +1437,9 @@ files to the owner separately (they are run by hand in the SQL editor).
   Client: web/push.js (the tap arms the request; iPhone asks only inside the
   same tap's real touchend / click, like the sound unlock; armed 15 s, else
   "düyməyə bir daha basın") +
-  web/push_sw.js (push + notificationclick; since 07.12.2026, owner "A
-  təsdiq": also keeps ONE file, main.dart.js of the published version —
+  web/push_sw.js (push + notificationclick; since 22.12.2026 the whole app
+  shell, see "Fast opening"; from 07.12.2026, owner "A
+  təsdiq", it kept ONE file, main.dart.js of the published version —
   app_build.txt = the commit, written by deploy.yml, read fresh on every
   open; the copy is kept only when the file carries that commit, a new
   version is fetched at once; no app_build.txt / 3 s / a reload request =
@@ -1639,6 +1640,27 @@ files to the owner separately (they are run by hand in the SQL editor).
   owner accepted ~1 s more of the logo screen for a page that comes whole.
   Other pages, the computer: as before; less motion = no fade
   (soft_opening_test.dart).
+  Fast opening (owner, 22.12.2026: "ikona basıldığında ən sürətli açılış …
+  1.5 saniyəni keçməsin"): three causes, three changes. 1) web/push_sw.js keeps
+  the whole APP SHELL of one version on the device (index.html, main.dart.js +
+  its parts, boot files, fonts, first pictures — app_shell.json, written by
+  scripts/app_shell_manifest.py in deploy.yml with SHA-256), so an opening
+  asks the network for none of it; replaces the 07.12.2026 one-file copy and
+  its version question before every start. A new version is looked for 4 s
+  AFTER the page has loaded (and on coming back, at most every 10 min), put
+  together completely and checked, and shows on the NEXT opening (before: at
+  once); an open page keeps its own version's files; half a deploy is never
+  used; APP_CACHE_ON = false is the kill switch. 2) The Baş admin's logo is
+  drawn once and kept (localStorage fl_splash_ready_*); the Home Screen icon
+  sizes are made once, after the opening (Cache tirlink-look-v1), no longer
+  on every start. 3) The soft opening's wait for the pictures counts from the
+  start of the opening (FirstScreenPictures.leaveBy 1050 ms + the 450 ms
+  fade = 1.5 s) instead of up to 1.5 s more after the page was ready; a road
+  picture that comes later appears softly (SoftPicture, 300 ms). Measured
+  (Chromium, repeat opening): start-up logo 0.46 → 0.07 s, the logo begins to
+  leave 2.8 → 1.7 s; CPU ×3: 5.8 → 2.9 s. Android's own launch screen before our
+  page cannot be shortened from the site (app_file_cache_test.dart,
+  soft_opening_test.dart).
   Day start-up logo (owner, 21.12.2026, choice B, SQL 0159): Admin →
   Loqolar has a fourth place "Yüklənmə səhifəsi (gündüz)" (slot splash_day,
   preview on white); in day mode the start-up page shows it, else the

@@ -221,15 +221,22 @@
   });
   window.flHomeBarGuard = true;
 
-  // 7) Keep the app file on the device (owner, 07.12.2026, "A təsdiq": the
-  //    iPhone Home Screen app downloaded main.dart.js on every open). The one
-  //    worker of the site (push_sw.js, scope /) keeps main.dart.js of the
-  //    published version; register it for everybody, 4 s after the page has
-  //    loaded (never during the start), asking for nothing — a push
-  //    subscription still needs the user's own tap in Ayarlar. From the
-  //    next open on the file comes from the device.
+  // 7) Keep the app on the device (owner, 07.12.2026, then 22.12.2026: "ən
+  //    sürətli açılış"). The one worker of the site (push_sw.js, scope /)
+  //    keeps the published version's files; register it for everybody and
+  //    ask it to look for a new version 4 s after the page has loaded (never
+  //    during the start), and when the app is looked at again later (at most
+  //    every 10 minutes) — asking for nothing; a push subscription still
+  //    needs the user's own tap in Ayarlar.
   try {
     if ('serviceWorker' in navigator && navigator.serviceWorker.register && window.isSecureContext) {
+      var lastCheck = 0;
+      var askForNew = function () {
+        lastCheck = Date.now();
+        navigator.serviceWorker.ready.then(function (r) {
+          if (r.active) r.active.postMessage('fl-shell-check');
+        }).catch(function () {});
+      };
       var keepApp = function () {
         setTimeout(function () {
           try {
@@ -239,12 +246,15 @@
                 return !!(w && /\/push_sw\.js(\?|$)/.test(w.scriptURL));
               });
               if (!has) return navigator.serviceWorker.register('/push_sw.js', { scope: '/' });
-            }).catch(function () {});
+            }).then(askForNew).catch(function () {});
           } catch (e) {}
         }, 4000);
       };
       if (document.readyState === 'complete') keepApp();
       else window.addEventListener('load', keepApp);
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible' && lastCheck && Date.now() - lastCheck > 10 * 60 * 1000) askForNew();
+      });
     }
   } catch (e) {}
 })();

@@ -644,14 +644,18 @@ class HomeRoadScene extends StatelessWidget {
   Widget build(BuildContext context) {
     final day = AppColors.isDay;
     final white = AppColors.background;
-    final picture = DecoratedBox(
-      key: const ValueKey('home-road-scene'),
-      decoration: BoxDecoration(
-        color: day ? white : null,
-        image: DecorationImage(
-          image: AssetImage(assetFor(day: day)),
-          fit: BoxFit.cover,
-          alignment: Alignment.topCenter,
+    final image = AssetImage(assetFor(day: day));
+    final picture = SoftPicture(
+      image: image,
+      child: DecoratedBox(
+        key: const ValueKey('home-road-scene'),
+        decoration: BoxDecoration(
+          color: day ? white : null,
+          image: DecorationImage(
+            image: image,
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
+          ),
         ),
       ),
     );
@@ -709,6 +713,60 @@ class HomeRoadScene extends StatelessWidget {
       ],
     ]);
   }
+}
+
+/// [child] draws [image]: when the picture comes after the page is already
+/// open it appears softly (300 ms) instead of all at once (owner, 22.12.2026:
+/// "kəskin keçid olmasın"; the page no longer waits for it). A picture that is
+/// already there, or less motion: at once, as before.
+class SoftPicture extends StatefulWidget {
+  final ImageProvider image;
+  final Widget child;
+  const SoftPicture({super.key, required this.image, required this.child});
+
+  @override
+  State<SoftPicture> createState() => _SoftPictureState();
+}
+
+class _SoftPictureState extends State<SoftPicture> {
+  ImageStream? _stream;
+  late final ImageStreamListener _listener = ImageStreamListener((image, sync) {
+    image.dispose();
+    _show(sync);
+  }, onError: (_, __) => _show(false));
+  bool _shown = false;
+  bool _atOnce = false;
+
+  void _show(bool sync) {
+    if (_shown || !mounted) return;
+    if (sync) {
+      // Answered inside didChangeDependencies: the build comes right after.
+      _shown = _atOnce = true;
+    } else {
+      setState(() => _shown = true);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_stream != null) return;
+    _stream = widget.image.resolve(createLocalImageConfiguration(context))..addListener(_listener);
+  }
+
+  @override
+  void dispose() {
+    _stream?.removeListener(_listener);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedOpacity(
+        opacity: _shown ? 1 : 0,
+        duration: _atOnce || MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+        child: widget.child,
+      );
 }
 
 /// The top cloud picture at the screen width, its lower edge at the bottom

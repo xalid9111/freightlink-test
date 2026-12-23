@@ -626,6 +626,46 @@
     if (!url) return;
     // iPhone: the uploaded square itself (iOS rounds its corners).
     links('link[rel="apple-touch-icon"]').forEach(function (l) { l.setAttribute('href', url); });
+    // The sizes made on an earlier opening are used as they are (owner,
+    // 22.12.2026: they were drawn again on every opening, in its busiest
+    // moment); otherwise they are made once the app is on the screen.
+    keptIcons(url).then(function (m) {
+      if (revision !== iconRevision) return;
+      if (m) useIcons(m); else later(function () { makeIcons(url, revision); });
+    });
+  }
+
+  var LOOK = 'tirlink-look-v1';
+  function lookKey(url) { return '/__fl/icons?m=' + encodeURIComponent(manifestPath) + '&u=' + encodeURIComponent(url); }
+  function keptIcons(url) {
+    if (!window.caches) return Promise.resolve(null);
+    return caches.open(LOOK).then(function (c) { return c.match(lookKey(url)); })
+      .then(function (r) { return r ? r.json() : null; })
+      .then(function (m) { return m && Array.isArray(m.icons) && m.icons.length ? m : null; })
+      .catch(function () { return null; });
+  }
+  function keepIcons(url, m) {
+    if (!window.caches) return;
+    caches.delete(LOOK).then(function () { return caches.open(LOOK); }).then(function (c) {
+      return c.put(lookKey(url), new Response(JSON.stringify(m), { headers: { 'Content-Type': 'application/json' } }));
+    }).catch(function () {});
+  }
+  // The manifest with the Baş admin's icons + the tab icons.
+  function useIcons(m) {
+    var rounded = {};
+    m.icons.forEach(function (i) { if (i.purpose === 'any') rounded[parseInt(i.sizes, 10)] = i.src; });
+    links('link[rel="icon"]').forEach(function (l) {
+      var size = Number((l.getAttribute('sizes') || '').split('x')[0]) || 32;
+      l.setAttribute('href', rounded[size] || rounded[192] || rounded[512]);
+    });
+    releaseManifest();
+    var blob = new Blob([JSON.stringify(m)], { type: 'application/manifest+json' });
+    manifestUrl = URL.createObjectURL(blob);
+    links('link[rel="manifest"]').forEach(function (l) { l.setAttribute('href', manifestUrl); });
+  }
+
+  function makeIcons(url, revision) {
+    if (revision !== iconRevision) return;
     Promise.all([
       iconImage(url),
       fetch(manifestPath, { cache: 'no-store' }).then(function (r) {
@@ -661,6 +701,7 @@
       var blob = new Blob([JSON.stringify(m)], { type: 'application/manifest+json' });
       manifestUrl = URL.createObjectURL(blob);
       links('link[rel="manifest"]').forEach(function (l) { l.setAttribute('href', manifestUrl); });
+      keepIcons(url, m);
     }).catch(function () {});
   }
 
@@ -713,6 +754,46 @@
     return { url: c.toDataURL('image/png'), side: SPLASH_LOGO_PT * (2 * half) / fit.w };
   }
 
+  // Work that only matters for a later "Ana ekrana əlavə et" or the next
+  // opening waits until the app is on the screen (owner, 22.12.2026): 3 s
+  // after the start-up screen has left, at most 20 s after the page opened.
+  var laterJobs = [], laterFree = false;
+  function later(job) {
+    if (laterFree) job(); else laterJobs.push(job);
+  }
+  function freeLater() {
+    if (laterFree) return;
+    laterFree = true;
+    laterJobs.splice(0).forEach(function (job, i) {
+      setTimeout(function () { try { job(); } catch (e) {} }, i * 400);
+    });
+  }
+  window.flAfterOpening = function () { setTimeout(freeLater, 3000); };
+  setTimeout(freeLater, 20000);
+
+  // The start-up logo as it was drawn last time, one per mode.
+  function splashKey() {
+    return 'fl_splash_ready_' + (document.documentElement.classList.contains('day') ? 'day' : 'night');
+  }
+  function readySplash(url) {
+    try {
+      var r = JSON.parse(localStorage.getItem(splashKey()) || 'null');
+      return r && r.url === url && /^data:image[/]png;base64,/.test(r.src) ? r : null;
+    } catch (e) { return null; }
+  }
+  function keepSplash(url, src, side) {
+    try {
+      if (src && src.length < 400000) localStorage.setItem(splashKey(), JSON.stringify({ url: url, src: src, side: side }));
+    } catch (e) {}
+  }
+  function plainPng(image) {
+    var w = image.naturalWidth || image.width, h = image.naturalHeight || image.height;
+    var k = Math.min(1, 384 / Math.max(w, h)), c = document.createElement('canvas');
+    c.width = Math.round(w * k); c.height = Math.round(h * k);
+    c.getContext('2d').drawImage(image, 0, 0, c.width, c.height);
+    return c.toDataURL('image/png');
+  }
+
   function applySplash(url) {
     if (!url) return;
     var box = document.getElementById('app-loading');
@@ -722,11 +803,18 @@
     var img = box.querySelector('img');
     if (!img) return;
     if (document.documentElement.classList.contains('day')) {
-      img.setAttribute('src', url);
+      var dayReady = readySplash(url);
+      img.setAttribute('src', dayReady ? dayReady.src : url);
+      if (!dayReady) later(function () {
+        iconImage(url).then(function (image) { keepSplash(url, plainPng(image), 0); }).catch(function () {});
+      });
       return;
     }
+    // Made on an earlier opening (owner, 22.12.2026, faster opening): the
+    // ready logo is kept on the device and stands at once.
+    var ready = readySplash(url);
     // Hidden until it is ready (never the old tile first), at most 1.5 s.
-    box.classList.add('splash-pending');
+    if (!ready) box.classList.add('splash-pending');
     var shown = false;
     function show(src, side) {
       if (shown) return;
@@ -738,11 +826,13 @@
       img.setAttribute('src', src);
       box.classList.remove('splash-pending');
     }
+    if (ready) { show(ready.src, ready.side); return; }
     setTimeout(function () { show(url); }, 1500);
     iconImage(url).then(function (image) {
       var cut = null;
       try { cut = splashCut(image); } catch (e) {}
       if (cut) show(cut.url, cut.side); else show(url);
+      later(function () { keepSplash(url, cut ? cut.url : plainPng(image), cut ? cut.side : 0); });
     }).catch(function () { show(url); });
   }
 
@@ -806,7 +896,8 @@
         return p[0].getAttribute('rel') === 'apple-touch-icon';
       }).map(function (p) { return p[1]; })[0];
       if (!src) return;
-      iconImage(src).then(function (image) {
+      // Only "Ana ekrana əlavə et" reads it: made after the opening.
+      later(function () { iconImage(src).then(function (image) {
         if (revision !== startupImageRevision) return;
         try { image = cleanCorners(image); } catch (e) {}
         var c = document.createElement('canvas');
@@ -834,7 +925,7 @@
           dpr + ') and (orientation: portrait)';
         link.href = c.toDataURL('image/png');
         document.head.appendChild(link);
-      }).catch(function () {});
+      }).catch(function () {}); });
     } catch (e) {}
   }
 
@@ -1056,6 +1147,7 @@
         faded = true;
         releaseStartupVideo(el);
         el.remove();
+        if (window.flAfterOpening) window.flAfterOpening();
       }
       // The soft opening: Yüklər on a phone fades from the plain logo too.
       var soft = document.documentElement.classList.contains('fl-soft-open');

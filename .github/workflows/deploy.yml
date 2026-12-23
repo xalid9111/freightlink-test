@@ -64,6 +64,11 @@ jobs:
               print('skipped: values missing or unexpected')
           PY
 
+      # The files the device keeps for a fast opening (push_sw.js; owner,
+      # 22.12.2026) — after index.html has its final content.
+      - name: List the app shell
+        run: python3 scripts/app_shell_manifest.py build/web "${{ github.sha }}"
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web
