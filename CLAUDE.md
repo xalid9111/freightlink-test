@@ -1373,6 +1373,11 @@ files to the owner separately (they are run by hand in the SQL editor).
   stream (supabase 2.16) appends an INSERT its first read already had (the
   notebook re-subscribes right after a write); adbizUniqueRows keeps one row
   per id in the jobs, days and rasxod streams (adbiz_unique_rows_test.dart).
+  The notebook page no longer jumps while scrolling (owner's screen
+  recording, 24.12.2026): its lazy ListView dropped the tall day panel once
+  off screen and rebuilt it without its rasxod for a moment; the page is a
+  SingleChildScrollView now (all built, own layers). Numbers, look and SQL
+  unchanged (adbiz_notebook_scroll_test.dart).
   Never wait for realtime (owner, 13.11.2026: "the last 50 AZN job did not
   show"): the notebook's days, jobs and rasxod are the realtime stream PLUS
   a plain server read at once and every 20 s (adbizLive), and every write
