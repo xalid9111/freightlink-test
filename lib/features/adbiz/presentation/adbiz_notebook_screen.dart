@@ -90,7 +90,15 @@ class _AdbizNotebookScreenState extends ConsumerState<AdbizNotebookScreen> {
     } else if (async.hasError && !async.hasValue) {
       body = Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(adbizError(s, async.error!), textAlign: TextAlign.center)));
     } else {
-      body = ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 32), children: [
+      // Everything stays built while scrolling (owner, 25.12.2026: "aniden
+      // yuxari, aniden assagi"): a lazy ListView dropped the tall day panel
+      // once it was off screen and rebuilt it on the way back, first without
+      // its jobs / rasxod, so the page jumped. The panel and every card keep
+      // their own layer, as in a ListView, so scrolling redraws nothing.
+      body = SingleChildScrollView(
+          key: const ValueKey('adb-notebook-scroll'),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (day == null)
           _OpenDayCard(
             s: s,
@@ -99,14 +107,14 @@ class _AdbizNotebookScreenState extends ConsumerState<AdbizNotebookScreen> {
             onOpen: () => _open(s, manager: manager, uid: uid),
           )
         else
-          AdbizDayPanel(
+          RepaintBoundary(child: AdbizDayPanel(
               key: ValueKey('adb-day-${day.id}'),
               day: day,
               s: s,
               manager: manager,
               isToday: day.workDate == today,
               // A worker's own notebook shows the report in code (owner, 03.12.2026).
-              masked: !manager && me?.isWorker == true),
+              masked: !manager && me?.isWorker == true)),
         if (manager) ...[
           const SizedBox(height: 10),
           Align(
@@ -124,7 +132,7 @@ class _AdbizNotebookScreenState extends ConsumerState<AdbizNotebookScreen> {
           Text(s.t('adb_history'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.text)),
           const SizedBox(height: 8),
           for (final d in history.take(60))
-            Card(
+            RepaintBoundary(child: Card(
               margin: const EdgeInsets.only(bottom: 6),
               child: ListTile(
                 key: ValueKey('adb-hist-${d.id}'),
@@ -135,9 +143,9 @@ class _AdbizNotebookScreenState extends ConsumerState<AdbizNotebookScreen> {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => setState(() => _selected = d.id),
               ),
-            ),
+            )),
         ],
-      ]);
+      ]));
     }
     return Scaffold(
       appBar: AppBar(
