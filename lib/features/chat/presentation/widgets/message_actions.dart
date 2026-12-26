@@ -4,12 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../reports/report_user.dart';
 import '../../data/chat_delete_repository.dart';
 import '../providers/chat_providers.dart';
 import '../providers/group_providers.dart';
 
 /// Long-press menu on a message (WhatsApp-style): copy, delete for me,
-/// and — only for my own, not yet deleted message — delete for everyone.
+/// and — only for my own, not yet deleted message — delete for everyone;
+/// on somebody else's message "Şikayət et" (owner, 26.12.2026).
 Future<void> showMessageActions({
   required BuildContext context,
   required WidgetRef ref,
@@ -18,6 +20,7 @@ Future<void> showMessageActions({
   required String kind, // 'direct' | 'group'
   required bool isMine,
   required bool isDeleted,
+  String? senderId,
   String? text,
 }) async {
   final action = await showModalBottomSheet<String>(
@@ -44,11 +47,22 @@ Future<void> showMessageActions({
               title: Text(strings.t('chat_delete_for_everyone')),
               onTap: () => Navigator.pop(ctx, 'everyone'),
             ),
+          if (!isMine && !isDeleted && (senderId ?? '').isNotEmpty)
+            ListTile(
+              key: const ValueKey('message-report'),
+              leading: const Icon(Icons.flag_outlined),
+              title: Text(strings.t('report_button')),
+              onTap: () => Navigator.pop(ctx, 'report'),
+            ),
         ],
       ),
     ),
   );
   if (action == null || !context.mounted) return;
+  if (action == 'report') {
+    await reportUser(context: context, strings: strings, userId: senderId!, messageId: messageId, messageText: text);
+    return;
+  }
   final messenger = ScaffoldMessenger.of(context);
   if (action == 'copy') {
     await Clipboard.setData(ClipboardData(text: text ?? ''));

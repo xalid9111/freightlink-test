@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/errors/app_exception.dart';
+import '../../../core/legal/legal_links.dart';
 import '../../../core/router/guest_access.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/localization/locale_controller.dart';
@@ -247,6 +248,15 @@ class _OAuthRow extends ConsumerWidget {
         button('google', Icons.g_mobiledata, 'oauth_google', repo.signInWithGoogle),
         const SizedBox(height: 8),
         button('apple', Icons.apple, 'oauth_apple', repo.signInWithApple),
+        const SizedBox(height: 10),
+        LegalText(
+          key: const ValueKey('login-legal'),
+          strings: strings,
+          languageCode: ref.watch(currentLocaleProvider).languageCode,
+          textKey: 'legal_continue',
+          textAlign: TextAlign.center,
+          fontSize: 12,
+        ),
       ],
     );
   }

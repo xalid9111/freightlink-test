@@ -2206,6 +2206,25 @@ files to the owner separately (they are run by hand in the SQL editor).
   slogan "Yüklər dünya üzrə hərəkətdədir" in one small line under it; no
   big headline / "CANLI XƏRİTƏ" label over the map on the phone (the
   computer keeps its hero text). The "CANLI" badge stays on the map.
+- App Store / Google Play, stage 1 (owner, 26.12.2026: "Bəli, app.tirlink
+  olsun, 1-ci mərhələyə başla"; "Yayimlama adi Tirlink olsun"): the stores'
+  app id is app.tirlink, the name there "Tirlink" (in the app the brand
+  stays TırLink). Payments, the stores' review and publishing come last.
+  Legal pages in six languages, plain HTML with one section per language
+  ("#ru"): /privacy.html, /terms.html, /delete-account.html
+  (core/legal/legal_links.dart; Ayarlar has both). Registration has a box
+  "İstifadə şərtləri və Məxfilik siyasəti … qəbul edirəm" (required), the
+  same sentence stands under Google / Apple on the login page. "Şikayət et"
+  on another person's profile and in the long-press menu of his message
+  (features/reports/report_user.dart → public.reports, target 'user' with
+  the message quoted → Admin → Şikayətlər). SQL 0160: bad words
+  (blocked_words, server only; "word*" = any ending) are saved as "***" in
+  messages, ads, comments and names; nothing is ever refused. SQL 0161:
+  "Hesabı sil" erases the user's ads, profile page and numbers (an ad with a
+  chat / shipment / payment keeps an empty hidden row, messages stay under
+  "Silinmiş istifadəçi"), then the app removes his uploaded pictures
+  (own_files_eraser.dart); the admin's delete is as before
+  (store_rules_test.dart, SQL 192 + 193).
 - WhatsApp OTP / Meta work is paused until the owner says "Meta davam".
 - One account for everyone: no role step at signup. In Profil the user
   turns on any combination of Daşıyıcı · Yük verən · Usta / Servis · Satış

@@ -447,6 +447,7 @@ class _ConversationThreadScreenState extends ConsumerState<ConversationThreadScr
                                     kind: 'direct',
                                     isMine: mine,
                                     isDeleted: goneForAll,
+                                    senderId: m.senderId,
                                     text: m.message,
                                   ),
                                 );

@@ -185,6 +185,7 @@ class _GroupThreadScreenState extends ConsumerState<GroupThreadScreen> {
                           kind: 'group',
                           isMine: mine,
                           isDeleted: goneForAll,
+                          senderId: m.senderId,
                           text: m.message,
                         ),
                       );

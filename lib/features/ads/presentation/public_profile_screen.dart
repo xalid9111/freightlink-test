@@ -21,6 +21,7 @@ import '../../chat/data/group_repository.dart';
 import '../../chat/data/user_blocks.dart';
 import '../../chat/presentation/providers/chat_providers.dart';
 import '../../chat/presentation/widgets/call_options.dart';
+import '../../reports/report_user.dart';
 import 'ads_providers.dart';
 import 'profile_catalog.dart';
 import '../../../core/router/safe_navigation.dart';
@@ -193,6 +194,14 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                           ]),
                           const SizedBox(height: 14),
                           _MenuCard(children: [
+                            _MenuRow(
+                              key: const ValueKey('profile-report'),
+                              icon: Icons.flag_outlined,
+                              iconColor: AppColors.textSoft,
+                              title: s.t('report_button'),
+                              subtitle: s.t('rpt_sub'),
+                              onTap: () => reportUser(context: context, strings: s, userId: widget.userId),
+                            ),
                             _MenuRow(
                               key: const ValueKey('profile-block'),
                               icon: blocked ? Icons.lock_open_outlined : Icons.block,
@@ -457,6 +466,14 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                         if (!isMe && me != null) ...[
                           const SizedBox(height: 14),
                           _MenuCard(children: [
+                            _MenuRow(
+                              key: const ValueKey('profile-report'),
+                              icon: Icons.flag_outlined,
+                              iconColor: AppColors.textSoft,
+                              title: s.t('report_button'),
+                              subtitle: s.t('rpt_sub'),
+                              onTap: () => reportUser(context: context, strings: s, userId: widget.userId),
+                            ),
                             _MenuRow(
                               key: const ValueKey('profile-block'),
                               icon: blocked ? Icons.lock_open_outlined : Icons.block,
