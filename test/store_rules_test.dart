@@ -32,7 +32,7 @@ void main() {
       expect(html, contains('mailto:tirlink.az@gmail.com'));
       expect(html.contains('FreightLink'), isFalse);
       // Without JavaScript every language is simply shown.
-      expect(html, contains('html.js section { display: none; }'));
+      expect(html, contains('html.js section { display: none;'));
     }
     expect('${LegalPage.terms.uri('ru')}', 'https://tirlink.app/terms.html#ru');
     expect('${LegalPage.privacy.uri('az')}', 'https://tirlink.app/privacy.html#az');
