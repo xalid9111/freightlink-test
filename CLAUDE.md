@@ -2252,7 +2252,9 @@ files to the owner separately (they are run by hand in the SQL editor).
   which stays for everybody else and is the fallback. Everything typed by users
   is escaped (esc / safeImageUrl). A sheet / page over it takes the touches
   (_watchCover). On iPhone the flags are the phone's own (Safari cannot draw
-  the app's flag font). Not in stage 1: the Premium places card, pull to
+  the app's flag font). By day it says color-scheme "only light": Safari 27.3
+  (Adaptive Dark Mode) darkened its light page on a phone in dark mode (owner's
+  pictures, 27.12.2026). Not in stage 1: the Premium places card, pull to
   refresh, Daşıyıcılar (classic page opens). Measured with drawing held to 30
   frames: 55 against 13 a second. Stages 2–4 (all functions · comparison ·
   everybody) only with the owner's yes (browser_loads_test.dart).

@@ -162,6 +162,13 @@ void main() {
     expect(a, isNot(contains('<script>')));
   });
 
+  test('the phone never darkens the day look by itself (Safari 27.3, owner 27.12.2026)', () {
+    expect(browserPageCss(asset: (a) => a), contains('.blp.day{color-scheme:only light}'));
+    final v = src('lib/features/cargo/presentation/browser_loads/browser_view_web.dart');
+    expect(v, contains("setProperty('color-scheme', 'only light')"));
+    expect(v, contains('_keepLight(widget.day);'));
+  });
+
   testWidgets('the same order, counters, tiles; the liked heart; notices', (t) async {
     final l = [load('n0'), load('c1'), load('v0', vip: true)];
     await open(t, state(l));

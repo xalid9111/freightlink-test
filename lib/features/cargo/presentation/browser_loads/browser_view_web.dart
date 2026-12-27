@@ -64,6 +64,7 @@ class _BrowserPageViewState extends State<BrowserPageView> {
   @override
   void dispose() {
     _still?.cancel();
+    _keepLight(false);
     if (_scrolling) {
       final tell = widget.onScrolling;
       scheduleMicrotask(() => tell(false));
@@ -79,6 +80,14 @@ class _BrowserPageViewState extends State<BrowserPageView> {
     final fn = f.toJS;
     target.addEventListener(type, fn, web.AddEventListenerOptions(passive: true, capture: capture));
     _listeners.add((target, type, fn));
+  }
+
+  /// The phone's browser never darkens the day look by itself: Apple names the
+  /// whole page's "only light" as the way out, so the page says it too while
+  /// this one stands.
+  void _keepLight(bool on) {
+    final style = (web.document.documentElement as web.HTMLElement?)?.style;
+    on ? style?.setProperty('color-scheme', 'only light') : style?.removeProperty('color-scheme');
   }
 
   web.HTMLElement _div(String cls, web.HTMLElement parent) {
@@ -215,6 +224,7 @@ class _BrowserPageViewState extends State<BrowserPageView> {
     final root = _root, inner = _in;
     if (root == null || inner == null) return;
     root.className = widget.day ? 'blp day' : 'blp';
+    _keepLight(widget.day);
     widget.vars.forEach((k, v) => root.style.setProperty(k, v));
     _guard!.style.height = '${widget.guardHeight}px';
 
