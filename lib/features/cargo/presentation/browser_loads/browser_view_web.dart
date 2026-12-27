@@ -1,0 +1,296 @@
+import 'dart:async';
+import 'dart:js_interop';
+import 'dart:ui_web' as ui_web;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
+import 'package:web/web.dart' as web;
+
+import 'browser_loads_html.dart';
+
+String browserAssetUrl(String asset) => ui_web.assetManager.getAssetUrl(asset);
+
+/// The page as real HTML in one box the browser itself scrolls: on iPhone the
+/// battery saver holds a page's own drawing (Flutter's lists) to 30 frames a
+/// second, not the browser's scrolling.
+class BrowserPageView extends StatefulWidget {
+  final String css;
+  final Map<String, String> vars;
+  final bool day;
+
+  /// The floating bar's strip: a finger there never moves or taps the page.
+  final double guardHeight;
+  final List<PageBlock> blocks;
+  final void Function(String action, String value) onTap;
+
+  /// The end of the list is near and says that more follows (.wait[data-more]).
+  final VoidCallback onNearEnd;
+  final ValueChanged<bool> onScrolling;
+  const BrowserPageView({
+    super.key,
+    required this.css,
+    required this.vars,
+    required this.day,
+    required this.guardHeight,
+    required this.blocks,
+    required this.onTap,
+    required this.onNearEnd,
+    required this.onScrolling,
+  });
+
+  @override
+  State<BrowserPageView> createState() => _BrowserPageViewState();
+}
+
+class _BrowserPageViewState extends State<BrowserPageView> {
+  final _hitKey = GlobalKey();
+  final _blocks = <String, ({String html, web.HTMLElement el})>{};
+  final _listeners = <(web.EventTarget, String, JSFunction)>[];
+  web.HTMLElement? _root, _scr, _in, _white, _guard;
+  web.ResizeObserver? _size;
+  Timer? _still;
+  bool _scrolling = false, _covered = false, _away = false;
+  double _top = 0;
+
+  /// The list goes on this far under the screen before more is asked for.
+  static const _ahead = 1600;
+
+  @override
+  void didUpdateWidget(BrowserPageView old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  @override
+  void dispose() {
+    _still?.cancel();
+    if (_scrolling) {
+      final tell = widget.onScrolling;
+      scheduleMicrotask(() => tell(false));
+    }
+    _size?.disconnect();
+    for (final (target, type, fn) in _listeners) {
+      target.removeEventListener(type, fn);
+    }
+    super.dispose();
+  }
+
+  void _listen(web.EventTarget target, String type, void Function(web.Event) f, {bool capture = false}) {
+    final fn = f.toJS;
+    target.addEventListener(type, fn, web.AddEventListenerOptions(passive: true, capture: capture));
+    _listeners.add((target, type, fn));
+  }
+
+  web.HTMLElement _div(String cls, web.HTMLElement parent) {
+    final e = web.document.createElement('div') as web.HTMLElement..className = cls;
+    parent.appendChild(e);
+    return e;
+  }
+
+  void _create(Object element) {
+    if (!mounted) return;
+    final root = _root = element as web.HTMLElement;
+    root.appendChild(web.document.createElement('style')..textContent = widget.css);
+    final road = _div('dayroad', root);
+    road.appendChild(web.document.createElement('i'));
+    _white = web.document.createElement('b') as web.HTMLElement;
+    road.appendChild(_white!);
+    final scr = _scr = _div('scr', root);
+    final inner = _in = _div('in', scr);
+    _div('sky', inner);
+    _div('road', inner);
+    _guard = _div('guard', root);
+
+    _listen(root, 'click', _onClick);
+    _listen(scr, 'scroll', (_) => _onScroll());
+    // A picture that did not come: once more from its original address, then
+    // what stands under it (the initials). 'error' does not bubble: capture.
+    _listen(root, 'error', (e) {
+      final t = e.target;
+      if (t == null || !t.instanceOfString('HTMLImageElement')) return;
+      final img = t as web.HTMLImageElement;
+      final original = img.getAttribute('data-o');
+      if (original != null) {
+        img.removeAttribute('data-o');
+        img.src = original;
+      } else {
+        img.classList.add('bad');
+      }
+    }, capture: true);
+    _size = web.ResizeObserver(((JSArray<web.ResizeObserverEntry> _, web.ResizeObserver __) => _onSize()).toJS)..observe(scr);
+    unawaited(web.document.fonts.ready.toDart.then((_) {
+      if (mounted) _fit(inner);
+    }));
+    _sync();
+    _watchCover();
+  }
+
+  /// Off the screen (another tab, a load's page) the browser forgets how far
+  /// a box was scrolled: put back when it is shown again.
+  void _onSize() {
+    final scr = _scr;
+    if (scr == null) return;
+    if (scr.clientHeight == 0) {
+      _away = true;
+      return;
+    }
+    if (_away) {
+      _away = false;
+      if (scr.scrollTop != _top) scr.scrollTop = _top;
+    }
+    _fit(_in!);
+    _nearEnd();
+  }
+
+  void _onScroll() {
+    final scr = _scr!;
+    if (_away || scr.clientHeight == 0) return;
+    _top = scr.scrollTop;
+    if (widget.day) _white!.style.opacity = '${(_top / 260).clamp(0.0, 1.0)}';
+    if (!_scrolling) {
+      _scrolling = true;
+      widget.onScrolling(true);
+    }
+    _still?.cancel();
+    _still = Timer(const Duration(milliseconds: 250), () {
+      _scrolling = false;
+      if (mounted) widget.onScrolling(false);
+    });
+    _nearEnd();
+  }
+
+  void _nearEnd() {
+    final scr = _scr;
+    if (scr == null || scr.clientHeight == 0 || _in!.querySelector('[data-more]') == null) return;
+    if (scr.scrollHeight - scr.scrollTop - scr.clientHeight < _ahead) {
+      // Never while Flutter is building.
+      scheduleMicrotask(() {
+        if (mounted) widget.onNearEnd();
+      });
+    }
+  }
+
+  void _onClick(web.Event e) {
+    if (_covered || !mounted || !_reaches()) return;
+    final t = e.target;
+    if (t == null || !t.instanceOfString('Element')) return;
+    final hit = (t as web.Element).closest('[data-a]');
+    if (hit == null) return;
+    final action = hit.getAttribute('data-a')!;
+    if (action == 'top-list') {
+      _in!.querySelector('.head')?.scrollIntoView(web.ScrollIntoViewOptions(behavior: 'smooth', block: 'start'));
+      return;
+    }
+    widget.onTap(action, hit.getAttribute('data-v') ?? '');
+  }
+
+  /// Whether a touch reaches this page: a sheet, a dialog or another page may
+  /// lie over it, drawn by Flutter on a layer the browser lets touches through.
+  bool _reaches() {
+    final box = _hitKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize || box.size.isEmpty) return false;
+    final result = HitTestResult();
+    final at = box.localToGlobal(Offset(box.size.width / 2, box.size.height * 0.3));
+    RendererBinding.instance.hitTestInView(result, at, View.of(context).viewId);
+    return result.path.any((e) => identical(e.target, box));
+  }
+
+  /// Every frame Flutter draws (none while nothing moves) may have opened or
+  /// closed something over the page.
+  void _watchCover() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final covered = !_reaches();
+      if (covered != _covered) {
+        _covered = covered;
+        _root!.style.pointerEvents = covered ? 'none' : 'auto';
+        // Also stops a page still gliding under what has just opened.
+        _scr!.style.overflowY = covered ? 'hidden' : 'auto';
+      }
+      _watchCover();
+    });
+  }
+
+  void _sync() {
+    final root = _root, inner = _in;
+    if (root == null || inner == null) return;
+    root.className = widget.day ? 'blp day' : 'blp';
+    widget.vars.forEach((k, v) => root.style.setProperty(k, v));
+    _guard!.style.height = '${widget.guardHeight}px';
+
+    final wanted = <String>{};
+    final fresh = <web.HTMLElement>[];
+    web.Element? before = inner.querySelector(':scope>.road');
+    for (final b in widget.blocks) {
+      if (!wanted.add(b.key)) continue;
+      final had = _blocks[b.key];
+      final el = had?.el ?? (web.document.createElement('div') as web.HTMLElement);
+      if (had?.html != b.html) {
+        // Every value in it is escaped (browser_loads_html.dart).
+        final side = el.querySelector('.types')?.scrollLeft;
+        el.innerHTML = b.html.toJS;
+        if (side != null) el.querySelector('.types')?.scrollLeft = side;
+        _blocks[b.key] = (html: b.html, el: el);
+        fresh.add(el);
+      }
+      if (el.previousElementSibling != before || el.parentElement != inner) {
+        inner.insertBefore(el, before?.nextSibling);
+      }
+      before = el;
+    }
+    for (final k in _blocks.keys.toList()) {
+      if (!wanted.contains(k)) _blocks.remove(k)!.el.remove();
+    }
+    for (final el in fresh) {
+      _revealType(el);
+    }
+    _fitAll(fresh);
+    _nearEnd();
+  }
+
+  /// The chosen load type is brought into view (as CargoTypeTiles does).
+  void _revealType(web.HTMLElement el) {
+    final row = el.querySelector('.types') as web.HTMLElement?;
+    final on = row?.querySelector('.on') as web.HTMLElement?;
+    if (row == null || on == null || row.clientWidth == 0) return;
+    final left = on.offsetLeft - row.offsetLeft;
+    if (left >= row.scrollLeft && left + 64 <= row.scrollLeft + row.clientWidth) return;
+    row.scrollLeft = left - (row.clientWidth - 64) / 2;
+  }
+
+  void _fit(web.HTMLElement el) => _fitAll([el]);
+
+  /// Flutter's FittedBox(scaleDown): what is wider than its place shrinks.
+  /// All sizes are read first, then written (one layout).
+  void _fitAll(List<web.HTMLElement> parts) {
+    if ((_scr?.clientWidth ?? 0) == 0) return;
+    final todo = <(web.HTMLElement, double)>[];
+    for (final el in parts) {
+      final boxes = el.querySelectorAll('[data-fit]');
+      for (var i = 0; i < boxes.length; i++) {
+        final box = boxes.item(i) as web.HTMLElement;
+        final child = box.firstElementChild as web.HTMLElement?;
+        if (child == null || child.offsetWidth == 0) continue;
+        final by = box.getAttribute('data-fit') ?? '';
+        // The counters: as wide as the slogan's own whole text (statRowMaxWidth).
+        var room = box.clientWidth;
+        final like = by.isEmpty ? null : _in!.querySelector(by);
+        if (like != null && like.scrollWidth < room) room = like.scrollWidth;
+        todo.add((child, (room / child.offsetWidth).clamp(0.0, 1.0)));
+      }
+    }
+    for (final (child, k) in todo) {
+      child.style.transform = k >= 1 ? '' : 'scale(${k.toStringAsFixed(4)})';
+      // The counters' row also gives back the height it no longer needs.
+      final box = child.parentElement as web.HTMLElement;
+      if (box.classList.contains('stats')) box.style.height = '${22 * k}px';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+        key: _hitKey,
+        behavior: HitTestBehavior.opaque,
+        child: HtmlElementView.fromTagName(tagName: 'div', onElementCreated: _create),
+      );
+}

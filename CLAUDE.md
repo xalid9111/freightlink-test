@@ -2243,6 +2243,19 @@ files to the owner separately (they are run by hand in the SQL editor).
   noindex, made-up sample loads, no server): Yüklər-like cards the BROWSER
   scrolls, to compare on the phone in Low Power Mode (iOS holds the page's
   own drawing to 30 frames there). Taken out once the owner has decided.
+  Yüklər scrolled by the browser, stage 1 (owner, 27.12.2026: "Bəli, 1-ci
+  mərhələyə başla"): ONLY an admin with Ayarlar → Sürətölçən → "Sınaq: Yüklər
+  səhifəsinin yeni sürüşməsi" on (off by default, on that device,
+  perf_browser_feed) sees Yüklər as HTML the phone's browser scrolls
+  (lib/features/cargo/presentation/browser_loads, its own deferred part, web
+  only); the same loads, order, counts, texts and actions as the classic page,
+  which stays for everybody else and is the fallback. Everything typed by users
+  is escaped (esc / safeImageUrl). A sheet / page over it takes the touches
+  (_watchCover). On iPhone the flags are the phone's own (Safari cannot draw
+  the app's flag font). Not in stage 1: the Premium places card, pull to
+  refresh, Daşıyıcılar (classic page opens). Measured with drawing held to 30
+  frames: 55 against 13 a second. Stages 2–4 (all functions · comparison ·
+  everybody) only with the owner's yes (browser_loads_test.dart).
 - Login page (owner, 27.12.2026: "x işləmir"): ✕ and the language button lie
   over the form, whose scroll area took their taps on a short screen
   (login_close_test.dart).

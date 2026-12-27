@@ -720,6 +720,11 @@ String rowKindLabel(AppStrings s, String code, String lang) {
   return first + rest.toLowerCase();
 }
 
+/// The number and the initials exactly as the load row writes them (also for
+/// the browser-scrolled page, browser_loads).
+String loadNumber(double v) => _num(v);
+String posterInitials(String name) => _initialsOf(name);
+
 String _initialsOf(String name) {
   final parts = name.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
   if (parts.isEmpty) return '?';

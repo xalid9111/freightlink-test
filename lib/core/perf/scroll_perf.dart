@@ -88,16 +88,20 @@ class PerfFlags {
   static bool resampleByDefault([TargetPlatform? platform]) => false;
   static final mapStill = ValueNotifier<bool>(false);
   static final noImages = ValueNotifier<bool>(false);
+
+  /// Yüklər scrolled by the browser itself (owner, 27.12.2026, stage 1): an
+  /// admin's trial on his own device (browser_loads_switch.dart).
+  static final browserFeed = ValueNotifier<bool>(false);
   // The "Saat zolağı şəffaf" test switch is gone (owner, 08.12.2026, "A
   // təsdiq": it moved the page ~44 pt down in the iPhone's Home Screen app).
 
 
   // perf_resample_v2: a choice saved under the old key (when it was on by
   // default) is not carried over — every device starts with it off.
-  static const _keys = {'meter': 'perf_meter', 'resample': 'perf_resample_v2', 'map': 'perf_map_still', 'img': 'perf_no_img'};
+  static const _keys = {'meter': 'perf_meter', 'resample': 'perf_resample_v2', 'map': 'perf_map_still', 'img': 'perf_no_img', 'feed': 'perf_browser_feed'};
 
   static Map<String, ValueNotifier<bool>> get all =>
-      {'meter': meter, 'resample': resample, 'map': mapStill, 'img': noImages};
+      {'meter': meter, 'resample': resample, 'map': mapStill, 'img': noImages, 'feed': browserFeed};
 
   static Future<void> load() async {
     try {
