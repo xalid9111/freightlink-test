@@ -114,6 +114,110 @@ String loadCardHtml(LoadCardData c, LoadCardLook l) {
       '</div></div>';
 }
 
+/// What one Daşıyıcılar card shows (EmptyTruckCarrierCard).
+class CarrierCardData {
+  final String id, owner, avatar, name, free, route, kindTons, ready;
+  final String? kindIcon;
+  final bool verified, liked;
+
+  /// One's own ad has no heart and "Redaktə et" only; no number = no call
+  /// button (a visitor sees it and signs in first).
+  final bool own, canCall;
+  const CarrierCardData({
+    required this.id,
+    required this.owner,
+    required this.avatar,
+    required this.name,
+    required this.free,
+    required this.route,
+    required this.kindTons,
+    required this.ready,
+    required this.kindIcon,
+    required this.verified,
+    required this.liked,
+    required this.own,
+    required this.canCall,
+  });
+}
+
+/// The signs and words of the carrier cards.
+class CarrierCardLook {
+  final int truck, calendar, chevron, heart, heartEmpty, call, message, edit;
+  final String verifiedBadge, callLabel, messageLabel, editLabel, likeLabel, unlikeLabel;
+  const CarrierCardLook({
+    required this.truck,
+    required this.calendar,
+    required this.chevron,
+    required this.heart,
+    required this.heartEmpty,
+    required this.call,
+    required this.message,
+    required this.edit,
+    required this.verifiedBadge,
+    required this.callLabel,
+    required this.messageLabel,
+    required this.editLabel,
+    required this.likeLabel,
+    required this.unlikeLabel,
+  });
+}
+
+/// The same card as EmptyTruckCarrierCard (empty_truck_widgets.dart). The
+/// buttons carry the ad's id only; the number itself never stands in the page.
+String carrierCardHtml(CarrierCardData c, CarrierCardLook l) {
+  String button(String cls, String action, int icon, String label, [double size = 19]) =>
+      '<button type="button" class="cb $cls tap" ${tapAttr(action, c.id)}>${iconHtml(icon, size)}<span>${esc(label)}</span></button>';
+  return '<div class="car"><div class="ci tap" role="button" ${tapAttr('truck', c.id)}>'
+      '<div class="ct"><span class="ring">${c.avatar}</span><div class="cn${c.verified ? ' v' : ''}"><b>${esc(c.name)}</b>'
+      '${c.verified ? l.verifiedBadge : ''}<div class="fb" data-fit><span><i></i>${esc(c.free)}</span></div></div>'
+      '${c.own ? '' : '<button type="button" class="ch tap${c.liked ? ' on' : ''}" aria-pressed="${c.liked}" '
+          'aria-label="${esc(c.liked ? l.unlikeLabel : l.likeLabel)}" ${tapAttr('like-user', c.owner)}>'
+          '${iconHtml(c.liked ? l.heart : l.heartEmpty, 20)}</button>'}</div>'
+      '<div class="cl"></div><div class="cr"><div><div class="route">${esc(c.route)}</div><div class="cm">'
+      '${c.kindIcon == null ? iconHtml(l.truck, 20, color: 'var(--soft)') : '<img src="${esc(c.kindIcon)}" alt="">'}<span>${esc(c.kindTons)}</span><u></u>'
+      '${iconHtml(l.calendar, 16, color: 'var(--soft)')}<span>${esc(c.ready)}</span></div></div>${iconHtml(l.chevron, 24, color: 'var(--soft)')}</div></div>'
+      '<div class="cbs">${c.own ? button('msgb own', 'truck-edit', l.edit, l.editLabel, 18) : '${!c.canCall ? '' : button('callb', 'call', l.call, l.callLabel)}'
+          '${button('msgb', 'message', l.message, l.messageLabel)}'}</div></div>';
+}
+
+/// What one Premium place's ad card shows (PlaceAdCard).
+class PlaceAdData {
+  final String route, name, where;
+  final String? photo, about;
+  final int icon;
+  final String fallback; // the default picture, under the photo
+  const PlaceAdData({
+    required this.route,
+    required this.name,
+    required this.where,
+    required this.photo,
+    required this.about,
+    required this.icon,
+    required this.fallback,
+  });
+}
+
+/// The same strip as PlaceCrossStrip (promo_cross.dart): one card a page,
+/// swiped left / right, dots under several.
+String placeAdsHtml(List<PlaceAdData> ads,
+    {required String badge, required String open, required int pin, required int chevron, String? Function(String url)? light}) {
+  String card(PlaceAdData a) {
+    final original = safeImageUrl(a.photo);
+    final first = original == null ? null : safeImageUrl(light?.call(original)) ?? original;
+    return '<div class="pa"><div class="pc tap" role="button" ${tapAttr('place', a.route)}>'
+        '<div class="pp" style="background-image:url(&quot;${esc(a.fallback)}&quot;)">'
+        '${first == null ? '' : '<img src="${esc(first)}"${first == original ? '' : ' data-o="${esc(original)}"'} alt="">'}</div>'
+        '<div class="pi"><span class="pr">${esc(badge)}</span><div class="pn">${iconHtml(a.icon, 14, color: 'var(--ac)')}<b>${esc(a.name)}</b></div>'
+        '${a.about == null ? '' : '<div class="pt">${esc(a.about)}</div>'}<div class="pw">'
+        '${a.where.isEmpty ? '' : '${iconHtml(pin, 12, color: 'var(--soft)')}<span>${esc(a.where)}</span>'}'
+        '<div class="po" data-fit><em>${esc(open)}${iconHtml(chevron, 14)}</em></div></div></div></div></div>';
+  }
+
+  return '<div class="gap half"></div><div class="adw"><div class="ads">${ads.map(card).join()}</div>'
+      '${ads.length < 2 ? '' : '<div class="dots">${[for (var i = 0; i < ads.length; i++) '<i${i == 0 ? ' class="on"' : ''}></i>'].join()}</div>'}</div>'
+      '<div class="gap half"></div>';
+}
+
 /// One counter under the slogan (StatCapsule).
 String statHtml({required int icon, required String color, required String value, required String label, String? action}) =>
     '<span class="stat${action == null ? '' : ' tap'}" style="border-color:$color" title="${esc(label)}" aria-label="${esc('$label: $value')}"'
@@ -166,10 +270,11 @@ String browserPageCss({required String Function(String asset) asset}) => '''
 .blp .stat b{flex:1;text-align:center;font-size:calc(11.5px*var(--ts));line-height:1;font-variant-numeric:tabular-nums}
 .blp .room{margin:8px -16px 0;aspect-ratio:var(--room)}
 .blp .acts{display:flex;align-items:center;justify-content:space-between;margin-top:14px;gap:8px}
-.blp .jobs{background:var(--jobs);border:1px solid var(--tl)!important;border-radius:18px;padding:5px 13px!important;text-align:center;font-size:calc(13px*var(--ts))!important}
+.blp .jobs{flex:none;white-space:nowrap;background:var(--jobs);border:1px solid var(--tl)!important;border-radius:18px;padding:5px 13px!important;text-align:center;font-size:calc(13px*var(--ts))!important}
 .blp .jobs img{display:block;height:26px;margin:0 auto 2px}
 .blp .add{position:relative;padding-right:20px!important;height:40px;display:flex;align-items:center;min-width:0}
-.blp .add span{background:var(--card92);border:1px solid var(--ln);border-radius:23px;padding:8px 26px 8px 14px;font-size:calc(13.2px*var(--ts));white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.45)}
+.blp .add .plate{min-width:0;background:var(--card92);border:1px solid var(--ln);border-radius:23px;padding:8px 26px 8px 14px;font-size:calc(13.2px*var(--ts));white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.45)}
+.blp .add span{display:block;width:max-content;transform-origin:0 0}
 .blp .add em{position:absolute;right:0;top:0;width:40px;height:40px;border-radius:50%;background:var(--af);color:#fff;display:grid;place-items:center;box-shadow:0 3px 10px rgba(212,66,14,.4)}
 .blp .types{display:flex;gap:12px;height:64px;margin:14px 16px 0;overflow-x:auto;overflow-y:hidden;touch-action:pan-x pan-y;scrollbar-width:none}
 .blp .types::-webkit-scrollbar{display:none}
@@ -216,7 +321,53 @@ String browserPageCss({required String Function(String asset) asset}) => '''
 .blp .rb{width:38px;height:38px;border-radius:50%;background:var(--card);border:1px solid var(--tl)!important;color:var(--soft)!important;display:grid;place-items:center;margin-left:4px!important}
 .blp .rb.on{color:var(--ac)!important}.blp .rb.sh{color:var(--tx)!important;margin-left:6px!important}
 .blp .mk{width:26px;height:26px;margin-left:4px}.blp .mk:first-child{margin-left:0}
-.blp .gap{height:20px}
+.blp .gap{height:20px}.blp .gap.half{height:10px}
+.blp .adw{width:calc(100% - 24px);max-width:357px;margin:0 auto;padding-bottom:14px}
+.blp .ads{display:flex;height:calc(90px*clamp(1,var(--ts),1.5) + 8px);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;touch-action:pan-x pan-y;scrollbar-width:none}
+.blp .ads::-webkit-scrollbar{display:none}
+.blp .pa{flex:0 0 100%;min-width:0;padding:4px 2px;scroll-snap-align:start;scroll-snap-stop:always}
+.blp .pc{display:flex;gap:10px;height:100%;padding:6px;border-radius:14px;background:linear-gradient(var(--ac22),var(--ac22)),var(--card);border:1.4px solid var(--ac75);box-shadow:0 0 11px .5px var(--ac22)}
+.blp .pp{flex:9 1 0;min-width:0;position:relative;border-radius:10px;overflow:hidden;background:center/cover no-repeat}
+.blp .pp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.blp .pp img.bad{display:none}
+.blp .pi{flex:11 1 0;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
+.blp .pr{padding:1px 6px;border-radius:6px;background:var(--ac22);color:var(--ac);font-size:calc(9px*var(--ts));font-weight:700;letter-spacing:.3px;margin-bottom:2px}
+.blp .pn{display:flex;align-items:center;gap:5px;width:100%}.blp .pn b{flex:1;min-width:0;font-size:calc(13px*var(--ts));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blp .pt{width:100%;margin-top:1px;font-size:calc(10px*var(--ts));line-height:1.25;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blp .pw{display:flex;align-items:center;width:100%;margin-top:auto}
+.blp .pw>span{flex:2 1 0;min-width:0;margin:0 6px 0 2px;font-size:calc(10px*var(--ts));color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blp .po{flex:3 1 0;min-width:0;display:flex;justify-content:flex-end}
+.blp .po em{flex:none;display:flex;align-items:center;font-style:normal;font-size:calc(10.5px*var(--ts));line-height:1.15;letter-spacing:0;color:#fff;background:var(--af);border-radius:8px;padding:1px 8px;min-height:16px;white-space:nowrap;transform-origin:100% 50%}
+.blp .dots{display:flex;justify-content:center;gap:6px;margin-top:6px}
+.blp .dots i{width:6px;height:6px;border-radius:3px;background:var(--ln);transition:width .2s,background .2s}.blp .dots .on{width:16px;background:var(--ac)}
+.blp .minr{display:flex;gap:8px;padding:0 12px 10px}
+.blp .addt{flex:1;min-width:0;height:46px;margin:1px 0!important;padding:0 24px 0 16px!important;border:1px solid var(--ac)!important;border-radius:12px;color:var(--ac)!important;display:flex;align-items:center;justify-content:center;gap:8px;font-size:calc(16px*var(--ts))!important;letter-spacing:0!important}
+.blp .addt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blp .minr .lnk{flex:0 1 auto;max-width:calc(50% - 4px)}.blp .minr .lnk span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blp .minr.two .addt{flex:none;width:calc(50% - 4px)}
+.blp .car{margin:0 12px 12px;border:1px solid var(--tl);border-radius:16px;background:var(--card);overflow:hidden}
+.blp .ci{padding:12px 6px 8px 12px}
+.blp .ct{display:flex;align-items:center}.blp .ct .ring{padding:2px;margin-right:12px}
+.blp .cn{flex:1;min-width:0;display:flex;align-items:center;--fx:8px}.blp .cn.v{--fx:32px}
+.blp .cn>b{max-width:calc((100% - var(--fx))*.6);font-size:calc(18px*var(--ts));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blp .cn .ver{position:static;flex:none;margin-left:6px}
+.blp .fb{max-width:calc((100% - var(--fx))*.4);margin-left:8px;overflow:hidden}
+.blp .fb span{display:flex;align-items:center;gap:5px;width:max-content;padding:3px 8px;border-radius:20px;border:1px solid var(--on60);background:var(--on14);color:var(--on);font-size:calc(12.5px*var(--ts));white-space:nowrap;transform-origin:0 50%}
+.blp .fb i{width:7px;height:7px;border-radius:50%;background:var(--on)}
+.blp .ch{width:48px;height:48px;flex:none;display:grid;place-items:center;color:var(--iv)!important}.blp .ch.on{color:var(--ac)!important}
+.blp .cl{height:1px;margin:10px 0;background:var(--ln)}
+.blp .cr{display:flex;align-items:center}.blp .cr>div{flex:1;min-width:0}
+.blp .cr .route{font-size:calc(18px*var(--ts));line-height:1.2;margin-bottom:8px}
+.blp .cm{display:flex;align-items:center;font-size:calc(14px*var(--ts));line-height:1.2}
+.blp .cm img{width:28px;height:18px;object-fit:contain;flex:none}.blp .cm u{width:1px;height:18px;margin:0 10px;background:var(--ln);flex:none}
+.blp .cm span{margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc((100% - 61px - 16px*var(--ts))/2)}
+.blp .cbs{display:flex;gap:10px;padding:4px 12px 14px}
+.blp .cb span{overflow-wrap:anywhere;line-height:1.15}
+.blp .cb{flex:1 1 0;min-width:0;min-height:44px;padding:0 24px 0 16px!important;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:calc(15.5px*var(--ts))!important;letter-spacing:0!important}
+.blp .callb{background:var(--af);color:#fff!important}.blp .msgb{background:var(--alt);border:1px solid var(--ln)!important}
+.blp .own{background:none;font-size:calc(15px*var(--ts))!important}
+.blp .pull{position:absolute;z-index:3;left:50%;top:0;width:41px;height:41px;margin-left:-20.5px;border-radius:50%;background:var(--pull);box-shadow:0 1px 4px rgba(0,0,0,.4);display:grid;place-items:center;transform:translateY(-60px);visibility:hidden;pointer-events:none}
+.blp .pull i{width:17px;height:17px;border-radius:50%;border:2.5px solid var(--ac);border-right-color:transparent;transform:rotate(var(--turn,0deg))}
+.blp .pull.go{transition:transform .2s}.blp .pull.go i{animation:blpspin .9s linear infinite}
 .blp .wait{padding:32px;display:grid;place-items:center}.blp .wait i{width:36px;height:36px;border-radius:50%;border:4px solid transparent;border-top-color:var(--ac);border-right-color:var(--ac);animation:blpspin 1s linear infinite}
 @keyframes blpspin{to{transform:rotate(360deg)}}
 .blp .msg{padding:24px;text-align:center}.blp .msg h2{font-size:calc(16px*var(--ts));font-weight:400;margin:12px 0 6px;letter-spacing:.15px}
