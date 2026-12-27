@@ -218,7 +218,7 @@ class CargoMarketplaceScreen extends ConsumerWidget {
           child: CustomScrollView(
           cacheExtent: kFeedCacheExtent,
           // iOS-style momentum everywhere: long, soft glide and no hard stop.
-          physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+          physics: const SteadyBouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
           slivers: [
             SliverToBoxAdapter(
                 child: _Hero(
