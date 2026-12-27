@@ -228,6 +228,10 @@
     @keyframes fl-spin { to { transform: rotate(360deg); } }
     /* Day mode (Settings → Görünüş): light splash, no dark flash. */
     html.day, html.day body, html.day #app-loading { background: #FFFFFF; color: #0F1B2D; }
+    /* The day look stays light on a phone in dark mode: Safari 27.3 (Adaptive
+       Dark Mode) and Chrome's dark websites darken a light page by themselves
+       otherwise (owner, 27.12.2026). Night is untouched. */
+    html.day { color-scheme: only light; }
     html.day #app-loading .spinner { border-color: rgba(15,27,45,0.15); border-top-color: #FF5A1F; }
     /* The clip's own ground from the very first paint (no white / black /
        graphite flash between the page, the animation and its end). */

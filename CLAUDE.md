@@ -2254,7 +2254,9 @@ files to the owner separately (they are run by hand in the SQL editor).
   (_watchCover). On iPhone the flags are the phone's own (Safari cannot draw
   the app's flag font). By day it says color-scheme "only light": Safari 27.3
   (Adaptive Dark Mode) darkened its light page on a phone in dark mode (owner's
-  pictures, 27.12.2026). Not in stage 1: the Premium places card, pull to
+  pictures, 27.12.2026); then the whole site by day (index.html html.day, "hər
+  ikisinə bəli"). Startup slow no longer counts a start spent in the
+  background; the meter's switches= names browser_feed. Not in stage 1: the Premium places card, pull to
   refresh, Daşıyıcılar (classic page opens). Measured with drawing held to 30
   frames: 55 against 13 a second. Stages 2–4 (all functions · comparison ·
   everybody) only with the owner's yes (browser_loads_test.dart).
