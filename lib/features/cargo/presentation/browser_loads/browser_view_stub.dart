@@ -16,6 +16,8 @@ class BrowserPageView extends StatelessWidget {
   final VoidCallback onNearEnd;
   final Future<void> Function() onRefresh;
   final ValueChanged<bool> onScrolling;
+  final String cls;
+  final String? floating, floatAfter;
   const BrowserPageView({
     super.key,
     required this.css,
@@ -27,6 +29,9 @@ class BrowserPageView extends StatelessWidget {
     required this.onNearEnd,
     required this.onRefresh,
     required this.onScrolling,
+    this.cls = '',
+    this.floating,
+    this.floatAfter,
   });
 
   @override

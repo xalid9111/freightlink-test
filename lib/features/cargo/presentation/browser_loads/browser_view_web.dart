@@ -29,6 +29,14 @@ class BrowserPageView extends StatefulWidget {
   /// The page pulled down at its top and let go.
   final Future<void> Function() onRefresh;
   final ValueChanged<bool> onScrolling;
+
+  /// The page's own class beside "blp" (its look on top of the shared one).
+  final String cls;
+
+  /// HTML that stands over the page once the block [floatAfter] has gone up
+  /// out of view (TIR Bazarı's "Filtrlər").
+  final String? floating;
+  final String? floatAfter;
   const BrowserPageView({
     super.key,
     required this.css,
@@ -40,6 +48,9 @@ class BrowserPageView extends StatefulWidget {
     required this.onNearEnd,
     required this.onRefresh,
     required this.onScrolling,
+    this.cls = '',
+    this.floating,
+    this.floatAfter,
   });
 
   @override
@@ -50,7 +61,8 @@ class _BrowserPageViewState extends State<BrowserPageView> {
   final _hitKey = GlobalKey();
   final _blocks = <String, ({String html, web.HTMLElement el})>{};
   final _listeners = <(web.EventTarget, String, JSFunction)>[];
-  web.HTMLElement? _root, _scr, _in, _white, _guard;
+  web.HTMLElement? _root, _scr, _in, _white, _guard, _float;
+  String? _floatHtml;
   web.ResizeObserver? _size;
   Timer? _still;
   bool _scrolling = false, _covered = false, _away = false;
@@ -127,6 +139,7 @@ class _BrowserPageViewState extends State<BrowserPageView> {
     final inner = _in = _div('in', scr);
     _div('sky', inner);
     _div('road', inner);
+    _float = _div('float', root);
     _guard = _div('guard', root);
     _pull = _div('pull', root)..appendChild(web.document.createElement('i'));
 
@@ -152,7 +165,14 @@ class _BrowserPageViewState extends State<BrowserPageView> {
         img.classList.add('bad');
       }
     }, capture: true);
+    // A picture that has come (a banner's words appear together with it).
+    _listen(root, 'load', (e) {
+      final t = e.target;
+      if (t != null && t.instanceOfString('HTMLImageElement')) (t as web.HTMLImageElement).classList.add('ok');
+    }, capture: true);
     _size = web.ResizeObserver(((JSArray<web.ResizeObserverEntry> _, web.ResizeObserver __) => _onSize()).toJS)..observe(scr);
+    // Letters that come later are of another width: measured once more.
+    _listen(web.document.fonts, 'loadingdone', (_) => _fit(inner));
     unawaited(web.document.fonts.ready.toDart.then((_) {
       if (mounted) _fit(inner);
     }));
@@ -274,12 +294,23 @@ class _BrowserPageViewState extends State<BrowserPageView> {
       _scrolling = false;
       if (mounted) widget.onScrolling(false);
     });
-    _nearEnd();
+    _floats();
+    _nearEnd(scrolled: true);
   }
 
-  void _nearEnd() {
+  /// Shows [BrowserPageView.floating] while the line it repeats is out of view.
+  void _floats() {
+    final line = _blocks[widget.floatAfter]?.el;
+    _float?.classList.toggle('on', line != null && _top > line.offsetTop + line.offsetHeight);
+  }
+
+  /// data-more="scroll": asked for only when the page is moved (after an
+  /// error, never by itself over and over).
+  void _nearEnd({bool scrolled = false}) {
     final scr = _scr;
-    if (scr == null || scr.clientHeight == 0 || _in!.querySelector('[data-more]') == null) return;
+    if (scr == null || scr.clientHeight == 0) return;
+    final more = _in!.querySelector('[data-more]');
+    if (more == null || (!scrolled && more.getAttribute('data-more') == 'scroll')) return;
     if (scr.scrollHeight - scr.scrollTop - scr.clientHeight < _ahead) {
       // Never while Flutter is building.
       scheduleMicrotask(() {
@@ -341,10 +372,14 @@ class _BrowserPageViewState extends State<BrowserPageView> {
   void _sync() {
     final root = _root, inner = _in;
     if (root == null || inner == null) return;
-    root.className = widget.day ? 'blp day' : 'blp';
+    root.className = 'blp${widget.day ? ' day' : ''}${widget.cls.isEmpty ? '' : ' ${widget.cls}'}';
     _keepLight(widget.day);
     widget.vars.forEach((k, v) => root.style.setProperty(k, v));
     _guard!.style.height = '${widget.guardHeight}px';
+    if (_floatHtml != widget.floating) {
+      _floatHtml = widget.floating;
+      _float!.innerHTML = (_floatHtml ?? '').toJS;
+    }
 
     final wanted = <String>{};
     final fresh = <web.HTMLElement>[];
@@ -356,7 +391,10 @@ class _BrowserPageViewState extends State<BrowserPageView> {
       if (had?.html != b.html) {
         // Every value in it is escaped (browser_loads_html.dart).
         final side = el.querySelector('.types')?.scrollLeft;
+        final pictures = el.querySelectorAll('img');
+        el.className = b.cls;
         el.innerHTML = b.html.toJS;
+        if (had != null) _keepPictures(pictures, el);
         if (side != null) el.querySelector('.types')?.scrollLeft = side;
         _blocks[b.key] = (html: b.html, el: el);
         fresh.add(el);
@@ -375,7 +413,23 @@ class _BrowserPageViewState extends State<BrowserPageView> {
     }
     _fitAll(fresh);
     if (fresh.isNotEmpty) _listUp();
+    _floats();
     _nearEnd();
+  }
+
+  /// A block written anew (a heart, the time) keeps the pictures it already
+  /// shows: the same address = the same picture, not opened a second time.
+  void _keepPictures(web.NodeList old, web.HTMLElement el) {
+    final now = el.querySelectorAll('img');
+    for (var i = 0; i < now.length && i < old.length; i++) {
+      final a = old.item(i) as web.HTMLImageElement, b = now.item(i) as web.HTMLImageElement;
+      if (!a.complete || a.classList.contains('bad') || a.getAttribute('src') != b.getAttribute('src')) continue;
+      final cls = a.classList.contains('ok') ? '${b.className} ok' : b.className;
+      b.getAttribute('style') == null ? a.removeAttribute('style') : a.setAttribute('style', b.getAttribute('style')!);
+      a.className = cls;
+      a.alt = b.alt;
+      b.replaceWith(a);
+    }
   }
 
   /// The chosen load type is brought into view (as CargoTypeTiles does).

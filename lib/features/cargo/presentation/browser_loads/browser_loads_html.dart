@@ -16,12 +16,15 @@ String? safeImageUrl(String? url) {
 class PageBlock {
   final String key;
   final String html;
-  const PageBlock(this.key, this.html);
+
+  /// The block's own class (a card's place in a grid).
+  final String cls;
+  const PageBlock(this.key, this.html, {this.cls = ''});
 
   @override
-  bool operator ==(Object other) => other is PageBlock && other.key == key && other.html == html;
+  bool operator ==(Object other) => other is PageBlock && other.key == key && other.html == html && other.cls == cls;
   @override
-  int get hashCode => Object.hash(key, html);
+  int get hashCode => Object.hash(key, html, cls);
 }
 
 /// A sign of Flutter's own icon font ([code] = IconData.codePoint).
