@@ -34,6 +34,7 @@ import 'widgets/sign_out_confirm.dart';
 import '../../ads/presentation/public_profile_screen.dart' show ProfileCoverPlaceholder;
 import '../../../repositories/profile_page_repository.dart';
 import '../data/activities_repository.dart';
+import '../data/own_files_eraser.dart';
 import '../domain/activities.dart';
 import '../../services/presentation/services_providers.dart';
 import '../../ads/presentation/ads_providers.dart';
@@ -534,8 +535,9 @@ bool deleteWordMatches(String typed, String word) {
 }
 
 /// "Hesabı sil" (owner, 13.11.2026, SQL 0119): asked first (the word
-/// typed), then the server closes the account, hides all its ads and
-/// closes the sign-in; the app signs out and opens Yüklər.
+/// typed), then the server closes the account, erases his ads and profile
+/// (0161) and closes the sign-in; the app removes his uploaded pictures,
+/// signs out and opens Yüklər.
 Future<void> deleteMyAccount(BuildContext context, WidgetRef ref, AppStrings strings) async {
   final word = strings.t('pf_delete_word');
   final ctrl = TextEditingController();
@@ -572,12 +574,19 @@ Future<void> deleteMyAccount(BuildContext context, WidgetRef ref, AppStrings str
   if (ok != true || !context.mounted) return;
   final messenger = ScaffoldMessenger.of(context);
   final router = GoRouter.of(context);
+  final client = SupabaseConfig.client;
+  final uid = client.auth.currentUser?.id;
+  final services = uid == null ? const <String>[] : await ownServiceIds(client, uid);
   try {
-    await SupabaseConfig.client.rpc('delete_my_account', params: {'p_confirm': 'DELETE'}).timeout(const Duration(seconds: 20));
+    await client.rpc('delete_my_account', params: {'p_confirm': 'DELETE'}).timeout(const Duration(seconds: 20));
   } catch (e) {
     final notReady = e is PostgrestException && (e.code == 'PGRST202' || e.code == '42883');
     messenger.showSnackBar(SnackBar(content: Text(strings.t(notReady ? 'pf_delete_not_ready' : 'pf_delete_failed'))));
     return;
+  }
+  // His uploaded pictures (0161), before the session goes.
+  if (uid != null) {
+    await eraseOwnFiles(client, uid, services).timeout(const Duration(seconds: 20), onTimeout: () {});
   }
   try {
     await ref.read(authRepositoryProvider).signOut();

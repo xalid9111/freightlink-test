@@ -150,6 +150,8 @@ void main() {
       'https://tirlink.app/',
       for (final a in _about) 'https://tirlink.app${a.path}',
       'https://tirlink.app/privacy.html',
+      'https://tirlink.app/terms.html',
+      'https://tirlink.app/delete-account.html',
     ]);
     for (final l in locs) {
       expect(l, isNot(contains('#')), reason: 'no app (#) routes');

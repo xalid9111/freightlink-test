@@ -61,12 +61,13 @@ reset role;
 select tests.check((select full_name = 'Silinmiş istifadəçi' and not is_active and is_blocked and phone is null
                            and email like 'deleted-%@deleted.tirlink.app' from public.users where id = :self), 'S2 the account closed, name gone');
 select tests.check((select email like 'deleted-%' from auth.users where id = :self), 'S3 the sign-in e-mail freed');
-select tests.check((select is_paused from public.cargo where id = 'c0000000-0000-4000-8000-0000000001a2')
-               and (select status = 'inactive' from public.market_listings where id = 'e0000000-0000-4000-8000-0000000001a2')
+-- Since 0161 his content is erased, not only hidden (193_account_erase.sql).
+select tests.check(not exists (select 1 from public.cargo where owner_id = :self and not is_paused)
+               and not exists (select 1 from public.market_listings where owner_id = :self and status = 'active')
                and (select status = 'suspended' from public.service_providers where id = '5e000000-0000-4000-8000-0000000001a2')
-               and (select status = 'closed' from public.job_vacancies where id = 'b0000000-0000-4000-8000-0000000001a2')
-               and (select not is_active from public.job_seeker_profiles where user_id = :self)
-               and (select bool_and(status = 'paused') from public.empty_truck_ads where owner_id = :self), 'S4 all his ads hidden');
+               and not exists (select 1 from public.job_vacancies where owner_id = :self and status <> 'closed')
+               and not exists (select 1 from public.job_seeker_profiles where user_id = :self and is_active)
+               and not exists (select 1 from public.empty_truck_ads where owner_id = :self and status = 'active'), 'S4 none of his ads is listed');
 select tests.check(exists (select 1 from public.admin_audit_log where action = 'account.self_delete' and entity_id = :self::text), 'S5 logged');
 
 -- 3) Others untouched; admins / the Founder cannot delete themselves; visitors cannot call it.

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/feedback/wheel_feedback.dart';
+import '../../../core/legal/legal_links.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/localization/localization_service.dart';
@@ -81,13 +81,6 @@ const kDayModeForEveryone = true;
 /// password, privacy.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
-
-  Future<void> _openPrivacy() async {
-    final uri = Uri.base.resolve('privacy.html');
-    try {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } catch (_) {}
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -252,7 +245,13 @@ class SettingsScreen extends ConsumerWidget {
             title: s.t('settings_privacy_security'),
             children: [
               _LinkRow(icon: Icons.lock_outline, label: s.t('pw_change_title'), onTap: () => context.pushOnce('/change-password')),
-              _LinkRow(icon: Icons.verified_user_outlined, label: s.t('settings_privacy_policy'), onTap: _openPrivacy),
+              _LinkRow(icon: Icons.verified_user_outlined, label: s.t('settings_privacy_policy'), onTap: () => openLegalPage(LegalPage.privacy, locale.languageCode)),
+              _LinkRow(
+                key: const ValueKey('settings-terms'),
+                icon: Icons.description_outlined,
+                label: s.t('settings_terms'),
+                onTap: () => openLegalPage(LegalPage.terms, locale.languageCode),
+              ),
             ],
           ),
           const SizedBox(height: 14),

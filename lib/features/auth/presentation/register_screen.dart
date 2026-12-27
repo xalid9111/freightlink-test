@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/errors/app_exception.dart';
+import '../../../core/legal/legal_links.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/utils/age.dart';
@@ -35,6 +36,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   DateTime? _birth;
   String? _birthError;
   bool _obscure = true;
+  // The terms and the privacy policy, accepted by hand (owner, 26.12.2026).
+  bool _agreed = false;
+  bool _agreeMissing = false;
   bool _submitting = false;
   String? _errorText;
 
@@ -60,7 +64,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     setState(() => _birthError = b == null
         ? strings0.t('register_birth_required')
         : (birthDateAllowed(b, DateTime.now()) ? null : strings0.t('birth_too_young')));
-    if (!formOk || _birthError != null) return;
+    setState(() => _agreeMissing = !_agreed);
+    if (!formOk || _birthError != null || !_agreed) return;
     // Phone is required: double-check the captured international number.
     final digits = (_phone ?? '').replaceAll(RegExp(r'[^0-9]'), '');
     if (digits.length < 9) {
@@ -233,6 +238,38 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                           (v != _passwordCtrl.text) ? strings.t('register_confirm_mismatch') : null,
                       onFieldSubmitted: (_) => _submit(),
                     ),
+                    const SizedBox(height: 14),
+                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      SizedBox(
+                        width: 32,
+                        height: 32,
+                        child: Checkbox(
+                          key: const ValueKey('register-agree'),
+                          value: _agreed,
+                          onChanged: (v) => setState(() {
+                            _agreed = v ?? false;
+                            if (_agreed) _agreeMissing = false;
+                          }),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: LegalText(
+                              strings: strings,
+                              languageCode: ref.watch(currentLocaleProvider).languageCode,
+                              textKey: 'legal_agree'),
+                        ),
+                      ),
+                    ]),
+                    if (_agreeMissing)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(strings.t('legal_agree_required'),
+                            key: const ValueKey('register-agree-error'),
+                            style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 13)),
+                      ),
                     if (_errorText != null) ...[
                       const SizedBox(height: 12),
                       Text(_errorText!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
