@@ -121,7 +121,9 @@ String statHtml({required int icon, required String color, required String value
     '<em style="background:color-mix(in srgb,$color 24%,transparent)">${iconHtml(icon, 10, color: color)}</em><b>${esc(value)}</b></span>';
 
 /// The look of the whole page. Colours, the text size and the page's own
-/// measures come as CSS variables (browserPageVars).
+/// measures come as CSS variables (browserPageVars). "only light" by day:
+/// Safari 27.3 (Adaptive Dark Mode) and Chrome's dark websites otherwise turn
+/// a light page dark on a phone in dark mode (owner's pictures, 27.12.2026).
 String browserPageCss({required String Function(String asset) asset}) => '''
 @font-face{font-family:FLSans;src:url(${asset('assets/fonts/FreightLinkSans-Regular.ttf')});font-weight:400;font-display:block}
 @font-face{font-family:FLSans;src:url(${asset('assets/fonts/FreightLinkSans-Bold.ttf')});font-weight:700;font-display:block}
@@ -132,6 +134,7 @@ String browserPageCss({required String Function(String asset) asset}) => '''
 .blp,.blp *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 .blp{position:relative;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font:400 calc(14px*var(--ts))/1.43 FLFlags,FLSans,FLSigns,Arial,sans-serif;letter-spacing:.25px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:none;text-size-adjust:none}
 .blp button{font:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;padding:0;margin:0}
+.blp.day{color-scheme:only light}
 .blp .tap{cursor:pointer}.blp .tap:active{filter:brightness(1.18)}.day.blp .tap:active{filter:brightness(.95)}
 .blp .ic{font-family:FLIcons;font-style:normal;font-weight:400;line-height:1;letter-spacing:0;display:inline-block;flex:none;direction:ltr}
 .blp .dayroad{position:absolute;inset:0;display:none;background:var(--bg) var(--road) top/cover no-repeat}
