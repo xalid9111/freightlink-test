@@ -109,6 +109,17 @@ class CargoMarketplaceScreen extends ConsumerWidget {
       ref.read(cargoCategoryFilterProvider.notifier).state = const CargoCategoryFilter();
     }
 
+    // Pulled down: everything on the page is asked for again.
+    Future<void> refresh() async {
+      ref.invalidate(marketplaceProvider);
+      ref.invalidate(cargoFeedPagerProvider);
+      ref.invalidate(registeredUsersCountProvider);
+      ref.invalidate(truckAdsCountProvider);
+      ref.invalidate(categoryFeedProvider);
+      ref.invalidate(emptyTrucksProvider);
+      ref.invalidate(myEmptyTrucksProvider);
+    }
+
     // The load tiles (and the Premium places card above them) for [list]
     // in [rows]; [more] = the rest of the feed is still on its way.
     List<Widget> tiles(List<CargoModel> list, List<List<LoadCell>> rows, {bool more = false, VoidCallback? onMore}) => [
@@ -190,9 +201,9 @@ class CargoMarketplaceScreen extends ConsumerWidget {
           more: !feed.complete, onMore: () => ref.read(cargoFeedPagerProvider.notifier).loadMore());
     }
 
-    // The admins' trial (owner, 27.12.2026, stage 1): the same loads on a page
-    // the phone's own browser scrolls. Everybody else has the page below.
-    if (!carriers && ref.watch(browserLoadsOnProvider)) {
+    // The admins' trial (owner, 27.12.2026, stage 2: Daşıyıcılar too): the same
+    // page, scrolled by the phone's own browser. Everybody else has the page below.
+    if (ref.watch(browserLoadsOnProvider)) {
       final onlyFirst = !usePages && marketplaceAsync.isLoading && !marketplaceAsync.hasValue ? firstPart : null;
       final hasFirst = onlyFirst != null && onlyFirst.loads.isNotEmpty;
       final error = usePages ? feed.ready && feed.error != null && feed.loads.isEmpty : marketplaceAsync.hasError && !marketplaceAsync.hasValue;
@@ -219,10 +230,7 @@ class CargoMarketplaceScreen extends ConsumerWidget {
         onMore: usePages ? () => ref.read(cargoFeedPagerProvider.notifier).loadMore() : null,
         onRetry: () => usePages ? ref.invalidate(cargoFeedPagerProvider) : ref.invalidate(marketplaceProvider),
         onReset: resetFilters,
-        onCarriers: () {
-          ref.read(loadsSectionProvider.notifier).state = LoadsSection.carriers;
-          WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToFeed());
-        },
+        onRefresh: refresh,
         openLoads: count == null ? '—' : statCount(count),
         results: count == null ? null : strings.t('home_results', {'count': '${usePages ? count : shown.length}'}),
         anyFilter: anyFilter,
@@ -247,15 +255,7 @@ class CargoMarketplaceScreen extends ConsumerWidget {
             return false;
           },
           child: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(marketplaceProvider);
-          ref.invalidate(cargoFeedPagerProvider);
-          ref.invalidate(registeredUsersCountProvider);
-          ref.invalidate(truckAdsCountProvider);
-          ref.invalidate(categoryFeedProvider);
-          ref.invalidate(emptyTrucksProvider);
-          ref.invalidate(myEmptyTrucksProvider);
-        },
+        onRefresh: refresh,
         // Open Loads feed: plain scroll, no card animation (owner,
         // 22.10.2026); only the detent haptic stays.
         child: WheelScope(

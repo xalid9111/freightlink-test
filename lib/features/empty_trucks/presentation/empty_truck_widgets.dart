@@ -192,6 +192,20 @@ String carrierTonsLabel(double tons) {
   return '$v T';
 }
 
+/// The ad's number to call; "" = none (or hidden).
+String carrierPhone(EmptyTruck t) => (t.phone ?? '').trim().isNotEmpty ? t.phone!.trim() : (t.whatsapp ?? '').trim();
+
+/// "Mesaj" on a carrier card: the direct chat with him.
+Future<void> openCarrierChat(BuildContext context, WidgetRef ref, AppStrings s, String ownerId) async {
+  try {
+    final conv = await ref.read(groupRepositoryProvider).openDirect(ownerId);
+    ref.invalidate(conversationByIdProvider(conv.id));
+    if (context.mounted) context.pushOnce('/chat/${conv.id}');
+  } catch (_) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('chat_open_failed'))));
+  }
+}
+
 /// Daşıyıcılar card (owner's picture 1, 17.11.2026): the carrier's own
 /// picture (profile photo / company logo, else the initials) in an accent
 /// ring, name + blue badge (a rating only when one exists — none is made
@@ -219,11 +233,7 @@ class _EmptyTruckCarrierCardState extends ConsumerState<EmptyTruckCarrierCard> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final conv = await ref.read(groupRepositoryProvider).openDirect(widget.truck.ownerId);
-      ref.invalidate(conversationByIdProvider(conv.id));
-      if (mounted) context.pushOnce('/chat/${conv.id}');
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.strings.t('chat_open_failed'))));
+      await openCarrierChat(context, ref, widget.strings, widget.truck.ownerId);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -240,7 +250,7 @@ class _EmptyTruckCarrierCardState extends ConsumerState<EmptyTruckCarrierCard> {
     final name = (profile?.fullName ?? '').trim();
     final night = Theme.of(context).brightness == Brightness.dark;
     final kind = cargoPictureCategory(truckType: t.truckType);
-    final phone = (t.phone ?? '').trim().isNotEmpty ? t.phone!.trim() : (t.whatsapp ?? '').trim();
+    final phone = carrierPhone(t);
     final meta = TextStyle(fontSize: 14, color: AppColors.text, height: 1.2);
     final divider = Container(height: 1, color: AppColors.line);
 

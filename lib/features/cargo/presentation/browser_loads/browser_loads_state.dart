@@ -17,7 +17,9 @@ class BrowserLoadsState {
   final VoidCallback? onMore;
   final VoidCallback? onRetry;
   final VoidCallback onReset;
-  final VoidCallback onCarriers;
+
+  /// Pulled down (as the classic page's RefreshIndicator).
+  final Future<void> Function() onRefresh;
 
   /// The first counter; "—" until it is known.
   final String openLoads;
@@ -34,7 +36,7 @@ class BrowserLoadsState {
     this.onMore,
     this.onRetry,
     required this.onReset,
-    required this.onCarriers,
+    required this.onRefresh,
     required this.openLoads,
     required this.results,
     required this.anyFilter,

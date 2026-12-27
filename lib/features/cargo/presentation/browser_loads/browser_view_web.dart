@@ -25,6 +25,9 @@ class BrowserPageView extends StatefulWidget {
 
   /// The end of the list is near and says that more follows (.wait[data-more]).
   final VoidCallback onNearEnd;
+
+  /// The page pulled down at its top and let go.
+  final Future<void> Function() onRefresh;
   final ValueChanged<bool> onScrolling;
   const BrowserPageView({
     super.key,
@@ -35,6 +38,7 @@ class BrowserPageView extends StatefulWidget {
     required this.blocks,
     required this.onTap,
     required this.onNearEnd,
+    required this.onRefresh,
     required this.onScrolling,
   });
 
@@ -51,6 +55,21 @@ class _BrowserPageViewState extends State<BrowserPageView> {
   Timer? _still;
   bool _scrolling = false, _covered = false, _away = false;
   double _top = 0;
+
+  // Pulled down to refresh: where the finger began (null = not a pull).
+  (double, double)? _from;
+  double _pulled = 0;
+  bool _refreshing = false;
+  web.HTMLElement? _pull;
+
+  /// The finger's way down that refreshes; the circle rests at [_pullRest].
+  static const _pullWay = 130.0, _pullRest = 40.0;
+
+  /// A counter was tapped and its list has not come yet ([_listUp]).
+  bool _bringUp = false;
+
+  /// The ad card shown now.
+  int _ad = 0;
 
   /// The list goes on this far under the screen before more is asked for.
   static const _ahead = 1600;
@@ -109,9 +128,16 @@ class _BrowserPageViewState extends State<BrowserPageView> {
     _div('sky', inner);
     _div('road', inner);
     _guard = _div('guard', root);
+    _pull = _div('pull', root)..appendChild(web.document.createElement('i'));
 
     _listen(root, 'click', _onClick);
     _listen(scr, 'scroll', (_) => _onScroll());
+    _listen(scr, 'touchstart', (e) => _pullStart(e as web.TouchEvent));
+    _listen(scr, 'touchmove', (e) => _pullMove(e as web.TouchEvent));
+    _listen(scr, 'touchend', (_) => _pullEnd(true));
+    _listen(scr, 'touchcancel', (_) => _pullEnd(false));
+    // The ad cards' own sideways scroll ('scroll' does not bubble: capture).
+    _listen(inner, 'scroll', (_) => _onAds(), capture: true);
     // A picture that did not come: once more from its original address, then
     // what stands under it (the initials). 'error' does not bubble: capture.
     _listen(root, 'error', (e) {
@@ -146,9 +172,92 @@ class _BrowserPageViewState extends State<BrowserPageView> {
     if (_away) {
       _away = false;
       if (scr.scrollTop != _top) scr.scrollTop = _top;
+      _revealType(_in!);
+      _showAd();
     }
     _fit(_in!);
     _nearEnd();
+  }
+
+  void _pullStart(web.TouchEvent e) {
+    _bringUp = false;
+    final t = e.touches.item(0);
+    _from = t == null || e.touches.length != 1 || _covered || _refreshing || _scr!.scrollTop > 0
+        ? null
+        : (t.clientX.toDouble(), t.clientY.toDouble());
+    _pulled = 0;
+  }
+
+  /// Follows the finger like the app's own refresh circle; the page itself
+  /// moves only as far as the phone lets it. Nothing is prevented.
+  void _pullMove(web.TouchEvent e) {
+    final from = _from, t = e.touches.item(0);
+    if (from == null || t == null) return;
+    final dx = (t.clientX - from.$1).abs(), dy = t.clientY - from.$2;
+    // Sideways (the load types, the ad cards), a second finger, or a list
+    // that has begun to scroll: not a pull.
+    if (e.touches.length != 1 || _scr!.scrollTop > 0 || (_pulled == 0 && dx > dy && dx > 8)) {
+      _from = null;
+      _pulled = 0;
+      _showPull(0);
+      return;
+    }
+    _pulled = dy < 8 ? 0 : dy;
+    _showPull(_pulled / _pullWay);
+  }
+
+  void _pullEnd(bool letGo) {
+    final go = letGo && _from != null && _pulled >= _pullWay && !_covered;
+    _from = null;
+    _pulled = 0;
+    if (_refreshing) return;
+    if (!go) return _showPull(0);
+    _refreshing = true;
+    _showPull(1);
+    _pull!.classList.add('go');
+    // At least long enough to be seen; the list has its own wait sign.
+    Future.wait([widget.onRefresh(), Future<void>.delayed(const Duration(milliseconds: 700))])
+        .then<void>((_) {}, onError: (Object _) {})
+        .whenComplete(() {
+      _refreshing = false;
+      _pull?.classList.remove('go');
+      _showPull(0);
+    });
+  }
+
+  void _showPull(double k) {
+    final style = _pull?.style;
+    if (style == null) return;
+    final to = k.clamp(0.0, 1.5);
+    style.visibility = to > 0 ? 'visible' : 'hidden';
+    style.transform = 'translateY(${(to * (_pullRest + 41) - 41).toStringAsFixed(1)}px)';
+    style.opacity = '${to.clamp(0.0, 1.0)}';
+    style.setProperty('--turn', '${(to * 270).round()}deg');
+  }
+
+  void _onAds() {
+    final ads = _in!.querySelector('.ads');
+    if (_away || ads == null || ads.clientWidth == 0) return;
+    final at = (ads.scrollLeft / ads.clientWidth).round();
+    if (at == _ad) return;
+    _ad = at;
+    _dots();
+  }
+
+  void _dots() {
+    final dots = _in!.querySelectorAll('.dots i');
+    for (var i = 0; i < dots.length; i++) {
+      (dots.item(i) as web.HTMLElement).classList.toggle('on', i == _ad);
+    }
+  }
+
+  /// The ad card shown before, after its block was written anew.
+  void _showAd() {
+    final ads = _in!.querySelector('.ads');
+    if (ads == null || ads.clientWidth == 0) return;
+    if (_ad >= ads.childElementCount) _ad = 0;
+    ads.scrollLeft = (_ad * ads.clientWidth).toDouble();
+    _dots();
   }
 
   void _onScroll() {
@@ -186,11 +295,20 @@ class _BrowserPageViewState extends State<BrowserPageView> {
     final hit = (t as web.Element).closest('[data-a]');
     if (hit == null) return;
     final action = hit.getAttribute('data-a')!;
-    if (action == 'top-list') {
-      _in!.querySelector('.head')?.scrollIntoView(web.ScrollIntoViewOptions(behavior: 'smooth', block: 'start'));
-      return;
+    if (action != 'top-list') widget.onTap(action, hit.getAttribute('data-v') ?? '');
+    // The counters bring their list up ("carriers" also opens it: next frame).
+    if (action == 'top-list' || action == 'carriers') {
+      _bringUp = true;
+      action == 'top-list' ? _listUp() : WidgetsBinding.instance.addPostFrameCallback((_) => _listUp());
     }
-    widget.onTap(action, hit.getAttribute('data-v') ?? '');
+  }
+
+  /// While the list is still on its way the page is too short to go up to it:
+  /// once more when it has come, unless a finger has moved the page meanwhile.
+  void _listUp() {
+    if (!_bringUp || !mounted) return;
+    _bringUp = _in!.querySelector('.wait:not([data-more])') != null;
+    _in!.querySelector('.head')?.scrollIntoView(web.ScrollIntoViewOptions(behavior: 'smooth', block: 'start'));
   }
 
   /// Whether a touch reaches this page: a sheet, a dialog or another page may
@@ -253,8 +371,10 @@ class _BrowserPageViewState extends State<BrowserPageView> {
     }
     for (final el in fresh) {
       _revealType(el);
+      if (_ad > 0 && el.querySelector('.ads') != null) _showAd();
     }
     _fitAll(fresh);
+    if (fresh.isNotEmpty) _listUp();
     _nearEnd();
   }
 
@@ -274,7 +394,7 @@ class _BrowserPageViewState extends State<BrowserPageView> {
   /// All sizes are read first, then written (one layout).
   void _fitAll(List<web.HTMLElement> parts) {
     if ((_scr?.clientWidth ?? 0) == 0) return;
-    final todo = <(web.HTMLElement, double)>[];
+    final todo = <(web.HTMLElement, double, int)>[];
     for (final el in parts) {
       final boxes = el.querySelectorAll('[data-fit]');
       for (var i = 0; i < boxes.length; i++) {
@@ -286,14 +406,15 @@ class _BrowserPageViewState extends State<BrowserPageView> {
         var room = box.clientWidth;
         final like = by.isEmpty ? null : _in!.querySelector(by);
         if (like != null && like.scrollWidth < room) room = like.scrollWidth;
-        todo.add((child, (room / child.offsetWidth).clamp(0.0, 1.0)));
+        todo.add((child, (room / child.offsetWidth).clamp(0.0, 1.0), child.offsetHeight));
       }
     }
-    for (final (child, k) in todo) {
+    for (final (child, k, h) in todo) {
       child.style.transform = k >= 1 ? '' : 'scale(${k.toStringAsFixed(4)})';
-      // The counters' row also gives back the height it no longer needs.
+      // The counters' row and the add button's plate also give back the height it no longer needs.
       final box = child.parentElement as web.HTMLElement;
       if (box.classList.contains('stats')) box.style.height = '${22 * k}px';
+      if (box.classList.contains('low')) box.style.height = '${h * k}px';
     }
   }
 

@@ -14,6 +14,7 @@ class BrowserPageView extends StatelessWidget {
   final List<PageBlock> blocks;
   final void Function(String action, String value) onTap;
   final VoidCallback onNearEnd;
+  final Future<void> Function() onRefresh;
   final ValueChanged<bool> onScrolling;
   const BrowserPageView({
     super.key,
@@ -24,6 +25,7 @@ class BrowserPageView extends StatelessWidget {
     required this.blocks,
     required this.onTap,
     required this.onNearEnd,
+    required this.onRefresh,
     required this.onScrolling,
   });
 

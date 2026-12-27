@@ -147,6 +147,8 @@ class PlaceCrossItem {
   /// The item's own page.
   String get route => isPark ? '/tirpark/p/$id' : '/service/$id';
 
+  IconData get icon => isPark ? Icons.local_parking : (shop ? Icons.storefront : Icons.build);
+
   /// Park · Servis · Mağaza.
   String labelKey() => isPark ? 'promo_place_kind_park' : (shop ? 'promo_place_kind_shop' : 'promo_place_kind_service');
 }
@@ -210,6 +212,17 @@ final _parkPlaceAdProvider = FutureProvider.autoDispose.family<PlaceAdInfo, (Str
     lng: p?.lng,
   );
 });
+
+/// What the ad card of [item] shows now, and "Bakı · 5 km".
+(PlaceAdInfo, String) watchPlaceAd(WidgetRef ref, AppStrings s, PlaceCrossItem item) {
+  final info = (item.isPark ? ref.watch(_parkPlaceAdProvider((item.id, s))) : ref.watch(_servicePlaceAdProvider(item.id))).valueOrNull ??
+      const PlaceAdInfo();
+  final me = ref.watch(userLocationProvider).point;
+  final km = me == null || info.lat == null || info.lng == null
+      ? null
+      : const Distance().as(LengthUnit.Meter, me, LatLng(info.lat!, info.lng!)) / 1000;
+  return (info, placeAdWhere(item.city, km));
+}
 
 /// TIR Bazarı / Yüklər: the ad card of the parks, services and shops whose
 /// Premium chose this section (owner's picture, 07.11.2026; 0103): the
@@ -286,17 +299,9 @@ class PlaceAdCard extends ConsumerWidget {
   final PlaceCrossItem item;
   const PlaceAdCard({super.key, required this.s, required this.item});
 
-  IconData get _icon => item.isPark ? Icons.local_parking : (item.shop ? Icons.storefront : Icons.build);
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final info = (item.isPark ? ref.watch(_parkPlaceAdProvider((item.id, s))) : ref.watch(_servicePlaceAdProvider(item.id))).valueOrNull ??
-        const PlaceAdInfo();
-    final me = ref.watch(userLocationProvider).point;
-    final km = me == null || info.lat == null || info.lng == null
-        ? null
-        : const Distance().as(LengthUnit.Meter, me, LatLng(info.lat!, info.lng!)) / 1000;
-    final where = placeAdWhere(item.city, km);
+    final (info, where) = watchPlaceAd(ref, s, item);
     void open() => context.pushOnce(item.route);
     final c = AppColors.accent;
     final fallback = Image.asset(defaultServiceCover(shop: item.shop), fit: BoxFit.cover);
@@ -337,7 +342,7 @@ class PlaceAdCard extends ConsumerWidget {
                 ),
                 const SizedBox(height: 2),
                 Row(children: [
-                  Icon(_icon, size: 14, color: c),
+                  Icon(item.icon, size: 14, color: c),
                   const SizedBox(width: 5),
                   Expanded(
                     child: Text(item.name,

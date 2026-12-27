@@ -2256,8 +2256,11 @@ files to the owner separately (they are run by hand in the SQL editor).
   (Adaptive Dark Mode) darkened its light page on a phone in dark mode (owner's
   pictures, 27.12.2026); then the whole site by day (index.html html.day, "hər
   ikisinə bəli"). Startup slow no longer counts a start spent in the
-  background; the meter's switches= names browser_feed. Not in stage 1: the Premium places card, pull to
-  refresh, Daşıyıcılar (classic page opens). Measured with drawing held to 30
+  background; the meter's switches= names browser_feed. Stage 2 (owner,
+  27.12.2026, "yeni Yüklər səhifəsini tamamlamağa başla"): the Premium places
+  card (swiped, dots), pull to refresh (130 px from the top, the app's round
+  sign) and Daşıyıcılar (the same cards and buttons; a phone number never
+  stands in the page's HTML) are on the new page too, still only for the admin's switch. Measured with drawing held to 30
   frames: 55 against 13 a second. Stages 2–4 (all functions · comparison ·
   everybody) only with the owner's yes (browser_loads_test.dart).
 - Login page (owner, 27.12.2026: "x işləmir"): ✕ and the language button lie
