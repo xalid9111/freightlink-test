@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#02050C">
+<title>Sınaq — TırLink</title>
+<!-- A hidden trial (owner, 27.12.2026: "Hazırla"): the Yüklər cards as plain
+     HTML that the BROWSER scrolls, to feel on a phone with the battery saver
+     on whether it is as smooth as an ordinary site. Nothing links here, no
+     server is asked, the loads are made-up samples and say so. The list
+     scrolls inside a fixed page, as it would have to inside the app. -->
+<style>
+@font-face { font-family: FL; src: url(assets/assets/fonts/FreightLinkSans-Regular.ttf); font-weight: 400; font-display: swap; }
+@font-face { font-family: FL; src: url(assets/assets/fonts/FreightLinkSans-Bold.ttf); font-weight: 600; font-display: swap; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: #0D1520; color: #F5F7FA; font: 400 13.5px/1.25 FL, Arial, sans-serif; }
+body { position: fixed; inset: 0; overflow: hidden; }
+#list { position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; padding: 0 12px calc(110px + env(safe-area-inset-bottom)); }
+#road { display: block; width: calc(100% + 24px); height: 330px; margin: 0 -12px; object-fit: cover; object-position: top;
+  -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
+#note { margin: 6px 4px 4px; padding: 12px 14px; border: 1px solid #FF5F2C; border-radius: 14px; font-size: 14px; line-height: 1.4; }
+#note a { color: #FF5F2C; }
+h1 { font-size: 20px; font-weight: 600; margin: 18px 4px 4px; }
+.row { position: relative; padding-top: 19px; margin-bottom: 11px; }
+.card { display: flex; align-items: center; background: #0B1F31; border: 1px solid #00181F; border-radius: 16px; padding: 18px 4px 12px 12px; }
+.main { flex: 1; min-width: 0; }
+.route { font-size: 17px; font-weight: 600; margin-bottom: 6px; }
+.second { display: flex; align-items: center; }
+.who { width: 38px; height: 38px; flex: none; border: 2px solid #FF5F2C; border-radius: 50%; display: grid; place-items: center; font-weight: 600; margin-right: 10px; }
+.meta { flex: 1; border-top: 1px solid #00181F; padding-top: 9px; display: flex; align-items: center; white-space: nowrap; }
+.meta i { width: 1px; height: 15px; background: #24384A; margin: 0 6px; }
+.meta img { width: 24px; height: 14px; object-fit: contain; margin-right: 5px; }
+.cal { width: 16px; height: 16px; margin-right: 5px; fill: none; stroke: #8E9AAB; stroke-width: 2; }
+.price { border-left: 1px solid #00181F; padding: 10px 0 10px 8px; margin-left: 8px; text-align: center; color: #8E9AAB; font-size: 13px; }
+.price b { display: block; font-size: 22px; line-height: 1.1; font-weight: 600; color: #FF5F2C; margin-bottom: 3px; }
+.go { color: #8E9AAB; font-size: 24px; padding: 0 6px; }
+.btns { position: absolute; top: 0; right: 34px; display: flex; gap: 6px; }
+.btns button { width: 38px; height: 38px; border-radius: 50%; background: #0B1F31; border: 1px solid #00181F; padding: 0; display: grid; place-items: center; color: #F5F7FA; }
+.btns svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.btns button:first-child { color: #8E9AAB; }
+.btns button.on { color: #FF5F2C; } .btns .on svg { fill: currentColor; }
+</style>
+</head>
+<body>
+<div id="list">
+  <img id="road" src="assets/assets/images/home_road_night.jpg" alt="">
+  <div id="note"><b>Sınaq səhifəsi.</b> Elanlar nümunədir, real deyil. Siyahını sürüşdürüb əsl Yüklər səhifəsi ilə müqayisə edin. <a href="/">Sayta qayıt</a></div>
+  <h1>Açıq yüklər</h1>
+  <div id="rows"></div>
+</div>
+<script>
+(function () {
+  var routes = [['🇹🇷', 'Mersin', '🇺🇿', 'Daşkənd'], ['🇦🇿', 'Bakı', '🇦🇿', 'Lənkəran'], ['🇦🇿', 'Bakı', '🇷🇺', 'Moskva'], ['🇹🇲', 'Aşqabad', '🇮🇷', 'Tehran'],
+    ['🇦🇿', 'Sumqayıt', '🇹🇷', 'Ankara'], ['🇹🇷', 'İstanbul', '🇦🇿', 'Bakı'], ['🇰🇿', 'Almatı', '🇺🇿', 'Daşkənd'], ['🇦🇿', 'Sumqayıt', '🇷🇺', 'Sankt-Peterburq']];
+  var kinds = [['tent', 'Tent'], ['ref', 'Ref']];
+  var money = ['AZN', 'USD', 'EUR'];
+  var html = '';
+  for (var i = 0; i < 120; i++) {
+    var r = routes[i % routes.length], k = kinds[i % 2];
+    html += '<div class="row"><div class="card"><div class="main"><div class="route">' + r[0] + ' ' + r[1] + ' → ' + r[2] + ' ' + r[3] +
+      '</div><div class="second"><span class="who">SN</span><div class="meta">' + (5 + i * 7 % 20) + ' T<i></i><img src="assets/assets/images/cargo/type_' + k[0] +
+      '_night.png" alt="">' + k[1] + '<i></i><svg class="cal" viewBox="0 0 24 24"><path d="M4 5.500h16V21H4zM4 10h16M8 3v4M16 3v4"/></svg>31 dek</div></div></div><div class="price"><b>' + (1 + i * 3 % 15) + ' ' + (i % 2 ? '500' : '000') + '</b>' + money[i % 3] +
+      '</div><span class="go">›</span></div><div class="btns"><button type="button" aria-label="Bəyən"><svg viewBox="0 0 24 24"><path d="M12 20.5C5 15 3 12 3 8.800A4.700 4.700 0 0 1 12 7a4.700 4.700 0 0 1 9 1.800c0 3.200-2 6.200-9 11.700z"/></svg></button>' +
+      '<button type="button" aria-label="Paylaş"><svg viewBox="0 0 24 24"><path d="M12 15V3M8.500 6 12 2.700 15.500 6M8 10H5.500v11h13V10H16"/></svg></button></div></div>';
+  }
+  var rows = document.getElementById('rows');
+  rows.innerHTML = html;
+  rows.addEventListener('click', function (e) {
+    var b = e.target.closest('button[aria-label="Bəyən"]');
+    if (b) b.classList.toggle('on');
+  });
+})();
+</script>
+</body>
+</html>

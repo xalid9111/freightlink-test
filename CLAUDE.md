@@ -2233,6 +2233,19 @@ files to the owner separately (they are run by hand in the SQL editor).
   draws every up / down list on a whole pixel, the night road picture too;
   the scroll's speed, feel and taps are Flutter's own. No pinned slivers in
   such a list (they would tremble instead; whole_pixel_scroll_test.dart).
+  No catch when the finger lifts (owner, 27.12.2026: "titrəmə olmasın"):
+  Flutter begins the glide one frame late (30 · 30 · 0 · 29 pt, worst at the
+  battery saver's 30 frames); SteadyBouncing / SteadyClampingScrollPhysics
+  (same file) begin the same glide that much earlier — speed, length and end
+  as Flutter's (steady_lift_test.dart). A list that sets its own physics uses
+  the Steady… class.
+  The trial page /sinaq-yukler.html (owner, 27.12.2026: "Hazırla"; hidden,
+  noindex, made-up sample loads, no server): Yüklər-like cards the BROWSER
+  scrolls, to compare on the phone in Low Power Mode (iOS holds the page's
+  own drawing to 30 frames there). Taken out once the owner has decided.
+- Login page (owner, 27.12.2026: "x işləmir"): ✕ and the language button lie
+  over the form, whose scroll area took their taps on a short screen
+  (login_close_test.dart).
 - WhatsApp OTP / Meta work is paused until the owner says "Meta davam".
 - One account for everyone: no role step at signup. In Profil the user
   turns on any combination of Daşıyıcı · Yük verən · Usta / Servis · Satış
