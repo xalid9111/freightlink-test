@@ -1,4 +1,5 @@
 import 'core/widgets/status_room.dart';
+import 'core/widgets/whole_pixel_scroll.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -195,6 +196,9 @@ class FreightLinkApp extends ConsumerWidget {
       // primaryColor (#141218) overwrote the page ground — the dark strip
       // over the clock (owner, 03.12.2026, Home Screen app).
       color: AppColors.background,
+      // Lists move by whole pixels: texts no longer tremble against their
+      // cards while scrolling (owner, 27.12.2026).
+      scrollBehavior: const WholePixelScrollBehavior(),
       routerConfig: router,
       // Site closed (0068): only admins see the app, others the notice.
       // An admin's try-out of night colours shows a "Bitir" pill (0076).

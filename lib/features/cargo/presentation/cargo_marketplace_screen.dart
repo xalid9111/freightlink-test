@@ -42,6 +42,7 @@ import '../../empty_trucks/data/empty_truck_repository.dart';
 import '../../empty_trucks/domain/empty_truck.dart';
 import '../../empty_trucks/presentation/empty_truck_widgets.dart';
 import '../../../core/widgets/tirlink_wordmark.dart';
+import '../../../core/widgets/whole_pixel_scroll.dart';
 
 part 'cargo_marketplace_desktop.dart';
 
@@ -664,9 +665,10 @@ class HomeRoadScene extends StatelessWidget {
         color: white,
         child: ValueListenableBuilder<double>(
           valueListenable: scrolled,
-          builder: (_, px, child) => Transform.translate(
+          builder: (context, px, child) => Transform.translate(
             key: const ValueKey('home-road-night-scroll'),
-            offset: Offset(0, -nightShift(px)),
+            // On a whole pixel, together with the page's texts and cards.
+            offset: Offset(0, -wholePixel(nightShift(px), MediaQuery.devicePixelRatioOf(context))),
             child: child,
           ),
           child: Stack(fit: StackFit.expand, children: [
