@@ -12,6 +12,8 @@ void main() {
     expect(startupSlow(frame: 2400, cards: 3900), isFalse);
     expect(startupSlow(frame: 2600), isTrue);
     expect(startupSlow(frame: 1800, cards: 4200), isTrue);
+    // Left for another app meanwhile: the wait is not the site's.
+    expect(startupSlow(frame: 2352, cards: 19826, hidden: true), isFalse);
   });
 
   test('the report names every step, the page files and the slowest answers', () {

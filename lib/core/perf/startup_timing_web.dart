@@ -11,6 +11,20 @@ double startupNow() {
   }
 }
 
+/// Calls [f] once if the page is, or goes, out of sight (another app or tab):
+/// the browser then stops it, and the wait is not a slow start.
+void whenPageHidden(void Function() f) {
+  try {
+    final doc = web.document;
+    if (doc.visibilityState == 'hidden') return f();
+    void check(web.Event _) {
+      if (doc.visibilityState == 'hidden') f();
+    }
+
+    doc.addEventListener('visibilitychange', check.toJS, web.AddEventListenerOptions(once: true));
+  } catch (_) {}
+}
+
 /// The page's own timings, read from the browser (no network, no personal
 /// data): html = the page itself, js = main.dart.js, wasm = the drawing engine
 /// (CanvasKit) — each "end ms / KB" (0 KB = from the device's cache) — and

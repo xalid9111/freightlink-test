@@ -147,6 +147,7 @@ class PerfFlags {
         if (resample.value) 'resample',
         if (mapStill.value) 'map_still',
         if (noImages.value) 'no_images',
+        if (browserFeed.value) 'browser_feed',
       ].join(',');
 }
 

@@ -113,6 +113,7 @@ void main() {
     final c = ProviderContainer();
     addTearDown(c.dispose);
     expect(c.read(browserLoadsOnProvider), isFalse);
+    expect(PerfFlags.summary, 'browser_feed'); // the report says which page it was
     await PerfFlags.set('feed', false);
   });
 
@@ -167,6 +168,10 @@ void main() {
     final v = src('lib/features/cargo/presentation/browser_loads/browser_view_web.dart');
     expect(v, contains("setProperty('color-scheme', 'only light')"));
     expect(v, contains('_keepLight(widget.day);'));
+    // The whole site by day (start-up screen, Safari's bars); never at night.
+    final html = src('web/index.html');
+    expect(html, contains('html.day { color-scheme: only light; }'));
+    expect('color-scheme: only light;'.allMatches(html).length, 1);
   });
 
   testWidgets('the same order, counters, tiles; the liked heart; notices', (t) async {

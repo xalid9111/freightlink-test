@@ -29,11 +29,17 @@ class StartupMeter {
   // Set at the first mark (main): a static is otherwise made only when first read.
   static DateTime? _wall;
   static bool _done = false;
+
+  /// The page was out of sight during the start: its times say nothing.
+  static bool _hidden = false;
   static Timer? _timeout;
 
   /// Records [name] once, in ms since the page started loading.
   static void mark(String name) {
-    _wall ??= DateTime.now().subtract(Duration(milliseconds: timing.startupNow().clamp(0, 600000).round()));
+    if (_wall == null) {
+      _wall = DateTime.now().subtract(Duration(milliseconds: timing.startupNow().clamp(0, 600000).round()));
+      timing.whenPageHidden(() => _hidden = true);
+    }
     if (_done || _marks.containsKey(name)) return;
     final t = timing.startupNow();
     if (t < 0) return;
@@ -51,7 +57,7 @@ class StartupMeter {
     _timeout?.cancel();
     final frame = _marks['frame'];
     final cards = _marks['cards'];
-    if (!startupSlow(frame: frame, cards: cards)) return;
+    if (!startupSlow(frame: frame, cards: cards, hidden: _hidden)) return;
     final net = NetLog.slowestSince(_wall ?? DateTime.now(), max: 4);
     AutoFix.instance.capture(kStartupReportTitle, null,
         source: 'perf',
@@ -64,9 +70,12 @@ class StartupMeter {
 }
 
 /// Slow = the first screen after [kStartupSlowFrameMs] or the first cards
-/// after [kStartupSlowCardsMs]. Nothing measured = not slow.
-bool startupSlow({int? frame, int? cards}) =>
-    (frame != null && frame > kStartupSlowFrameMs) || (cards != null && cards > kStartupSlowCardsMs);
+/// after [kStartupSlowCardsMs]. Nothing measured = not slow; a start spent out
+/// of sight ([hidden]) is not judged (owner, 27.12.2026: a Safari tab left for
+/// the app counted as 19.8 s).
+bool startupSlow({int? frame, int? cards, bool hidden = false}) =>
+    !hidden &&
+    ((frame != null && frame > kStartupSlowFrameMs) || (cards != null && cards > kStartupSlowCardsMs));
 
 /// "frame=2900ms cards=4100ms | dart=1500 runApp=2600 | html=… js=… wasm=…
 /// standalone=1 | net=…" — every step in ms since the page started loading.
