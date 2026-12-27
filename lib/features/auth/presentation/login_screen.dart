@@ -70,19 +70,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     return Scaffold(
       body: SafeArea(
         child: Stack(children: [
-          Positioned(
-            top: 4,
-            left: 4,
-            child: IconButton(
-              key: const ValueKey('login-close'),
-              tooltip: strings.t('guest_browse_back'),
-              icon: const Icon(Icons.close),
-              // Back to the page he was looking at (a public one), else Yüklər.
-              onPressed: () => context.go(from != null && isGuestPath(Uri.parse(from).path) ? from : '/cargo'),
-            ),
-          ),
-          // The language at the top right (owner, 21.11.2026).
-          const Positioned(top: 8, right: 8, child: AuthLanguageButton()),
           Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(24, 56, 24, 24),
@@ -184,6 +171,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
           ),
         ),
+          // Over the form: on a short screen (Safari with its bars) its scroll
+          // area fills the page and took the taps of both (owner, 27.12.2026).
+          Positioned(
+            top: 4,
+            left: 4,
+            child: IconButton(
+              key: const ValueKey('login-close'),
+              tooltip: strings.t('guest_browse_back'),
+              icon: const Icon(Icons.close),
+              // Back to the page he was looking at (a public one), else Yüklər.
+              onPressed: () => context.go(from != null && isGuestPath(Uri.parse(from).path) ? from : '/cargo'),
+            ),
+          ),
+          // The language at the top right (owner, 21.11.2026).
+          const Positioned(top: 8, right: 8, child: AuthLanguageButton()),
         ]),
       ),
     );
