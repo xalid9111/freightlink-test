@@ -74,7 +74,8 @@ void main() {
       expect(m, contains('RouteCitySheet('));
       expect(m, contains('filter.swapped'));
       final d = File('lib/features/cargo/presentation/cargo_marketplace_desktop.dart').readAsStringSync();
-      expect(d, contains('mobile._label(code, city, lang'));
+      expect(d, contains('routeEndLabel(code, city, lang'));
+      expect(d, contains('pickRouteEnd(context, ref, strings, isFrom: isFrom)'));
     });
   });
 }

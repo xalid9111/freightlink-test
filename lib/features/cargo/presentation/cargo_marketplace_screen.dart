@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../auth/presentation/providers/auth_providers.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/perf/scroll_perf.dart';
 import '../../../core/perf/startup_meter.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_controller.dart';
@@ -33,6 +34,9 @@ import '../domain/cargo_feed_pages.dart';
 import 'providers/cargo_feed_pager.dart';
 import '../domain/vip_rows.dart';
 import '../../../core/widgets/country_picker.dart';
+import 'browser_loads/browser_loads_page.dart' deferred as browser;
+import 'browser_loads/browser_loads_state.dart';
+import 'browser_loads/browser_loads_switch.dart';
 import '../../../core/router/safe_navigation.dart';
 import '../../../core/layout/desktop_layout.dart';
 import '../../../core/widgets/user_avatar.dart';
@@ -186,6 +190,46 @@ class CargoMarketplaceScreen extends ConsumerWidget {
           more: !feed.complete, onMore: () => ref.read(cargoFeedPagerProvider.notifier).loadMore());
     }
 
+    // The admins' trial (owner, 27.12.2026, stage 1): the same loads on a page
+    // the phone's own browser scrolls. Everybody else has the page below.
+    if (!carriers && ref.watch(browserLoadsOnProvider)) {
+      final onlyFirst = !usePages && marketplaceAsync.isLoading && !marketplaceAsync.hasValue ? firstPart : null;
+      final hasFirst = onlyFirst != null && onlyFirst.loads.isNotEmpty;
+      final error = usePages ? feed.ready && feed.error != null && feed.loads.isEmpty : marketplaceAsync.hasError && !marketplaceAsync.hasValue;
+      final list = usePages ? feed.loads : (hasFirst ? onlyFirst.loads : shown);
+      final phase = error
+          ? BrowserLoadsPhase.error
+          : (usePages ? !feed.ready : !marketplaceAsync.hasValue && !hasFirst)
+              ? BrowserLoadsPhase.loading
+              : list.isNotEmpty
+                  ? BrowserLoadsPhase.list
+                  : (anyFilter ? BrowserLoadsPhase.noResults : BrowserLoadsPhase.empty);
+      final count = usePages ? feed.count : (marketplaceAsync.hasValue ? cargoList.length : null);
+      final state = BrowserLoadsState(
+        phase: phase,
+        loads: list,
+        rows: phase != BrowserLoadsPhase.list
+            ? const []
+            : usePages
+                ? pagedRows(list, complete: feed.complete, columns: kPhoneLoadColumns, rotation: _vipTurn())
+                : hasFirst
+                    ? stableFirstRows(onlyFirst, columns: kPhoneLoadColumns, rotation: _vipTurn())
+                    : buildLoadRows(list, columns: kPhoneLoadColumns, rotation: _vipTurn()),
+        more: usePages ? !feed.complete : hasFirst && !onlyFirst.complete,
+        onMore: usePages ? () => ref.read(cargoFeedPagerProvider.notifier).loadMore() : null,
+        onRetry: () => usePages ? ref.invalidate(cargoFeedPagerProvider) : ref.invalidate(marketplaceProvider),
+        onReset: resetFilters,
+        onCarriers: () {
+          ref.read(loadsSectionProvider.notifier).state = LoadsSection.carriers;
+          WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToFeed());
+        },
+        openLoads: count == null ? '—' : statCount(count),
+        results: count == null ? null : strings.t('home_results', {'count': '${usePages ? count : shown.length}'}),
+        anyFilter: anyFilter,
+      );
+      return _BrowserLoads(state: state);
+    }
+
     return Scaffold(
       // "Add load" moved to the bottom navigation bar.
       // The road picture is the whole page's background (owner, 17.12.2026:
@@ -331,6 +375,28 @@ class CargoMarketplaceScreen extends ConsumerWidget {
   }
 }
 
+
+/// Loads the browser-scrolled page's own part (only with the admin's switch
+/// on). The tree stays the same before and after, so the page is never made
+/// anew (it would jump to its top); if the part does not come, the classic
+/// page opens for this visit.
+class _BrowserLoads extends StatelessWidget {
+  final BrowserLoadsState state;
+  const _BrowserLoads({required this.state});
+
+  static Future<void>? _part;
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<void>(
+        future: _part ??= browser.loadLibrary().timeout(const Duration(seconds: 12)).catchError((Object _) {
+          _part = null;
+          PerfFlags.browserFeed.value = false;
+        }),
+        builder: (context, snap) => snap.connectionState == ConnectionState.done && PerfFlags.browserFeed.value
+            ? browser.BrowserLoadsPage(state: state)
+            : ColoredBox(color: AppColors.background, child: const SizedBox.expand()),
+      );
+}
 
 /// Daşıyıcılar (owner, 13.11.2026): the empty truck ads, two in a row like
 /// the loads; the owner's own ads one tap away; the Loads page's route search
@@ -1061,74 +1127,77 @@ class _ErrorState extends StatelessWidget {
 }
 
 
+/// The country, then the town, of one end of the route search.
+Future<void> pickRouteEnd(BuildContext context, WidgetRef ref, AppStrings strings, {required bool isFrom}) async {
+  final lang = ref.read(currentLocaleProvider).languageCode;
+  final picked = await showModalBottomSheet<Country>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (_) => CountryPickerSheet(languageCode: lang, strings: strings, anyLabel: strings.t('route_any_country')),
+  );
+  if (picked == null) return;
+  final code = identical(picked, anyCountry) || picked.code == anyCountry.code ? null : picked.code;
+  // Owner, 24.10.2026: inside the country, a city or district (or the
+  // whole country). Closing the list keeps the whole country.
+  String? city;
+  if (code != null && context.mounted) {
+    // The towns of the loads in that country (page by page the screen
+    // does not hold every load: read them now, once).
+    var loads = ref.read(marketplaceProvider).valueOrNull ?? const <CargoModel>[];
+    if (loads.isEmpty) {
+      try {
+        loads = await ref.read(marketplaceProvider.future);
+      } catch (_) {}
+    }
+    if (!context.mounted) return;
+    final v = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => RouteCitySheet(
+        country: picked,
+        cities: routeCitiesOf(code, loads, isFrom: isFrom, lang: lang),
+        languageCode: lang,
+        strings: strings,
+      ),
+    );
+    city = (v == null || v == kWholeCountry) ? null : v;
+  }
+  final f = ref.read(routeFilterProvider);
+  ref.read(routeFilterProvider.notifier).state = isFrom
+      ? RouteFilter(from: code, fromCity: city, to: f.to, toCity: f.toCity)
+      : RouteFilter(from: f.from, fromCity: f.fromCity, to: code, toCity: city);
+}
+
+/// "🇦🇿 Bakı" on a route search button.
+String routeEndLabel(String? code, String? city, String lang, String anyText) {
+  if (code == null) return anyText;
+  final c = Countries.all.where((x) => x.code == code);
+  if (c.isEmpty) return code;
+  return city == null ? '${c.first.flag} ${c.first.name(lang)}' : '${c.first.flag} ${Cities.label(city, lang)}';
+}
+
+/// "🇦🇿 AZ → 🌍" on a saved route's chip.
+String savedRouteLabel(String key, String lang) {
+  final f = RouteFilter.fromKey(key);
+  if (f == null) return key;
+  String part(String? code, String? city) {
+    if (code == null) return '🌍';
+    final c = Countries.all.where((x) => x.code == code);
+    if (c.isEmpty) return code;
+    return city == null ? '${c.first.flag} ${c.first.code}' : '${c.first.flag} ${Cities.label(city, lang)}';
+  }
+
+  return '${part(f.from, f.fromCity)} → ${part(f.to, f.toCity)}';
+}
+
 /// "Find a load by route": FROM → TO country buttons (with ⇅ swap),
 /// one-tap "my routes" chips saved on the device, and a star to save the
 /// current route. Filters the list below instantly — no scrolling.
 class _RouteSearch extends ConsumerWidget {
   final AppStrings strings;
   const _RouteSearch({required this.strings});
-
-  Future<void> _pick(BuildContext context, WidgetRef ref, {required bool isFrom}) async {
-    final lang = ref.read(currentLocaleProvider).languageCode;
-    final picked = await showModalBottomSheet<Country>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => CountryPickerSheet(languageCode: lang, strings: strings, anyLabel: strings.t('route_any_country')),
-    );
-    if (picked == null) return;
-    final code = identical(picked, anyCountry) || picked.code == anyCountry.code ? null : picked.code;
-    // Owner, 24.10.2026: inside the country, a city or district (or the
-    // whole country). Closing the list keeps the whole country.
-    String? city;
-    if (code != null && context.mounted) {
-      // The towns of the loads in that country (page by page the screen
-      // does not hold every load: read them now, once).
-      var loads = ref.read(marketplaceProvider).valueOrNull ?? const <CargoModel>[];
-      if (loads.isEmpty) {
-        try {
-          loads = await ref.read(marketplaceProvider.future);
-        } catch (_) {}
-      }
-      if (!context.mounted) return;
-      final v = await showModalBottomSheet<String>(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        builder: (_) => RouteCitySheet(
-          country: picked,
-          cities: routeCitiesOf(code, loads, isFrom: isFrom, lang: lang),
-          languageCode: lang,
-          strings: strings,
-        ),
-      );
-      city = (v == null || v == kWholeCountry) ? null : v;
-    }
-    final f = ref.read(routeFilterProvider);
-    ref.read(routeFilterProvider.notifier).state = isFrom
-        ? RouteFilter(from: code, fromCity: city, to: f.to, toCity: f.toCity)
-        : RouteFilter(from: f.from, fromCity: f.fromCity, to: code, toCity: city);
-  }
-
-  String _label(String? code, String? city, String lang, String anyText) {
-    if (code == null) return anyText;
-    final c = Countries.all.where((x) => x.code == code);
-    if (c.isEmpty) return code;
-    return city == null ? '${c.first.flag} ${c.first.name(lang)}' : '${c.first.flag} ${Cities.label(city, lang)}';
-  }
-
-  String _short(String key, String lang) {
-    final f = RouteFilter.fromKey(key);
-    if (f == null) return key;
-    String part(String? code, String? city) {
-      if (code == null) return '🌍';
-      final c = Countries.all.where((x) => x.code == code);
-      if (c.isEmpty) return code;
-      return city == null ? '${c.first.flag} ${c.first.code}' : '${c.first.flag} ${Cities.label(city, lang)}';
-    }
-
-    return '${part(f.from, f.fromCity)} → ${part(f.to, f.toCity)}';
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1144,7 +1213,7 @@ class _RouteSearch extends ConsumerWidget {
         child: InkWell(
           key: ValueKey(isFrom ? 'route-from' : 'route-to'),
           borderRadius: BorderRadius.circular(12),
-          onTap: () => _pick(context, ref, isFrom: isFrom),
+          onTap: () => pickRouteEnd(context, ref, strings, isFrom: isFrom),
           child: Container(
             constraints: const BoxConstraints(minHeight: 52),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -1160,7 +1229,7 @@ class _RouteSearch extends ConsumerWidget {
                 Text(strings.t(isFrom ? 'route_from' : 'route_to'),
                     style: TextStyle(fontSize: 11, color: AppColors.textSoft)),
                 Text(
-                  _label(code, city, lang, strings.t('route_any_country')),
+                  routeEndLabel(code, city, lang, strings.t('route_any_country')),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w400, color: AppColors.text),
@@ -1230,7 +1299,7 @@ class _RouteSearch extends ConsumerWidget {
                   children: [
                     for (final k in saved)
                       InputChip(
-                        label: Text(_short(k, lang)),
+                        label: Text(savedRouteLabel(k, lang)),
                         selected: k == filter.key,
                         selectedColor: AppColors.accent.withValues(alpha: 0.2),
                         onPressed: () {

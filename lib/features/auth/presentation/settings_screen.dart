@@ -199,6 +199,7 @@ class SettingsScreen extends ConsumerWidget {
                   ('resample', 'Sınaq: toxunuşu hamarla (titrəməyə qarşı)'),
                   ('map', 'Sınaq: xəritəni dayandır'),
                   ('img', 'Sınaq: kart şəkillərini gizlət'),
+                  ('feed', 'Sınaq: Yüklər səhifəsinin yeni sürüşməsi'),
                 ])
                   ValueListenableBuilder<bool>(
                     valueListenable: PerfFlags.all[key]!,

@@ -689,7 +689,6 @@ class _DeskRouteSearch extends ConsumerWidget {
     final filter = ref.watch(routeFilterProvider);
     final saved = ref.watch(savedRoutesProvider);
     final isSaved = saved.contains(filter.key);
-    final mobile = _RouteSearch(strings: strings);
 
     Widget field({required bool isFrom}) {
       final code = isFrom ? filter.from : filter.to;
@@ -698,7 +697,7 @@ class _DeskRouteSearch extends ConsumerWidget {
         child: InkWell(
           key: ValueKey(isFrom ? 'desk-from' : 'desk-to'),
           borderRadius: BorderRadius.circular(12),
-          onTap: () => mobile._pick(context, ref, isFrom: isFrom),
+          onTap: () => pickRouteEnd(context, ref, strings, isFrom: isFrom),
           child: Container(
             constraints: const BoxConstraints(minHeight: 66),
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
@@ -718,7 +717,7 @@ class _DeskRouteSearch extends ConsumerWidget {
                     children: [
                       Text(strings.t(isFrom ? 'route_from' : 'route_to'), style: TextStyle(fontSize: 13.5, color: AppColors.textSoft)),
                       Text(
-                        mobile._label(code, city, lang, strings.t('route_any_country')),
+                        routeEndLabel(code, city, lang, strings.t('route_any_country')),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500, color: AppColors.text),
@@ -808,7 +807,7 @@ class _DeskRouteSearch extends ConsumerWidget {
                     Text(strings.t('route_my_routes'), style: TextStyle(fontSize: 13, color: AppColors.textSoft)),
                     for (final k in saved)
                       InputChip(
-                        label: Text(mobile._short(k, lang)),
+                        label: Text(savedRouteLabel(k, lang)),
                         selected: k == filter.key,
                         selectedColor: AppColors.accent.withValues(alpha: 0.2),
                         onPressed: () {
