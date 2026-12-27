@@ -2225,6 +2225,14 @@ files to the owner separately (they are run by hand in the SQL editor).
   "Silinmiş istifadəçi"), then the app removes his uploaded pictures
   (own_files_eraser.dart); the admin's delete is as before
   (store_rules_test.dart, SQL 192 + 193).
+- Lists move by whole pixels (owner's screen recording, 27.12.2026: "saytda
+  titrəmə var"): the engine draws a line of text on a whole pixel, cards and
+  pictures at the exact broken place, so while a list glided each text jumped
+  up to half a pixel against its card (measured in his video, 2x sharpness).
+  WholePixelScrollBehavior (core/widgets/whole_pixel_scroll.dart, main.dart)
+  draws every up / down list on a whole pixel, the night road picture too;
+  the scroll's speed, feel and taps are Flutter's own. No pinned slivers in
+  such a list (they would tremble instead; whole_pixel_scroll_test.dart).
 - WhatsApp OTP / Meta work is paused until the owner says "Meta davam".
 - One account for everyone: no role step at signup. In Profil the user
   turns on any combination of Daşıyıcı · Yük verən · Usta / Servis · Satış
