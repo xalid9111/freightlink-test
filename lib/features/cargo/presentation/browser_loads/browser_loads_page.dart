@@ -23,7 +23,6 @@ import '../../../../models/cargo_model.dart';
 import '../../../../repositories/profile_repository.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../chat/presentation/widgets/call_options.dart' show showCallOptions;
-import '../../../covers/profile_covers.dart' show defaultServiceCover;
 import '../../../empty_trucks/data/empty_truck_repository.dart';
 import '../../../empty_trucks/domain/empty_truck.dart';
 import '../../../empty_trucks/presentation/empty_truck_widgets.dart'
@@ -31,7 +30,6 @@ import '../../../empty_trucks/presentation/empty_truck_widgets.dart'
 import '../../../favorites/favorites.dart' show FavKind, FavTab, favoritesRepositoryProvider, openFavorites, userFavoritesProvider;
 import '../../../market/domain/market_models.dart' show MarketPromoKind, MarketPromoKindX;
 import '../../../notices/notices.dart';
-import '../../../promo/promo_cross.dart' show placeCrossProvider, watchPlaceAd;
 import '../../domain/cargo_categories.dart';
 import '../../domain/cargo_pictures.dart' show cargoPictureCategory;
 import '../../domain/truck_types.dart';
@@ -47,13 +45,8 @@ import '../widgets/live_map_night_geo.dart' show kNightImgH, kNightImgW;
 import '../widgets/wheel_feed.dart';
 import 'browser_loads_html.dart';
 import 'browser_loads_state.dart';
+import 'browser_parts.dart';
 import 'browser_view_stub.dart' if (dart.library.js_interop) 'browser_view_web.dart';
-
-/// "#RRGGBBAA".
-String cssColor(Color c, [double? alpha]) {
-  String two(double v) => (v * 255).round().clamp(0, 255).toRadixString(16).padLeft(2, '0');
-  return '#${two(c.r)}${two(c.g)}${two(c.b)}${two(alpha ?? c.a)}';
-}
 
 /// Yüklər on the phone with the browser's own scrolling (owner, 27.12.2026,
 /// stage 2 — the admins' trial, Daşıyıcılar too): the look, data, order and actions of
@@ -239,39 +232,12 @@ class _BrowserLoadsPageState extends ConsumerState<BrowserLoadsPage> {
     final mq = MediaQuery.of(context);
     final day = AppColors.isDay;
     return {
-      '--ts': '${MediaQuery.textScalerOf(context).scale(100) / 100}',
       '--vh': '${height}px',
       '--pt': '${mq.padding.top + 10}px',
       '--pb': '${math.max(96.0, mq.padding.bottom + 16)}px',
       '--road': 'url("${browserAssetUrl(HomeRoadScene.assetFor(day: day))}")',
       '--room': day ? '$kDayImgW/$kDayImgH' : '$kNightImgW/$kNightImgH',
-      '--bg': cssColor(AppColors.background),
-      '--bg0': cssColor(AppColors.background, 0),
-      '--bg95': cssColor(AppColors.background, 0.95),
-      '--bg80': cssColor(AppColors.background, 0.8),
-      '--hero': cssColor(AppColors.hero),
-      '--card': cssColor(AppColors.card),
-      '--card92': cssColor(AppColors.card, 0.92),
-      '--alt': cssColor(AppColors.cardAlt),
-      '--ln': cssColor(AppColors.line),
-      '--tl': cssColor(AppColors.tileLine),
-      '--tx': cssColor(AppColors.text),
-      '--base': cssColor(TirLinkWordmark.baseColor),
-      '--soft': cssColor(AppColors.textSoft),
-      '--ac': cssColor(AppColors.accent),
-      '--ac20': cssColor(AppColors.accent, 0.2),
-      '--ac32': cssColor(AppColors.accent, 0.32),
-      '--ac60': cssColor(AppColors.accent, 0.6),
-      '--ac75': cssColor(AppColors.accent, 0.75),
-      '--ac22': cssColor(AppColors.accent, 0.22),
-      '--on': cssColor(AppColors.online),
-      '--on14': cssColor(AppColors.online, 0.14),
-      '--on60': cssColor(AppColors.online, 0.6),
-      '--iv': cssColor(Theme.of(context).colorScheme.onSurfaceVariant),
-      '--pull': cssColor(Theme.of(context).canvasColor),
-      '--af': cssColor(AppColors.accentFill),
-      '--glass': day ? cssColor(AppColors.tileBg, 0.92) : cssColor(AppColors.card, 0.82),
-      '--jobs': day ? cssColor(AppColors.tileBg, 0.92) : cssColor(AppColors.card, 0.72),
+      ...browserColorVars(context),
     };
   }
 
@@ -349,34 +315,6 @@ class _BrowserLoadsPageState extends ConsumerState<BrowserLoadsPage> {
   String _message(IconData icon, double size, {String? title, required String text, String? button, String action = ''}) =>
       '<div class="msg">${iconHtml(icon.codePoint, size, color: 'var(--soft)')}${title == null ? '' : '<h2>${esc(title)}</h2>'}'
       '<p>${esc(text)}</p>${button == null ? '' : '<button type="button" class="out tap" ${tapAttr(action)}>${esc(button)}</button>'}</div>';
-
-  /// The parks, services and shops whose Premium chose Yüklər (0103).
-  PageBlock? _adBlock(AppStrings s) {
-    final items = ref.watch(placeCrossProvider('loads')).valueOrNull ?? const [];
-    if (items.isEmpty) return null;
-    return PageBlock(
-        'ads',
-        placeAdsHtml(
-          [
-            for (final item in items)
-              if (watchPlaceAd(ref, s, item) case (final info, final where))
-                PlaceAdData(
-                  route: item.route,
-                  name: item.name,
-                  where: where,
-                  photo: info.photo,
-                  about: info.about,
-                  icon: item.icon.codePoint,
-                  fallback: browserAssetUrl(defaultServiceCover(shop: item.shop)),
-                ),
-          ],
-          badge: s.t('pp_ad').toUpperCase(),
-          open: s.t('job_view_profile'),
-          pin: Icons.place_outlined.codePoint,
-          chevron: Icons.chevron_right.codePoint,
-          light: (u) => storageLightUrl(u, 640),
-        ));
-  }
 
   List<PageBlock> _carrierBlocks(AppStrings s, String lang) {
     final trucks = ref.watch(emptyTrucksShownProvider);
@@ -489,7 +427,7 @@ class _BrowserLoadsPageState extends ConsumerState<BrowserLoadsPage> {
       likeLabel: s.t('fav_cargo_title'),
       shareLabel: s.t('row_share'),
     );
-    final blocks = <PageBlock>[_adBlock(s) ?? const PageBlock('gap', '<div class="gap"></div>')];
+    final blocks = <PageBlock>[placeAdsBlock(ref, s, 'loads') ?? const PageBlock('gap', '<div class="gap"></div>')];
     for (final cell in _s.rows.expand((r) => r).take(_limit)) {
       final c = _s.loads[cell.index];
       final t = _texts(c, s, lang);

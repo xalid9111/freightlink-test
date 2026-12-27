@@ -2263,6 +2263,15 @@ files to the owner separately (they are run by hand in the SQL editor).
   stands in the page's HTML) are on the new page too, still only for the admin's switch. Measured with drawing held to 30
   frames: 55 against 13 a second. Stages 2–4 (all functions · comparison ·
   everybody) only with the owner's yes (browser_loads_test.dart).
+  TIR Bazarı's ad list too (owner, 27.12.2026, "bəli, TIR Bazarı səhifəsinə
+  başla"; the same admin switch, now "Yüklər və TIR Bazarı"): features/market/
+  presentation/browser_market, its own deferred part — banner, "Elan yerləşdir",
+  search, Premium places, ad cards in the same order, floating "Filtrlər", pull
+  to refresh; the filter sheet, Marka → Model, forms and the ad page are the
+  classic ones. Shared: browser_parts.dart, browser_view_web.dart. Measured:
+  55 against 13 frames a second (drawing held to 30), opening 1.05 against
+  2.57 s (CPU ×4). Next, each only with his yes: load + ad page, Mesajlar,
+  Profil, the lists, İş Mərkəzi + Maşınlarım, a chat (browser_market_test.dart).
 - Login page (owner, 27.12.2026: "x işləmir"): ✕ and the language button lie
   over the form, whose scroll area took their taps on a short screen
   (login_close_test.dart).

@@ -14,9 +14,13 @@ import '../../../core/widgets/page_hero.dart';
 import '../../auth/data/activities_repository.dart';
 import '../../auth/domain/activities.dart';
 import '../../auth/presentation/providers/auth_providers.dart' show currentUserIdProvider;
+import '../../../core/perf/scroll_perf.dart' show PerfFlags;
 import '../../cargo/domain/vip_rows.dart' show VipTurnHold;
+import '../../cargo/presentation/browser_loads/browser_loads_switch.dart';
 import '../domain/market_catalog.dart';
 import '../domain/market_models.dart';
+import 'browser_market/browser_market_page.dart' deferred as browser;
+import 'browser_market/browser_market_state.dart';
 import 'market_brand_picker.dart';
 import 'market_card.dart';
 import 'market_home_desktop.dart';
@@ -180,6 +184,29 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
       final label = _searchLabel(next);
       if (_search.text != label) _search.text = label;
     });
+
+    // The admins' trial (owner, 27.12.2026): the same page, scrolled by the
+    // phone's own browser. Everybody else has the page below.
+    if (ref.watch(browserLoadsOnProvider)) {
+      return _BrowserMarket(
+        state: BrowserMarketState(
+          feed: feed,
+          entries: entries,
+          columns: columns,
+          cardHeight: MarketFeedCard.extentFor(context),
+          filter: filter,
+          searchLabel: _searchLabel(filter),
+          onSearch: () => _openSearch(context, s, filter),
+          onFilters: () => _openFilters(context, s, ref.read(marketFilterProvider)),
+          onClearSearch: () => _setFilter(filter.copyWith(q: () => null, brand: () => null, model: () => null)),
+          onClearBrand: () => _setFilter(filter.copyWith(brand: () => null, model: () => null)),
+          onNewAd: () => openNewMarketAd(context, ref, s),
+          onMore: () => ref.read(marketFeedProvider.notifier).loadMore(),
+          onRefresh: _refresh,
+          onScrolling: (on) => _scrolling = on,
+        ),
+      );
+    }
 
     return Scaffold(
       body: Stack(children: [
@@ -393,6 +420,26 @@ class _MarketHomeScreenState extends ConsumerState<MarketHomeScreen> {
     );
     if (res != null) _setFilter(res);
   }
+}
+
+/// Loads the browser-scrolled page's own part (only with the admin's switch
+/// on); if it does not come, the classic page opens for this visit.
+class _BrowserMarket extends StatelessWidget {
+  final BrowserMarketState state;
+  const _BrowserMarket({required this.state});
+
+  static Future<void>? _part;
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<void>(
+        future: _part ??= browser.loadLibrary().timeout(const Duration(seconds: 12)).catchError((Object _) {
+          _part = null;
+          PerfFlags.browserFeed.value = false;
+        }),
+        builder: (context, snap) => snap.connectionState == ConnectionState.done && PerfFlags.browserFeed.value
+            ? browser.BrowserMarketPage(state: state)
+            : ColoredBox(color: AppColors.background, child: const SizedBox.expand()),
+      );
 }
 
 /// "Elan yerləşdir" — one big orange button across the page (owner's
