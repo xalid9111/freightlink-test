@@ -151,7 +151,9 @@ void main() {
     test('finance route + profile entry only for the finance owner', () {
       expect(read('lib/core/router/app_router.dart').contains("path: '/finance'"), isTrue);
       final profile = read('lib/features/auth/presentation/profile_screen.dart');
-      expect(profile.contains('ref.watch(isFinanceAdminProvider).valueOrNull != true'), isTrue);
+      // One list of rows for the classic page and the browser-scrolled one.
+      expect(profile, contains("if (ref.watch(isFinanceAdminProvider).valueOrNull == true)\n        _MenuRow(\n          key: const ValueKey('pf-finance')"));
+      expect("'/finance'".allMatches(profile).length, 1);
     });
     test('checkout button only when the server opens it', () {
       expect(read('lib/features/finance/presentation/card_checkout.dart').contains('if (av == null || !av.available) return const SizedBox.shrink();'), isTrue);

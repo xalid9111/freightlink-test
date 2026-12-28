@@ -110,6 +110,16 @@ final isChiefAdminProvider = FutureProvider.autoDispose<bool>((ref) {
 
 String _price(double v, String c) => '${v % 1 == 0 ? v.toStringAsFixed(0) : v.toStringAsFixed(2)} $c';
 
+/// The block's state for a page that draws it itself (the browser-scrolled Profil).
+class VerifiedView {
+  final bool verified, busy;
+
+  /// "Ayda 20 AZN · Aktiv et" (null = no price from the server).
+  final String? offer;
+  final VoidCallback activate;
+  const VerifiedView({required this.verified, required this.busy, required this.offer, required this.activate});
+}
+
 /// The badge on the Profil card (owner's picture, 07.11.2026), under the
 /// account owner's details: verified → the clear blue badge; not yet → the
 /// pale badge, the slogan and "Ayda 20 AZN · Aktiv et".
@@ -120,7 +130,9 @@ class VerifiedAccountBlock extends ConsumerStatefulWidget {
   final bool legacyVerified;
   /// The account's own card (the offer is shown only to its owner).
   final bool own;
-  const VerifiedAccountBlock({super.key, required this.s, required this.userId, required this.legacyVerified, this.own = true});
+  final Widget Function(VerifiedView view)? builder;
+  const VerifiedAccountBlock(
+      {super.key, required this.s, required this.userId, required this.legacyVerified, this.own = true, this.builder});
 
   @override
   ConsumerState<VerifiedAccountBlock> createState() => _VerifiedAccountBlockState();
@@ -172,6 +184,15 @@ class _VerifiedAccountBlockState extends ConsumerState<VerifiedAccountBlock> {
   Widget build(BuildContext context) {
     final st = ref.watch(verifiedStatusProvider(widget.userId)).valueOrNull;
     final verified = st?.verified ?? widget.legacyVerified;
+    if (widget.builder case final draw?) {
+      final plan = verified || !widget.own ? null : ref.watch(verifiedPlanProvider).valueOrNull;
+      return draw(VerifiedView(
+        verified: verified,
+        busy: _busy,
+        offer: plan == null ? null : s.t('vf_activate', {'price': _price(plan.price, plan.currency)}),
+        activate: _activate,
+      ));
+    }
     final blue = AppColors.blue;
     if (verified) {
       return _pill(

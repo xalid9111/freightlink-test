@@ -679,6 +679,10 @@ class _MenuRow extends StatelessWidget {
 }
 
 /// The cover before a picture is chosen (also on Profil, 04.11.2026).
+List<Color> profileCoverGround() => AppColors.isDay
+    ? [const Color(0xFFBFE3EC), const Color(0xFFE2F1F5), AppColors.background]
+    : [const Color(0xFF0F4C5C), const Color(0xFF14323F), AppColors.background];
+
 class ProfileCoverPlaceholder extends StatelessWidget {
   const ProfileCoverPlaceholder({super.key});
 
@@ -689,9 +693,7 @@ class ProfileCoverPlaceholder extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: AppColors.isDay
-              ? [const Color(0xFFBFE3EC), const Color(0xFFE2F1F5), AppColors.background]
-              : [const Color(0xFF0F4C5C), const Color(0xFF14323F), AppColors.background],
+          colors: profileCoverGround(),
         ),
       ),
     );

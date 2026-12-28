@@ -36,6 +36,7 @@ import '../domain/vip_rows.dart';
 import '../../../core/widgets/country_picker.dart';
 import 'browser_loads/browser_loads_page.dart' deferred as browser;
 import 'cargo_detail_screen.dart' show warmBrowserLoadPage;
+import '../../auth/presentation/profile_screen.dart' show warmBrowserProfilePage;
 import '../../chat/presentation/conversations_screen.dart' show warmBrowserChatsPage;
 import 'browser_loads/browser_loads_state.dart';
 import 'browser_loads/browser_loads_switch.dart';
@@ -393,6 +394,7 @@ class _BrowserLoads extends StatelessWidget {
         future: _part ??= browser.loadLibrary().timeout(const Duration(seconds: 12)).then((_) {
           warmBrowserLoadPage(); // not waited for
           warmBrowserChatsPage();
+          warmBrowserProfilePage();
         }).catchError((Object _) {
           _part = null;
           PerfFlags.browserFeed.value = false;
