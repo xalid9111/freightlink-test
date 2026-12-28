@@ -15,6 +15,8 @@ class BrowserPageView extends StatelessWidget {
   final void Function(String action, String value) onTap;
   final VoidCallback onNearEnd;
   final Future<void> Function()? onRefresh;
+  final Future<void> Function(String value)? onSwipe;
+  final ValueChanged<String>? onHold;
   final ValueChanged<bool> onScrolling;
   final String cls;
   final String? floating, floatAfter;
@@ -28,6 +30,8 @@ class BrowserPageView extends StatelessWidget {
     required this.onTap,
     required this.onNearEnd,
     this.onRefresh,
+    this.onSwipe,
+    this.onHold,
     required this.onScrolling,
     this.cls = '',
     this.floating,

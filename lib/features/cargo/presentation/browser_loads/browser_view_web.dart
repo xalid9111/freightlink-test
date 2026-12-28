@@ -28,6 +28,11 @@ class BrowserPageView extends StatefulWidget {
 
   /// The page pulled down at its top and let go (null = not on this page).
   final Future<void> Function()? onRefresh;
+
+  /// A row marked data-sw pulled to the left past its limit / held down
+  /// (Mesajlar: delete). The row stays aside until [onSwipe] is done.
+  final Future<void> Function(String value)? onSwipe;
+  final ValueChanged<String>? onHold;
   final ValueChanged<bool> onScrolling;
 
   /// The page's own class beside "blp" (its look on top of the shared one).
@@ -47,6 +52,8 @@ class BrowserPageView extends StatefulWidget {
     required this.onTap,
     required this.onNearEnd,
     this.onRefresh,
+    this.onSwipe,
+    this.onHold,
     required this.onScrolling,
     this.cls = '',
     this.floating,
@@ -77,6 +84,18 @@ class _BrowserPageViewState extends State<BrowserPageView> {
   /// The finger's way down that refreshes; the circle rests at [_pullRest].
   static const _pullWay = 130.0, _pullRest = 40.0;
 
+  // A row under the finger (data-sw): pulled aside, or held down. Its block
+  // is kept, not the row: the block stays when its HTML is written anew.
+  web.HTMLElement? _row;
+  String _rowValue = '';
+  (double, double) _rowFrom = (0, 0);
+  double _rowBy = 0;
+  bool _rowMoves = false, _noClick = false;
+  Timer? _held;
+
+  /// The last 0.1 s of moves (time, x) for a quick flick.
+  final _rowTrail = <(double, double)>[];
+
   /// A counter was tapped and its list has not come yet ([_listUp]).
   bool _bringUp = false;
 
@@ -95,6 +114,7 @@ class _BrowserPageViewState extends State<BrowserPageView> {
   @override
   void dispose() {
     _still?.cancel();
+    _held?.cancel();
     _keepLight(false);
     if (_scrolling) {
       final tell = widget.onScrolling;
@@ -145,10 +165,22 @@ class _BrowserPageViewState extends State<BrowserPageView> {
 
     _listen(root, 'click', _onClick);
     _listen(scr, 'scroll', (_) => _onScroll());
-    _listen(scr, 'touchstart', (e) => _pullStart(e as web.TouchEvent));
-    _listen(scr, 'touchmove', (e) => _pullMove(e as web.TouchEvent));
-    _listen(scr, 'touchend', (_) => _pullEnd(true));
-    _listen(scr, 'touchcancel', (_) => _pullEnd(false));
+    _listen(scr, 'touchstart', (e) {
+      _pullStart(e as web.TouchEvent);
+      _rowStart(e);
+    });
+    _listen(scr, 'touchmove', (e) {
+      _pullMove(e as web.TouchEvent);
+      _rowMove(e);
+    });
+    _listen(scr, 'touchend', (e) {
+      _pullEnd(true);
+      _rowEnd(true, e.timeStamp);
+    });
+    _listen(scr, 'touchcancel', (e) {
+      _pullEnd(false);
+      _rowEnd(false, e.timeStamp);
+    });
     // The ad cards' own sideways scroll ('scroll' does not bubble: capture).
     _listen(inner, 'scroll', (_) => _onAds(), capture: true);
     // A picture that did not come: once more from its original address, then
@@ -255,6 +287,87 @@ class _BrowserPageViewState extends State<BrowserPageView> {
     style.setProperty('--turn', '${(to * 270).round()}deg');
   }
 
+  void _rowStart(web.TouchEvent e) {
+    _held?.cancel();
+    _noClick = false;
+    if (_rowMoves) return _rowEnd(false, e.timeStamp); // a second finger
+    _row = null;
+    final t = e.touches.item(0), at = e.target;
+    if ((widget.onSwipe == null && widget.onHold == null) || t == null || e.touches.length != 1 || _covered || !_reaches()) return;
+    if (at == null || !at.instanceOfString('Element')) return;
+    final row = (at as web.Element).closest('[data-sw]') as web.HTMLElement?;
+    if (row == null) return;
+    _row = row.parentElement as web.HTMLElement?;
+    _rowValue = row.getAttribute('data-sw')!;
+    _rowFrom = (t.clientX.toDouble(), t.clientY.toDouble());
+    _rowBy = 0;
+    _rowTrail
+      ..clear()
+      ..add((e.timeStamp, _rowFrom.$1));
+    if (widget.onHold == null) return;
+    _held = Timer(const Duration(milliseconds: 500), () {
+      if (!mounted || _row == null || _covered) return;
+      _row = null;
+      _from = null; // no longer a pull to refresh either
+      _noClick = true;
+      widget.onHold!(_rowValue);
+    });
+  }
+
+  void _rowMove(web.TouchEvent e) {
+    final row = _row, t = e.touches.item(0);
+    if (row == null || t == null) return;
+    _rowTrail
+      ..add((e.timeStamp, t.clientX.toDouble()))
+      ..removeWhere((m) => e.timeStamp - m.$1 > 100);
+    final dx = _rowFrom.$1 - t.clientX, dy = (t.clientY - _rowFrom.$2).abs();
+    if (dx.abs() > 18 || dy > 18) _held?.cancel();
+    if (!_rowMoves) {
+      if (dy > 18 && dy >= dx.abs()) _row = null; // the list scrolls
+      if (_row == null || widget.onSwipe == null || dx < 18 || dx < dy) return;
+      _rowMoves = true;
+      _noClick = true;
+      _rowFrom = (t.clientX.toDouble(), _rowFrom.$2);
+      _scr!.style.overflowY = 'hidden'; // the list stands still meanwhile
+      return;
+    }
+    _rowBy = (_rowFrom.$1 - t.clientX).clamp(0.0, row.clientWidth.toDouble());
+    _rowTo(row, _rowBy, 0);
+  }
+
+  /// Past 40 % of the row, or a quick flick to the left, asks; anything else
+  /// puts the row back (as Flutter's Dismissible).
+  void _rowEnd(bool letGo, double now) {
+    _held?.cancel();
+    final row = _row;
+    _row = null;
+    if (!_rowMoves || row == null) return;
+    _rowMoves = false;
+    if (!_covered) _scr!.style.overflowY = 'auto';
+    var speed = 0.0; // px a second to the left
+    if (_rowTrail.length > 1 && now - _rowTrail.last.$1 < 100) {
+      final a = _rowTrail.first, b = _rowTrail.last;
+      if (b.$1 > a.$1) speed = (a.$2 - b.$2) / (b.$1 - a.$1) * 1000;
+    }
+    final go = letGo && _rowBy > 0 && speed > -700 && (speed > 700 || _rowBy > row.clientWidth * 0.4);
+    if (!go) return _rowTo(row, 0, 200);
+    final value = _rowValue;
+    _rowTo(row, row.clientWidth.toDouble(), 200);
+    Future<void>.delayed(const Duration(milliseconds: 200), () async {
+      try {
+        if (mounted) await widget.onSwipe?.call(value);
+      } catch (_) {
+      } finally {
+        _rowTo(row, 0, 200);
+      }
+    });
+  }
+
+  void _rowTo(web.HTMLElement row, double by, int ms) {
+    row.style.setProperty('--sm', '${ms}ms');
+    row.style.setProperty('--sx', '${by.toStringAsFixed(1)}px');
+  }
+
   void _onAds() {
     final ads = _in!.querySelector('.ads');
     if (_away || ads == null || ads.clientWidth == 0) return;
@@ -348,7 +461,7 @@ class _BrowserPageViewState extends State<BrowserPageView> {
   }
 
   void _onClick(web.Event e) {
-    if (_covered || !mounted || !_reaches()) return;
+    if (_noClick || _covered || !mounted || !_reaches()) return;
     final t = e.target;
     if (t == null || !t.instanceOfString('Element')) return;
     final hit = (t as web.Element).closest('[data-a]');
