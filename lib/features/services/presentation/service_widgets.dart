@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../repositories/profile_repository.dart';
 import '../../../core/widgets/phone_hidden_note.dart';
@@ -148,96 +147,6 @@ class ServiceContactBar extends ConsumerStatefulWidget {
 class _ServiceContactBarState extends ConsumerState<ServiceContactBar> {
   bool _opening = false;
 
-  Future<void> _message() async {
-    if (askSignIn(context)) return; // a visitor signs in first (0107)
-    final owner = widget.p.ownerId;
-    if (owner == null) return;
-    setState(() => _opening = true);
-    try {
-      // The chat remembers this page (0100): both sides see which service /
-      // shop it is about.
-      final conv = await ref.read(groupRepositoryProvider).openServicePage(widget.p.id, owner);
-      ref.invalidate(conversationByIdProvider(conv.id));
-      if (mounted) context.pushOnce('/chat/${conv.id}');
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.s.t('chat_open_failed'))));
-      }
-    } finally {
-      if (mounted) setState(() => _opening = false);
-    }
-  }
-
-  /// WhatsApp number of the service (its WhatsApp field, else its phone),
-  /// digits only for wa.me; null if it has neither.
-  String? _waDigits() {
-    final raw = (widget.p.whatsapp ?? '').trim().isNotEmpty ? widget.p.whatsapp! : (widget.p.phone ?? '');
-    final d = raw.replaceAll(RegExp(r'[^0-9]'), '');
-    return d.length >= 7 ? d : null;
-  }
-
-  /// "Mesaj yaz": two choices — FreightLink chat and WhatsApp.
-  Future<void> _messageOptions(bool canChat) async {
-    if (askSignIn(context)) return; // a visitor signs in first (0107)
-    final s = widget.s;
-    final wa = _waDigits();
-    final me = ref.read(currentUserIdProvider);
-    final isMine = widget.p.ownerId != null && widget.p.ownerId == me;
-    await showModalBottomSheet<void>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Text(s.t('svc_msg_title'), style: Theme.of(ctx).textTheme.titleMedium),
-            ),
-            ListTile(
-              leading: Icon(Icons.chat_bubble_outline, color: AppColors.accent),
-              title: Text(s.t('svc_msg_in_app')),
-              subtitle: canChat
-                  ? null
-                  : Text(s.t(isMine ? 'svc_msg_own' : 'svc_msg_no_owner'),
-                      style: TextStyle(fontSize: 12, color: AppColors.textSoft)),
-              enabled: canChat,
-              onTap: canChat
-                  ? () {
-                      Navigator.of(ctx).pop();
-                      _message();
-                    }
-                  : null,
-            ),
-            ListTile(
-              leading: const Icon(Icons.forum_outlined, color: Color(0xFF25D366)),
-              title: Text(s.t('svc_msg_whatsapp')),
-              subtitle: wa == null
-                  ? Text(s.t('svc_msg_no_whatsapp'), style: TextStyle(fontSize: 12, color: AppColors.textSoft))
-                  : null,
-              enabled: wa != null,
-              onTap: wa == null
-                  ? null
-                  : () {
-                      Navigator.of(ctx).pop();
-                      launchUrl(Uri.parse('https://wa.me/$wa'), mode: LaunchMode.externalApplication);
-                    },
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _route() {
-    final p = widget.p;
-    showNavigationPicker(
-      context,
-      widget.s,
-      ChatLocation(url: 'https://maps.google.com/?q=${p.lat},${p.lng}', lat: p.lat, lng: p.lng),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final p = widget.p;
@@ -287,11 +196,13 @@ class _ServiceContactBarState extends ConsumerState<ServiceContactBar> {
           icon: Icons.chat_bubble_outline,
           label: s.t('svc_message'),
           // Always active: a short choice — in-app chat or WhatsApp.
-          onTap: _opening ? null : () => _messageOptions(canMessage),
+          onTap: _opening ? null : () => serviceMessageOptions(context, ref, p, s, canChat: canMessage, onOpening: (v) {
+            if (mounted) setState(() => _opening = v);
+          }),
         ),
         const SizedBox(width: 6),
         // No map position → no route to a fake point.
-        btn(icon: Icons.directions, label: s.t('svc_route'), onTap: hasRealCoords(widget.p.lat, widget.p.lng) ? _route : null),
+        btn(icon: Icons.directions, label: s.t('svc_route'), onTap: hasRealCoords(widget.p.lat, widget.p.lng) ? () => openServiceRoute(context, p, s) : null),
       ],
     );
     if (!hidden || widget.dense) return row;
@@ -380,4 +291,94 @@ class ServiceReviewRow extends ConsumerWidget {
         ),
     ]);
   }
+}
+
+/// The page's chat; [onOpening] = it is being opened.
+Future<void> _openServiceChat(BuildContext context, WidgetRef ref, ServiceProvider p, AppStrings s, ValueChanged<bool> onOpening) async {
+  if (askSignIn(context)) return; // a visitor signs in first (0107)
+  final owner = p.ownerId;
+  if (owner == null) return;
+  onOpening(true);
+  try {
+    // The chat remembers this page (0100): both sides see which service /
+    // shop it is about.
+    final conv = await ref.read(groupRepositoryProvider).openServicePage(p.id, owner);
+    ref.invalidate(conversationByIdProvider(conv.id));
+    if (context.mounted) context.pushOnce('/chat/${conv.id}');
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('chat_open_failed'))));
+    }
+  } finally {
+    onOpening(false);
+  }
+}
+
+/// WhatsApp number of the service (its WhatsApp field, else its phone),
+/// digits only for wa.me; null if it has neither.
+String? _waDigits(ServiceProvider p) {
+  final raw = (p.whatsapp ?? '').trim().isNotEmpty ? p.whatsapp! : (p.phone ?? '');
+  final d = raw.replaceAll(RegExp(r'[^0-9]'), '');
+  return d.length >= 7 ? d : null;
+}
+
+/// "Mesaj yaz": two choices — FreightLink chat and WhatsApp.
+Future<void> serviceMessageOptions(BuildContext context, WidgetRef ref, ServiceProvider p, AppStrings s,
+    {required bool canChat, required ValueChanged<bool> onOpening}) async {
+  if (askSignIn(context)) return; // a visitor signs in first (0107)
+  final wa = _waDigits(p);
+  final me = ref.read(currentUserIdProvider);
+  final isMine = p.ownerId != null && p.ownerId == me;
+  await showModalBottomSheet<void>(
+    context: context,
+    builder: (ctx) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Text(s.t('svc_msg_title'), style: Theme.of(ctx).textTheme.titleMedium),
+          ),
+          ListTile(
+            leading: Icon(Icons.chat_bubble_outline, color: AppColors.accent),
+            title: Text(s.t('svc_msg_in_app')),
+            subtitle: canChat
+                ? null
+                : Text(s.t(isMine ? 'svc_msg_own' : 'svc_msg_no_owner'),
+                    style: TextStyle(fontSize: 12, color: AppColors.textSoft)),
+            enabled: canChat,
+            onTap: canChat
+                ? () {
+                    Navigator.of(ctx).pop();
+                    _openServiceChat(context, ref, p, s, onOpening);
+                  }
+                : null,
+          ),
+          ListTile(
+            leading: const Icon(Icons.forum_outlined, color: Color(0xFF25D366)),
+            title: Text(s.t('svc_msg_whatsapp')),
+            subtitle: wa == null
+                ? Text(s.t('svc_msg_no_whatsapp'), style: TextStyle(fontSize: 12, color: AppColors.textSoft))
+                : null,
+            enabled: wa != null,
+            onTap: wa == null
+                ? null
+                : () {
+                    Navigator.of(ctx).pop();
+                    launchUrl(Uri.parse('https://wa.me/$wa'), mode: LaunchMode.externalApplication);
+                  },
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    ),
+  );
+}
+
+void openServiceRoute(BuildContext context, ServiceProvider p, AppStrings s) {
+  showNavigationPicker(
+    context,
+    s,
+    ChatLocation(url: 'https://maps.google.com/?q=${p.lat},${p.lng}', lat: p.lat, lng: p.lng),
+  );
 }

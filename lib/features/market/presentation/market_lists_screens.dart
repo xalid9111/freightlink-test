@@ -5,6 +5,7 @@ import '../../../core/localization/locale_controller.dart';
 import '../../../core/router/safe_navigation.dart';
 import '../../../core/theme/app_theme.dart';
 import '../domain/market_models.dart';
+import '../../browser_pages/pages_part.dart';
 import 'market_card.dart';
 import 'market_home_screen.dart' show openNewMarketAd;
 import 'market_providers.dart';
@@ -18,6 +19,18 @@ class MyMarketListingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(stringsProvider);
     final async = ref.watch(myMarketListingsProvider);
+    // Scrolled by the phone's own browser (the admins' trial, 28.12.2026).
+    if (browserPagesOn(context, ref)) {
+      return Scaffold(
+        appBar: AppBar(title: Text(s.t('mk_my_ads'))),
+        body: browserMyAds(
+          strings: s,
+          ads: async,
+          onNew: () => openNewMarketAd(context, ref, s),
+          onRefresh: () async => ref.invalidate(myMarketListingsProvider),
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: Text(s.t('mk_my_ads'))),
       floatingActionButton: FloatingActionButton.extended(
@@ -93,6 +106,14 @@ class MyMarketListingsScreen extends ConsumerWidget {
   }
 }
 
+Color marketStatusColor(MarketStatus status) => switch (status) {
+      MarketStatus.active => AppColors.online,
+      MarketStatus.pending => AppColors.blue,
+      MarketStatus.rejected || MarketStatus.inactive => AppColors.danger,
+      MarketStatus.sold => kVipGold,
+      MarketStatus.draft => AppColors.textSoft,
+    };
+
 class _StatusChip extends StatelessWidget {
   final MarketStatus status;
   final String label;
@@ -100,13 +121,7 @@ class _StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = switch (status) {
-      MarketStatus.active => AppColors.online,
-      MarketStatus.pending => AppColors.blue,
-      MarketStatus.rejected || MarketStatus.inactive => AppColors.danger,
-      MarketStatus.sold => kVipGold,
-      MarketStatus.draft => AppColors.textSoft,
-    };
+    final color = marketStatusColor(status);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(10)),
