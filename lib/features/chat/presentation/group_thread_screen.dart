@@ -83,9 +83,10 @@ class _GroupThreadScreenState extends ConsumerState<GroupThreadScreen> {
     final members = ref.watch(groupMembersProvider(widget.groupId)).valueOrNull ?? const <GroupMember>[];
     final raw = ref.watch(groupMessagesProvider((widget.groupId, _pageLimit)));
     _loadingOlder = raw.isLoading;
-    // While a bigger page loads the messages already shown stay.
+    // While a bigger page loads, or the connection has dropped (it comes back
+    // by itself), the messages already shown stay.
     if (raw.valueOrNull != null) _last = raw.valueOrNull;
-    final messagesAsync = raw.isLoading && _last != null ? AsyncData(_last!) : raw;
+    final messagesAsync = (raw.isLoading || raw.hasError) && _last != null ? AsyncData(_last!) : raw;
 
     // Mark the group read whenever new messages are on screen.
     ref.listen<AsyncValue<List<GroupMessage>>>(groupMessagesProvider((widget.groupId, _pageLimit)), (_, next) {

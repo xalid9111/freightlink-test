@@ -410,6 +410,7 @@ class _ResumeRefresherState extends ConsumerState<ResumeRefresher> {
     _last = now;
     ref.invalidate(myConversationsProvider);
     ref.invalidate(conversationMessagesProvider);
+    ref.invalidate(groupMessagesProvider); // an open group chat too
     ref.invalidate(conversationByIdProvider);
     ref.invalidate(receivedMessagesProvider); // drives both unread badges
     ref.read(newItemsProvider.notifier).refresh(); // TIRPark / TIR Bazarı counts
