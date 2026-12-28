@@ -141,6 +141,15 @@
     return true;
   };
 
+  // 4b) The drawing engine (CanvasKit) broke down (owner, 28.12.2026): its
+  //     memory is damaged and nothing can be drawn until the page is loaded
+  //     again. AutoFix asks here (max once in 2 minutes, so it never loops).
+  window.flEngineReloadAllowed = function () { return onceIn('fl_engine_reload', 2 * 60 * 1000); };
+  window.flEngineMemoryMb = function () {
+    var ck = window.flutterCanvasKit;
+    return ck && ck.HEAPU8 ? Math.round(ck.HEAPU8.length / 1048576) : 0;
+  };
+
   // 5) iPhone Home Screen app: after the on-screen keyboard closes iOS can
   //    leave the page scrolled by a few pixels; the picture then no longer
   //    matches where taps land (a button reacts only above it). Put the

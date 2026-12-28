@@ -23,7 +23,8 @@ import '../../features/cargo/presentation/providers/cargo_feed_pager.dart';
 /// * Runs only pre-defined, limited recoveries by itself: retry a failed
 ///   read (max 2× in 2 min, with backoff), re-subscribe chats (max 3× in
 ///   5 min), refresh an expired session (max 1× in 2 min), free image
-///   memory after repeated freezes. Nothing writes or deletes user data.
+///   memory after repeated freezes, load the page again once when the
+///   drawing engine broke down (max 1× in 2 min). Nothing writes or deletes user data.
 /// * Sends a compact, de-duplicated report to the server
 ///   (autofix_report, migration 0034) for the admin panel.
 /// * Applies the admin's "Problemi həll et" commands (reconnect /
@@ -64,6 +65,11 @@ class AutoFix {
   bool _pendingReload = false;
   bool _flushing = false;
   bool _inCapture = false;
+
+  /// The drawing engine broke down in this visit (isEngineCrash).
+  bool _engineDead = false;
+  final DateTime _startedAt = DateTime.now();
+  int _comebacks = 0;
 
   /// Call once, after WidgetsFlutterBinding.ensureInitialized().
   void install() {
@@ -146,6 +152,10 @@ class AutoFix {
       final text = detail == null ? error.toString() : '$error\n$detail';
       final classified = classifyError(error.runtimeType.toString(), text, messaging: messaging);
       final kind = forceKind ?? classified.kind;
+      final engine = classified.code == kEngineCrash;
+      // One breakdown is one record (owner, 28.12.2026: 28 records of one
+      // moment): what cannot be laid out / drawn after it is only its echo.
+      if (_engineDead && kind == AutoFixKind.runtime) return;
       final stackText = stack?.toString() ?? '';
       final loc = parseAppFrame(stackText);
       // Minified release build → no readable frame: use the screen file of
@@ -159,13 +169,18 @@ class AutoFix {
         reportAuthLinkProblem();
         fixed = true;
       }
+      if (engine) {
+        _engineDead = true;
+        fixed = platform.engineReloadAllowed();
+      }
       breadcrumb('✖ $kind ${classified.code}${source == null ? '' : ' ($source)'}');
-      final fp = fingerprintFor(kind, classified.code, classified.message, route: _route, file: loc?.file, line: loc?.line);
+      final message = engine ? '${classified.message}\n${_engineFacts()}' : classified.message;
+      final fp = fingerprintFor(kind, classified.code, engine ? 'engine' : classified.message, route: _route, file: loc?.file, line: loc?.line);
       Map<String, dynamic> report() => {
           'fingerprint': fp,
           'kind': kind,
           'code': classified.code,
-          'message': classified.message,
+          'message': message,
           'file': file,
           'line': loc?.line,
           'stack': stackText.length > 4000 ? stackText.substring(0, 4000) : stackText,
@@ -196,12 +211,42 @@ class AutoFix {
         if (_queue.length >= 30) _queue.remove(_queue.keys.first);
         _queue[fp] = report();
       }
-      if (_queue.length >= 10) unawaited(flush());
+      if (engine) {
+        unawaited(_reportThenReload(reload: fixed));
+      } else if (_queue.length >= 10) {
+        unawaited(flush());
+      }
     } catch (_) {
       // AutoFix must never break the app.
     } finally {
       _inCapture = false;
     }
+  }
+
+  /// What helps to find why the engine broke down: its memory, how long the
+  /// page was open and whether it had come back from the background.
+  String _engineFacts() {
+    final now = DateTime.now();
+    final mb = platform.engineMemoryMb();
+    return 'engine memory=${mb == null ? '?' : '${mb}MB'} '
+        'open=${now.difference(_startedAt).inSeconds}s '
+        'back=${_comebacks == 0 ? '-' : '${now.difference(_shownAt).inSeconds}s'} comebacks=$_comebacks';
+  }
+
+  /// The report first (at most 3 s), then the page once again — only then does
+  /// the engine work (at most once in 2 minutes, web/pwa_guard.js).
+  Future<void> _reportThenReload({required bool reload}) async {
+    try {
+      await flush().timeout(const Duration(seconds: 3));
+    } catch (_) {}
+    if (reload) {
+      platform.reloadPage();
+      return;
+    }
+    // Broken again too soon after a reload: once the 2 minutes are over.
+    Timer(const Duration(seconds: 121), () {
+      if (platform.engineReloadAllowed()) platform.reloadPage();
+    });
   }
 
   /// Adds a held report to the queue, joining the counts of the same problem.
@@ -328,6 +373,7 @@ class AutoFix {
   // ---- lifecycle ----------------------------------------------------------
 
   void _onShow() {
+    if (!_visible) _comebacks++;
     _visible = true;
     _shownAt = DateTime.now();
     _lastBeat = _shownAt;

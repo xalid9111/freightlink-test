@@ -1734,6 +1734,15 @@ files to the owner separately (they are run by hand in the SQL editor).
   (Flutter's sliver list clears a moved child's layoutOffset for that frame).
   The page is a SingleChildScrollView + Column now, same look
   (admin_cover_tooltip_test.dart).
+  The drawing engine's breakdown (owner's report, 27.12.2026, "Beli"
+  28.12.2026: 28 records of one moment on an iPhone — a WebAssembly trap in
+  CanvasKit's own malloc / free, then "RenderBox was not laid out" for every
+  card; what damaged its memory is unknown): isEngineCrash → one record
+  (engine_crash, with the engine's memory in MB, how long the page was open and
+  the way back from the background), its echoes are left out; the report leaves
+  (≤ 3 s), then the page loads again by itself, at most once in 2 minutes
+  (flEngineReloadAllowed, pwa_guard.js; broken again sooner = when they are over). Checked in Chromium with the same
+  error put into the engine (autofix_engine_crash_test.dart).
 - Back swipe order (owner, 15.11.2026, Home Screen app): a swipe always goes
   ONE STEP BACK through the pages in the order they were opened (Şifrəni
   dəyiş → Şəxsi məlumatlarım → Profil → …), never forward: web/pwa_guard.js

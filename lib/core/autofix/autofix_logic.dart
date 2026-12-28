@@ -37,6 +37,26 @@ class ErrorInfo {
 
 String _short(String s, int max) => s.length <= max ? s : s.substring(0, max);
 
+/// The code of a drawing-engine breakdown in Admin → AutoFix.
+const kEngineCrash = 'engine_crash';
+
+/// A WebAssembly trap in the drawing engine (owner's report, 27.12.2026,
+/// iPhone: "RuntimeError: Out of bounds memory access" inside CanvasKit's own
+/// malloc / free). Its memory is damaged from then on: no text can be laid out
+/// and the page stays broken until it is loaded again. Safari's, Chrome's and
+/// Firefox's words for it; a JavaScript error never says "RuntimeError:".
+bool isEngineCrash(String text) {
+  final t = text.toLowerCase();
+  if (!t.contains('runtimeerror:')) return false;
+  return t.contains('out of bounds') ||
+      t.contains('aborted') ||
+      t.contains('unreachable') ||
+      t.contains('call_indirect') ||
+      t.contains('null function') ||
+      t.contains('signature mismatch') ||
+      t.contains('unaligned access');
+}
+
 /// Classifies an error from its type name and text. [typeName] is the
 /// runtime type as a string (may be minified in release builds, so the
 /// text is checked too). [messaging] = it came from a chat stream.
@@ -58,6 +78,11 @@ ErrorInfo classifyError(String typeName, String text, {bool messaging = false}) 
       t.contains('flow_state_not_found') ||
       t.contains('flow_state_expired')) {
     return ErrorInfo(kind: AutoFixKind.auth, code: 'auth_link', message: _short(text, 1000), transient: false);
+  }
+
+  // The drawing engine (CanvasKit, WebAssembly) broke down: isEngineCrash.
+  if (isEngineCrash(text)) {
+    return ErrorInfo(kind: AutoFixKind.runtime, code: kEngineCrash, message: _short(text, 1000), transient: false);
   }
 
   // A picked file the browser could not read back (AutoFix, 04.12.2026:

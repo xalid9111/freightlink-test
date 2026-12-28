@@ -12,6 +12,12 @@ external JSBoolean _hidden();
 @JS('flFreshReload')
 external JSBoolean _freshReload();
 
+@JS('flEngineReloadAllowed')
+external JSBoolean _engineReloadAllowed();
+
+@JS('flEngineMemoryMb')
+external JSNumber _engineMemoryMb();
+
 String userAgent() {
   try {
     return _ua().toDart;
@@ -41,5 +47,25 @@ bool freshReload() {
     return _freshReload().toDart;
   } catch (_) {
     return false;
+  }
+}
+
+/// May the page be loaded again after the drawing engine broke down (at most
+/// once in 2 minutes, web/pwa_guard.js)? Asking counts as the one time.
+bool engineReloadAllowed() {
+  try {
+    return _engineReloadAllowed().toDart;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// The drawing engine's memory in MB, null when it cannot be read.
+int? engineMemoryMb() {
+  try {
+    final mb = _engineMemoryMb().toDartInt;
+    return mb > 0 ? mb : null;
+  } catch (_) {
+    return null;
   }
 }
