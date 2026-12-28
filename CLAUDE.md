@@ -2296,6 +2296,22 @@ files to the owner separately (they are run by hand in the SQL editor).
   second; first open the same, coming back to the tab ~0.08 s later at CPU ×4
   without a graphics card (the second drawing layer every such page has)
   (browser_chats_test.dart).
+  The inside of a chat too, a person's and a group's (owner, 28.12.2026,
+  "Bəli, söhbətin içini yeni üsula keçirməyə başla"; the same switch):
+  features/chat/presentation/browser_thread, its own part read ahead after
+  Mesajlar's. Only the messages; the header, the writing field and the menu
+  stay the classic ones. The box is anchored to its end (column-reverse) and
+  stands ready with the wait sign while the messages are on their way (else
+  opening was ~0.2 s slower at CPU ×4; now ~0.05 s). 40 rows are written at
+  first, the loaded ones 60 at a time as the top comes near, then the archive
+  (300) as before. His idea of loading 10 at a time was measured first: 10 and
+  300 messages scroll alike in the classic chat (17 / 17–18 frames), so the
+  drawing was the cause, not the count. Measured (30 frames held): 56 against
+  17–18 a second (browser_thread_test.dart).
+  A dropped connection in a group (owner, 28.12.2026, "qrup problemini də
+  düzəlt"; for EVERYBODY): an open group chat keeps its messages instead of
+  "could not load" and is joined again by itself like a person's chat (AutoFix
+  reconnect, coming back to the app) (group_chat_drop_test.dart).
   For EVERYBODY (his picture: "resim kartlari gorunmesin"): the phone's ad page
   shows no small pictures under the big one; the computer keeps them.
 - Login page (owner, 27.12.2026: "x işləmir"): ✕ and the language button lie

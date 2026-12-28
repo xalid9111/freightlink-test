@@ -26,10 +26,14 @@ import '../../../core/layout/desktop_layout.dart';
 import '../../cargo/presentation/browser_loads/browser_loads_switch.dart';
 import '../../cargo/presentation/browser_loads/browser_part.dart';
 import 'browser_chats/browser_chats_page.dart' deferred as browser;
+import 'browser_thread/browser_thread_part.dart' show warmBrowserThreadPage;
 import 'conversation_thread_screen.dart' show chatPageLabel;
 
 /// The browser-scrolled list's part, read ahead from the Yüklər page.
-void warmBrowserChatsPage() => BrowserPart.warm('chats', browser.loadLibrary);
+void warmBrowserChatsPage() => BrowserPart.warm('chats', _loadBrowserChats);
+
+/// … and after it the part a chat opens with.
+Future<void> _loadBrowserChats() => browser.loadLibrary().then((_) => warmBrowserThreadPage());
 
 /// Bottom-nav "Messages" tab: search box on top, then groups and chats
 /// (newest activity first). Typing a name filters the list AND shows
@@ -300,7 +304,7 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
       body: !isDesktopLayout(context) && ref.watch(browserLoadsOnProvider)
           ? BrowserPart(
               name: 'chats',
-              load: browser.loadLibrary,
+              load: _loadBrowserChats,
               builder: (_) => browser.BrowserChatsPage(
                 strings: strings,
                 rows: [

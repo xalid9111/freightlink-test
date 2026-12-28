@@ -23,6 +23,9 @@ import 'widgets/location_message.dart';
 import 'widgets/message_actions.dart';
 import 'widgets/people_picker.dart';
 import '../../../core/router/safe_navigation.dart';
+import '../../../core/layout/desktop_layout.dart';
+import '../../cargo/presentation/browser_loads/browser_loads_switch.dart';
+import 'browser_thread/browser_thread_part.dart';
 
 /// Real-time group chat: same input bar as 1-to-1 chats (text, photo,
 /// file, voice, location); each message from others shows the sender.
@@ -80,9 +83,10 @@ class _GroupThreadScreenState extends ConsumerState<GroupThreadScreen> {
     final members = ref.watch(groupMembersProvider(widget.groupId)).valueOrNull ?? const <GroupMember>[];
     final raw = ref.watch(groupMessagesProvider((widget.groupId, _pageLimit)));
     _loadingOlder = raw.isLoading;
-    // While a bigger page loads the messages already shown stay.
+    // While a bigger page loads, or the connection has dropped (it comes back
+    // by itself), the messages already shown stay.
     if (raw.valueOrNull != null) _last = raw.valueOrNull;
-    final messagesAsync = raw.isLoading && _last != null ? AsyncData(_last!) : raw;
+    final messagesAsync = (raw.isLoading || raw.hasError) && _last != null ? AsyncData(_last!) : raw;
 
     // Mark the group read whenever new messages are on screen.
     ref.listen<AsyncValue<List<GroupMessage>>>(groupMessagesProvider((widget.groupId, _pageLimit)), (_, next) {
@@ -93,6 +97,7 @@ class _GroupThreadScreenState extends ConsumerState<GroupThreadScreen> {
       }
     });
 
+    final browserOn = !isDesktopLayout(context) && ref.watch(browserLoadsOnProvider);
     return Scaffold(
       backgroundColor: ChatColors.background,
       appBar: AppBar(
@@ -138,7 +143,18 @@ class _GroupThreadScreenState extends ConsumerState<GroupThreadScreen> {
             Expanded(
               child: ChatWallpaper(
               child: messagesAsync.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () => browserOn
+                    ? BrowserThread(
+                        strings: strings,
+                        group: true,
+                        loading: true,
+                        rows: const [],
+                        hasOlder: false,
+                        onOlder: _loadOlder,
+                        incoming: const [],
+                        onHold: (_) {},
+                      )
+                    : const Center(child: CircularProgressIndicator()),
                 error: (_, __) => Center(child: Text(strings.t('home_error_loading'))),
                 data: (all) {
                   // "Delete for me" / "delete chat" only hide from my view (0031).
@@ -153,6 +169,36 @@ class _GroupThreadScreenState extends ConsumerState<GroupThreadScreen> {
                   final sorted = [...messages]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
                   // A full page = older messages may be in the archive.
                   final hasOlder = all.length >= _pageLimit;
+                  // The admins' trial, as in a person's chat.
+                  if (browserOn) {
+                    return BrowserThread(
+                        strings: strings,
+                        group: true,
+                        rows: [
+                          for (final (i, m) in sorted.indexed) ...[
+                            if (i == 0 || !ChatDateChip.sameDay(sorted[i - 1].createdAt, m.createdAt)) ThreadDay(m.createdAt),
+                            ThreadMessage(m.asMessage(),
+                                mine: m.senderId == me,
+                                deleted: deletedForAll(m.id, m.isDeleted, localDel),
+                                showSender: m.senderId != me && (i == 0 || sorted[i - 1].senderId != m.senderId)),
+                          ],
+                        ],
+                        hasOlder: hasOlder,
+                        onOlder: _loadOlder,
+                        incoming: [for (final m in sorted) if (m.senderId != me) m.id],
+                        onHold: (r) => showMessageActions(
+                          context: context,
+                          ref: ref,
+                          strings: strings,
+                          messageId: r.message.id,
+                          kind: 'group',
+                          isMine: r.mine,
+                          isDeleted: r.deleted,
+                          senderId: r.message.senderId,
+                          text: r.message.message,
+                        ),
+                    );
+                  }
                   return ChatJumpToLatest(
                     controller: _scrollCtrl,
                     tooltip: strings.t('chat_jump_latest'),

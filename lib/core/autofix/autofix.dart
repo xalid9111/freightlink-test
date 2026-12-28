@@ -314,6 +314,7 @@ class AutoFix {
       p == myGroupMessagesProvider ||
       p == myMembershipsProvider ||
       p.from == conversationMessagesProvider ||
+      p.from == groupMessagesProvider ||
       p.from == conversationByIdProvider;
 
   /// Same refresh the app does after coming back from the background.
@@ -326,6 +327,7 @@ class AutoFix {
     try {
       c.invalidate(myConversationsProvider);
       c.invalidate(conversationMessagesProvider);
+      c.invalidate(groupMessagesProvider);
       c.invalidate(conversationByIdProvider);
       c.invalidate(receivedMessagesProvider);
       c.invalidate(myGroupMessagesProvider);

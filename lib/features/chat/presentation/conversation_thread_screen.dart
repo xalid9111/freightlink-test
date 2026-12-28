@@ -26,6 +26,9 @@ import 'widgets/location_message.dart';
 import 'widgets/message_actions.dart';
 import '../../../core/router/safe_navigation.dart';
 import '../../../core/notify/web_push.dart';
+import '../../../core/layout/desktop_layout.dart';
+import '../../cargo/presentation/browser_loads/browser_loads_switch.dart';
+import 'browser_thread/browser_thread_part.dart';
 
 /// ONE thread per person (WhatsApp-style).
 ///
@@ -299,6 +302,7 @@ class _ConversationThreadScreenState extends ConsumerState<ConversationThreadScr
       rows.add(m);
     }
 
+    final browserOn = !isDesktopLayout(context) && ref.watch(browserLoadsOnProvider);
     return Scaffold(
       backgroundColor: ChatColors.background,
       appBar: AppBar(
@@ -399,12 +403,49 @@ class _ConversationThreadScreenState extends ConsumerState<ConversationThreadScr
               ChatPageBanner(conversation: c, strings: strings),
             Expanded(
               child: ChatWallpaper(
-                child: loading
+                child: loading && !browserOn
                   ? const Center(child: CircularProgressIndicator())
                   : (anyError && !anyData)
                       ? Center(child: Text(strings.t('home_error_loading')))
-                      : rows.isEmpty
+                      : rows.isEmpty && !loading
                           ? Center(child: Text(strings.t('messages_empty_title')))
+                          // The admins' trial (owner, 28.12.2026): scrolled by
+                          // the phone's own browser. Everybody else below.
+                          : browserOn
+                          ? BrowserThread(
+                                strings: strings,
+                                loading: loading,
+                                rows: [
+                                  for (final row in rows)
+                                    if (row is ConversationWithCargo)
+                                      ThreadTopic(
+                                        id: row.conversation.id,
+                                        label: _topicLabel(row, strings, lang),
+                                        isLoad: row.conversation.cargoId != null,
+                                        selected: row.conversation.id == target,
+                                      )
+                                    else if (row is DateTime)
+                                      ThreadDay(row)
+                                    else if (row is MessageModel)
+                                      ThreadMessage(row,
+                                          mine: me != null && row.senderId == me, deleted: deletedForAll(row.id, row.isDeleted, localDel)),
+                                ],
+                                hasOlder: hasOlder,
+                                onOlder: _loadOlder,
+                                incoming: [for (final m in merged) if (m.senderId != me) m.id],
+                                onTopic: (id) => setState(() => _picked = id),
+                                onHold: (r) => showMessageActions(
+                                  context: context,
+                                  ref: ref,
+                                  strings: strings,
+                                  messageId: r.message.id,
+                                  kind: 'direct',
+                                  isMine: r.mine,
+                                  isDeleted: r.deleted,
+                                  senderId: r.message.senderId,
+                                  text: r.message.message,
+                                ),
+                            )
                           // WhatsApp-style: oldest at the top, newest at the
                           // bottom; `reverse: true` keeps the view anchored to
                           // the bottom, so index 0 = newest row.

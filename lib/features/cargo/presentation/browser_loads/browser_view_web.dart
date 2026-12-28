@@ -42,6 +42,15 @@ class BrowserPageView extends StatefulWidget {
   /// out of view (TIR Bazarı's "Filtrlər").
   final String? floating;
   final String? floatAfter;
+
+  /// … or once the page has gone this far from where it began (a chat's ⌄);
+  /// [onPast] is told each time that changes.
+  final double? floatPast;
+  final ValueChanged<bool>? onPast;
+
+  /// What moves while the HTML stays (a voice message's time and line):
+  /// written into its [data-text] / [data-fill].
+  final Map<String, ({String text, double fill})> live;
   const BrowserPageView({
     super.key,
     required this.css,
@@ -58,6 +67,9 @@ class BrowserPageView extends StatefulWidget {
     this.cls = '',
     this.floating,
     this.floatAfter,
+    this.floatPast,
+    this.onPast,
+    this.live = const {},
   });
 
   @override
@@ -72,7 +84,7 @@ class _BrowserPageViewState extends State<BrowserPageView> {
   String? _floatHtml;
   web.ResizeObserver? _size;
   Timer? _still;
-  bool _scrolling = false, _covered = false, _away = false;
+  bool _scrolling = false, _covered = false, _away = false, _past = false;
   double _top = 0;
 
   // Pulled down to refresh: where the finger began (null = not a pull).
@@ -424,6 +436,8 @@ class _BrowserPageViewState extends State<BrowserPageView> {
   void _onScroll() {
     final scr = _scr!;
     if (_away || scr.clientHeight == 0) return;
+    // Gone more than a hair: the finger scrolls, it does not hold a row down.
+    if ((scr.scrollTop - _top).abs() > 2) _held?.cancel();
     _top = scr.scrollTop;
     if (widget.day) _white!.style.opacity = '${(_top / 260).clamp(0.0, 1.0)}';
     if (!_scrolling) {
@@ -441,6 +455,18 @@ class _BrowserPageViewState extends State<BrowserPageView> {
 
   /// Shows [BrowserPageView.floating] while the line it repeats is out of view.
   void _floats() {
+    final past = widget.floatPast;
+    if (past != null) {
+      final now = _top.abs() > past;
+      if (now == _past) return;
+      _past = now;
+      _float?.classList.toggle('on', now);
+      // Never while Flutter is building.
+      scheduleMicrotask(() {
+        if (mounted) widget.onPast?.call(now);
+      });
+      return;
+    }
     final line = _blocks[widget.floatAfter]?.el;
     _float?.classList.toggle('on', line != null && _top > line.offsetTop + line.offsetHeight);
   }
@@ -452,7 +478,8 @@ class _BrowserPageViewState extends State<BrowserPageView> {
     if (scr == null || scr.clientHeight == 0) return;
     final more = _in!.querySelector('[data-more]');
     if (more == null || (!scrolled && more.getAttribute('data-more') == 'scroll')) return;
-    if (scr.scrollHeight - scr.scrollTop - scr.clientHeight < _ahead) {
+    // A page that begins at its end (a chat) counts its way up below zero.
+    if (scr.scrollHeight - scr.scrollTop.abs() - scr.clientHeight < _ahead) {
       // Never while Flutter is building.
       scheduleMicrotask(() {
         if (mounted) widget.onNearEnd();
@@ -468,6 +495,7 @@ class _BrowserPageViewState extends State<BrowserPageView> {
     if (hit == null) return;
     final action = hit.getAttribute('data-a')!;
     if (action == 'step') return _stepAd(int.parse(hit.getAttribute('data-v')!));
+    if (action == 'to-end') return _toEnd();
     if (action == 'photo-now') return widget.onTap('photo', '$_ad');
     if (action != 'top-list') widget.onTap(action, hit.getAttribute('data-v') ?? '');
     // The counters bring their list up ("carriers" also opens it: next frame).
@@ -475,6 +503,13 @@ class _BrowserPageViewState extends State<BrowserPageView> {
       _bringUp = true;
       action == 'top-list' ? _listUp() : WidgetsBinding.instance.addPostFrameCallback((_) => _listUp());
     }
+  }
+
+  /// Back to the newest message; a long way: most of it at once.
+  void _toEnd() {
+    final scr = _scr!;
+    if (scr.scrollTop.abs() > 3000) scr.scrollTop = scr.scrollTop.sign * 1200;
+    scr.scrollTo(web.ScrollToOptions(top: 0, behavior: 'smooth'));
   }
 
   /// While the list is still on its way the page is too short to go up to it:
@@ -555,6 +590,11 @@ class _BrowserPageViewState extends State<BrowserPageView> {
       if (_ad > 0 && el.querySelector('.ads') != null) _showAd();
       if (el.querySelector('.gal') != null) _nearPhotos();
     }
+    widget.live.forEach((id, at) {
+      final el = _blocks['m-$id']?.el;
+      el?.querySelector('[data-text]')?.textContent = at.text;
+      (el?.querySelector('[data-fill]') as web.HTMLElement?)?.style.width = '${(at.fill * 100).toStringAsFixed(1)}%';
+    });
     _fitAll(fresh);
     if (fresh.isNotEmpty) _listUp();
     _floats();
