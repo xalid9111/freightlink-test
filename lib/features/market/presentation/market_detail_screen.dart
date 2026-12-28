@@ -21,11 +21,17 @@ import '../../chat/presentation/widgets/call_options.dart';
 import '../../chat/presentation/widgets/location_message.dart';
 import '../data/market_repository.dart';
 import '../domain/market_models.dart';
+import '../../cargo/presentation/browser_loads/browser_loads_switch.dart';
+import '../../cargo/presentation/browser_loads/browser_part.dart';
+import 'browser_market/browser_ad_page.dart' deferred as browser;
 import 'market_card.dart';
 import 'market_narrow_layout.dart';
 import 'market_promo.dart';
 import 'market_providers.dart';
 import '../../../core/router/guest_access.dart';
+
+/// The browser-scrolled ad page's part, read ahead from the TIR Bazarı page.
+void warmBrowserAdPage() => BrowserPart.warm('ad', browser.loadLibrary);
 
 /// Elanın ətraflı səhifəsi (Şəkil 4) + bənzər elanlar (Şəkil 5).
 class MarketDetailScreen extends ConsumerStatefulWidget {
@@ -223,10 +229,10 @@ class _MarketDetailScreenState extends ConsumerState<MarketDetailScreen> {
       ) ==
       true;
 
-  void _fullscreen(MarketListing l) {
+  void _fullscreen(MarketListing l, [int? at]) {
     Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(
       fullscreenDialog: true,
-      builder: (_) => _PhotoViewer(photos: l.photos, initial: _page),
+      builder: (_) => _PhotoViewer(photos: l.photos, initial: at ?? _page),
     ));
   }
 
@@ -266,6 +272,23 @@ class _MarketDetailScreenState extends ConsumerState<MarketDetailScreen> {
         ? '—'
         : [place.cityLabel(lang), if ((l.country ?? '').isNotEmpty) place.countryLabel(lang)].join(', ');
     final (agoKey, agoN) = marketAgo(l.publishedAt ?? l.createdAt);
+    // Owner, 27.12.2026: behind the admin's trial switch the page is scrolled
+    // by the phone's own browser. Everybody else has the page below.
+    if (!isDesktopLayout(context) && ref.watch(browserLoadsOnProvider)) {
+      return BrowserPart(
+        name: 'ad',
+        load: browser.loadLibrary,
+        builder: (_) => browser.BrowserAdPage(
+          l: l,
+          isOwner: isOwner,
+          signedIn: me != null,
+          place: placeText,
+          views: _views ?? l.views,
+          onPhoto: (i) => _fullscreen(l, i),
+          onReport: () => _report(s, l),
+        ),
+      );
+    }
     final head = _head(context, s, l, isOwner, placeText, agoKey, agoN);
     final rest = _rest(context, s, l, isOwner, placeText, signedIn: me != null);
     if (isDesktopLayout(context)) return _desktopBody(s, l, me, head, rest);
@@ -277,7 +300,6 @@ class _MarketDetailScreenState extends ConsumerState<MarketDetailScreen> {
           padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
           child: _gallery(l),
         ),
-        if (l.photos.length > 1) _thumbs(l),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -304,7 +326,7 @@ class _MarketDetailScreenState extends ConsumerState<MarketDetailScreen> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               _gallery(l, ratio: 16 / 9),
-              if (l.photos.length > 1) _thumbs(l, padding: const EdgeInsets.only(top: 8)),
+              if (l.photos.length > 1) _thumbs(l),
               const SizedBox(height: 16),
               _Specs(s: s, l: l, columns: 6),
               ...rest,
@@ -381,11 +403,12 @@ class _MarketDetailScreenState extends ConsumerState<MarketDetailScreen> {
             ),
           );
 
-  Widget _thumbs(MarketListing l, {EdgeInsets padding = const EdgeInsets.fromLTRB(12, 8, 12, 0)}) => SizedBox(
+  /// Computer only: on the phone the big picture is enough (owner, 27.12.2026).
+  Widget _thumbs(MarketListing l) => SizedBox(
             height: 74,
             child: MouseDragScroll(child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              padding: padding,
+              padding: const EdgeInsets.only(top: 8),
               itemCount: l.photos.length,
               separatorBuilder: (_, __) => const SizedBox(width: 8),
               itemBuilder: (_, i) => GestureDetector(
@@ -697,6 +720,41 @@ class _StatusBanner extends StatelessWidget {
   }
 }
 
+/// The ad's details as rows: key, sign, label, value.
+List<(String, IconData, String, String)> marketDetailSpecs(AppStrings s, MarketListing l) {
+  String? v(String x) => x == '—' ? null : x;
+  // One under the other with big icons (owner, 25.10.2026); only what the
+  // seller gave. Status only when on order — in stock is the usual case.
+  // A trailer has no engine (owner, 30.11.2026, 0139): new / used instead.
+  final engine = marketHasEngine(l.category);
+  final all = <(String, IconData, String, String?)>[
+    if (!engine && l.itemCondition != null)
+      ('condition', Icons.new_releases_outlined, s.t('mk_item_cond'), s.t('mk_cond_${l.itemCondition}')),
+    if (engine) ...[
+    ('mileage', Icons.add_road, s.t('mk_mileage_short'), v(marketKm(l.mileageKm))),
+    ('engine', Icons.settings_suggest_outlined, s.t('mk_engine_short'), l.engineL == null ? null : '${l.engineL} L'),
+    ('power', Icons.bolt, s.t('mk_power_short'), l.powerHp == null ? null : '${l.powerHp} ${s.t('mk_hp')}'),
+    ('gearbox', Icons.settings_outlined, s.t('mk_gearbox_short'), l.gearbox == null ? null : s.t('mk_gear_${l.gearbox}')),
+    ('fuel', Icons.local_gas_station_outlined, s.t('mk_fuel_short'), l.fuel == null ? null : s.t('mk_fuel_${l.fuel}')),
+    ],
+    ('year', Icons.calendar_month_outlined, s.t('mk_year'), l.year?.toString()),
+    // Body type only when the seller chose one (0064).
+    if (l.bodyType != null) ('body', Icons.local_shipping_outlined, s.t('mk_body_type'), s.t('mk_body_${l.bodyType}')),
+    // 0065.
+    if (l.onOrder) ('on-order', Icons.schedule_outlined, s.t('mk_availability'), s.t('mk_avail_on_order')),
+    if (l.axleFormula != null) ('axle', Icons.tire_repair_outlined, s.t('mk_axle_formula'), l.axleFormula),
+    if (l.equipment.isNotEmpty)
+      ('equipment', Icons.build_outlined, s.t('mk_equipment'), l.equipment.map((e) => s.t('mk_eq_$e')).join(', ')),
+    // 0140: dump body volume, barter, sale on credit.
+    if (l.bodyVolumeM3 != null) ('volume', Icons.view_in_ar_outlined, s.t('mk_volume'), '${l.bodyVolumeM3} m³'),
+    if (l.barter) ('barter', Icons.swap_horiz, s.t('mk_barter'), '✓'),
+    if (l.credit) ('credit', Icons.percent, s.t('mk_credit'), '✓'),
+    if (l.damaged != null)
+      ('damage', Icons.car_crash_outlined, s.t('mk_condition'), s.t(l.damaged! ? 'mk_damage_yes' : 'mk_damage_no')),
+  ];
+  return [for (final (key, icon, label, value) in all) if (value != null) (key, icon, label, value)];
+}
+
 class _Specs extends StatelessWidget {
   final AppStrings s;
   final MarketListing l;
@@ -705,38 +763,9 @@ class _Specs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    String? v(String x) => x == '—' ? null : x;
-    // One under the other with big icons (owner, 25.10.2026); only what the
-    // seller gave. Status only when on order — in stock is the usual case.
-    // A trailer has no engine (owner, 30.11.2026, 0139): new / used instead.
-    final engine = marketHasEngine(l.category);
-    final items = <(String, IconData, String, String?)>[
-      if (!engine && l.itemCondition != null)
-        ('condition', Icons.new_releases_outlined, s.t('mk_item_cond'), s.t('mk_cond_${l.itemCondition}')),
-      if (engine) ...[
-      ('mileage', Icons.add_road, s.t('mk_mileage_short'), v(marketKm(l.mileageKm))),
-      ('engine', Icons.settings_suggest_outlined, s.t('mk_engine_short'), l.engineL == null ? null : '${l.engineL} L'),
-      ('power', Icons.bolt, s.t('mk_power_short'), l.powerHp == null ? null : '${l.powerHp} ${s.t('mk_hp')}'),
-      ('gearbox', Icons.settings_outlined, s.t('mk_gearbox_short'), l.gearbox == null ? null : s.t('mk_gear_${l.gearbox}')),
-      ('fuel', Icons.local_gas_station_outlined, s.t('mk_fuel_short'), l.fuel == null ? null : s.t('mk_fuel_${l.fuel}')),
-      ],
-      ('year', Icons.calendar_month_outlined, s.t('mk_year'), l.year?.toString()),
-      // Body type only when the seller chose one (0064).
-      if (l.bodyType != null) ('body', Icons.local_shipping_outlined, s.t('mk_body_type'), s.t('mk_body_${l.bodyType}')),
-      // 0065.
-      if (l.onOrder) ('on-order', Icons.schedule_outlined, s.t('mk_availability'), s.t('mk_avail_on_order')),
-      if (l.axleFormula != null) ('axle', Icons.tire_repair_outlined, s.t('mk_axle_formula'), l.axleFormula),
-      if (l.equipment.isNotEmpty)
-        ('equipment', Icons.build_outlined, s.t('mk_equipment'), l.equipment.map((e) => s.t('mk_eq_$e')).join(', ')),
-      // 0140: dump body volume, barter, sale on credit.
-      if (l.bodyVolumeM3 != null) ('volume', Icons.view_in_ar_outlined, s.t('mk_volume'), '${l.bodyVolumeM3} m³'),
-      if (l.barter) ('barter', Icons.swap_horiz, s.t('mk_barter'), '✓'),
-      if (l.credit) ('credit', Icons.percent, s.t('mk_credit'), '✓'),
-      if (l.damaged != null)
-        ('damage', Icons.car_crash_outlined, s.t('mk_condition'), s.t(l.damaged! ? 'mk_damage_yes' : 'mk_damage_no')),
-    ].where((e) => e.$4 != null).toList();
+    final items = marketDetailSpecs(s, l);
     if (items.isEmpty) return const SizedBox.shrink();
-    final rows = [for (final (key, icon, label, value) in items) _row(key, icon, label, value!)];
+    final rows = [for (final (key, icon, label, value) in items) _row(key, icon, label, value)];
     // A computer has room for two lists side by side.
     final twoLists = columns > 3 && rows.length > 3;
     Widget list(List<Widget> r) => Column(mainAxisSize: MainAxisSize.min, children: [

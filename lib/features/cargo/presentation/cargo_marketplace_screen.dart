@@ -35,6 +35,7 @@ import 'providers/cargo_feed_pager.dart';
 import '../domain/vip_rows.dart';
 import '../../../core/widgets/country_picker.dart';
 import 'browser_loads/browser_loads_page.dart' deferred as browser;
+import 'cargo_detail_screen.dart' show warmBrowserLoadPage;
 import 'browser_loads/browser_loads_state.dart';
 import 'browser_loads/browser_loads_switch.dart';
 import '../../../core/router/safe_navigation.dart';
@@ -388,7 +389,9 @@ class _BrowserLoads extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FutureBuilder<void>(
-        future: _part ??= browser.loadLibrary().timeout(const Duration(seconds: 12)).catchError((Object _) {
+        future: _part ??= browser.loadLibrary().timeout(const Duration(seconds: 12)).then((_) {
+          warmBrowserLoadPage(); // not waited for
+        }).catchError((Object _) {
           _part = null;
           PerfFlags.browserFeed.value = false;
         }),

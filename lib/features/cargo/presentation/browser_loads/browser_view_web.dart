@@ -26,8 +26,8 @@ class BrowserPageView extends StatefulWidget {
   /// The end of the list is near and says that more follows (.wait[data-more]).
   final VoidCallback onNearEnd;
 
-  /// The page pulled down at its top and let go.
-  final Future<void> Function() onRefresh;
+  /// The page pulled down at its top and let go (null = not on this page).
+  final Future<void> Function()? onRefresh;
   final ValueChanged<bool> onScrolling;
 
   /// The page's own class beside "blp" (its look on top of the shared one).
@@ -46,7 +46,7 @@ class BrowserPageView extends StatefulWidget {
     required this.blocks,
     required this.onTap,
     required this.onNearEnd,
-    required this.onRefresh,
+    this.onRefresh,
     required this.onScrolling,
     this.cls = '',
     this.floating,
@@ -202,7 +202,7 @@ class _BrowserPageViewState extends State<BrowserPageView> {
   void _pullStart(web.TouchEvent e) {
     _bringUp = false;
     final t = e.touches.item(0);
-    _from = t == null || e.touches.length != 1 || _covered || _refreshing || _scr!.scrollTop > 0
+    _from = widget.onRefresh == null || t == null || e.touches.length != 1 || _covered || _refreshing || _scr!.scrollTop > 0
         ? null
         : (t.clientX.toDouble(), t.clientY.toDouble());
     _pulled = 0;
@@ -236,7 +236,7 @@ class _BrowserPageViewState extends State<BrowserPageView> {
     _showPull(1);
     _pull!.classList.add('go');
     // At least long enough to be seen; the list has its own wait sign.
-    Future.wait([widget.onRefresh(), Future<void>.delayed(const Duration(milliseconds: 700))])
+    Future.wait([widget.onRefresh!(), Future<void>.delayed(const Duration(milliseconds: 700))])
         .then<void>((_) {}, onError: (Object _) {})
         .whenComplete(() {
       _refreshing = false;
@@ -269,6 +269,34 @@ class _BrowserPageViewState extends State<BrowserPageView> {
     for (var i = 0; i < dots.length; i++) {
       (dots.item(i) as web.HTMLElement).classList.toggle('on', i == _ad);
     }
+    // An ad's / a load's own pictures: "2 / 4".
+    _in!.querySelector('[data-at]')?.textContent = '${_ad + 1}';
+    _nearPhotos();
+  }
+
+  /// Only the picture shown is asked for in full (data-f), its neighbours as
+  /// their light copy (data-p) — not all of them at once.
+  void _nearPhotos() {
+    final slides = _in!.querySelectorAll('.gal .sl');
+    for (var i = 0; i < slides.length; i++) {
+      final far = (i - _ad).abs();
+      if (far > 1) continue;
+      final slide = slides.item(i) as web.HTMLElement;
+      for (final name in [if (far == 0) 'data-f', 'data-p']) {
+        final img = slide.querySelector('img[$name]');
+        if (img == null) continue;
+        (img as web.HTMLImageElement).src = img.getAttribute(name)!;
+        img.removeAttribute(name);
+      }
+    }
+  }
+
+  /// The arrows on the pictures.
+  void _stepAd(int by) {
+    final ads = _in!.querySelector('.ads');
+    if (ads == null || ads.clientWidth == 0) return;
+    final to = (_ad + by).clamp(0, ads.childElementCount - 1);
+    ads.scrollTo(web.ScrollToOptions(left: (to * ads.clientWidth).toDouble(), behavior: 'smooth'));
   }
 
   /// The ad card shown before, after its block was written anew.
@@ -326,6 +354,8 @@ class _BrowserPageViewState extends State<BrowserPageView> {
     final hit = (t as web.Element).closest('[data-a]');
     if (hit == null) return;
     final action = hit.getAttribute('data-a')!;
+    if (action == 'step') return _stepAd(int.parse(hit.getAttribute('data-v')!));
+    if (action == 'photo-now') return widget.onTap('photo', '$_ad');
     if (action != 'top-list') widget.onTap(action, hit.getAttribute('data-v') ?? '');
     // The counters bring their list up ("carriers" also opens it: next frame).
     if (action == 'top-list' || action == 'carriers') {
@@ -390,12 +420,12 @@ class _BrowserPageViewState extends State<BrowserPageView> {
       final el = had?.el ?? (web.document.createElement('div') as web.HTMLElement);
       if (had?.html != b.html) {
         // Every value in it is escaped (browser_loads_html.dart).
-        final side = el.querySelector('.types')?.scrollLeft;
+        final side = el.querySelector('.types,.side')?.scrollLeft;
         final pictures = el.querySelectorAll('img');
         el.className = b.cls;
         el.innerHTML = b.html.toJS;
         if (had != null) _keepPictures(pictures, el);
-        if (side != null) el.querySelector('.types')?.scrollLeft = side;
+        if (side != null) el.querySelector('.types,.side')?.scrollLeft = side;
         _blocks[b.key] = (html: b.html, el: el);
         fresh.add(el);
       }
@@ -410,6 +440,7 @@ class _BrowserPageViewState extends State<BrowserPageView> {
     for (final el in fresh) {
       _revealType(el);
       if (_ad > 0 && el.querySelector('.ads') != null) _showAd();
+      if (el.querySelector('.gal') != null) _nearPhotos();
     }
     _fitAll(fresh);
     if (fresh.isNotEmpty) _listUp();
