@@ -494,6 +494,8 @@ class _BrowserPageViewState extends State<BrowserPageView> {
     final hit = (t as web.Element).closest('[data-a]');
     if (hit == null) return;
     final action = hit.getAttribute('data-a')!;
+    final box = hit.getBoundingClientRect();
+    browserTapBox = (box.left, box.top, box.width, box.height);
     if (action == 'step') return _stepAd(int.parse(hit.getAttribute('data-v')!));
     if (action == 'to-end') return _toEnd();
     if (action == 'photo-now') return widget.onTap('photo', '$_ad');

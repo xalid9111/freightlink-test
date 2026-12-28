@@ -9,13 +9,15 @@ import '../../../core/router/safe_navigation.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../../auth/presentation/providers/auth_providers.dart';
+import '../../browser_pages/pages_part.dart' show browserPagesOn;
+import '../../browser_work/jobs_part.dart';
 import '../data/jobs_repository.dart';
 import '../domain/job_applications.dart';
 import '../domain/job_feed.dart';
 import '../domain/job_match.dart';
 import '../domain/job_models.dart';
 import 'job_feed_widgets.dart';
-import 'job_results_screen.dart' show checkLabel;
+import 'job_results_screen.dart' show checkLabel, setJobAdHidden;
 import 'job_widgets.dart';
 import 'jobs_providers.dart';
 
@@ -47,27 +49,173 @@ class JobItemScreen extends ConsumerWidget {
               ? (rows as List<JobVacancy>).where((v) => v.id == id).map(JobFeedItem.vacancy).firstOrNull
               : (rows as List<JobSeeker>).where((p) => p.userId == id).map(JobFeedItem.seeker).firstOrNull;
           if (item == null) return Center(child: Text(s.t('job_empty')));
-          return _Body(item: item, s: s);
+          return browserPagesOn(context, ref) ? browserJobItem(item, s) : _Body(item: item, s: s);
         },
       ),
     );
   }
 }
 
+/// What the ad says: sign, name, value (null = not given, not shown).
+List<(IconData, String, String?)> jobItemRows(
+    JobFeedItem item, AppStrings s, String lang, List<JobCatalogItem> specs, List<JobCatalogItem> skills) {
+  final kind = {for (final k in skills) k.code: k.kind};
+  String names(Iterable<String> codes, String prefix, List<JobCatalogItem> cat) =>
+      [for (final x in codes) jobCodeLabel(s, prefix, x, cat)].join(', ');
+
+  // What the ad says.
+  final v = item.vacancy, p = item.seeker;
+  final skillCodes = v != null
+      ? v.requirements.keys.toList()
+      : [for (final e in p!.skills.entries) if (e.value == SkillState.yes) e.key];
+  final docs = [for (final x in skillCodes) if (kind[x] == 'document') x];
+  final soft = [for (final x in skillCodes) if (kind[x] == 'skill') x];
+  final place = [
+    if ((v?.city ?? p?.city) != null) Cities.label((v?.city ?? p?.city)!, lang),
+    if ((v?.country ?? p?.country) != null) Countries.label((v?.country ?? p?.country)!, lang),
+  ].join(', ');
+  final schedules = v?.allSchedules ?? p!.allSchedules;
+  final note = v?.conditions ?? p?.note;
+  return [
+    (Icons.local_shipping_outlined, s.t('job_detail_transport'),
+        item.specialties.isEmpty ? null : names(item.specialties, 'job_spec_', specs)),
+    (Icons.badge_outlined, s.t('job_detail_licence'), item.licences.isEmpty ? null : names(item.licences, 'job_lic_', skills)),
+    (Icons.description_outlined, s.t('job_detail_docs'), docs.isEmpty ? null : names(docs, 'job_skill_', skills)),
+    (Icons.star_outline, s.t('job_detail_skills'), soft.isEmpty ? null : names(soft, 'job_skill_', skills)),
+    (Icons.bar_chart_rounded, s.t('job_chk_experience'),
+        (item.experience ?? 0) > 0 ? s.t('job_exp_years', {'n': '${item.experience}'}) : null),
+    (Icons.cake_outlined, s.t('job_detail_age'), p?.age == null ? null : s.t('job_age', {'n': '${p!.age}'})),
+    (Icons.public, s.t('job_detail_countries'),
+        item.countries.isEmpty ? null : [for (final x in item.countries) jobCountryLabel(s, x, lang)].join(', ')),
+    (Icons.alt_route, s.t('job_detail_route'), v?.routes ?? p?.routes),
+    (Icons.place_outlined, s.t('job_detail_place'), place.isEmpty ? null : place),
+    (Icons.payments_outlined, s.t('job_detail_salary'), jobFeedSalary(item, s)),
+    (Icons.groups_outlined, s.t('job_age_range'),
+        v == null || (v.ageMin == null && v.ageMax == null) ? null : '${v.ageMin ?? ''}–${v.ageMax ?? ''}'),
+    (Icons.schedule, s.t('job_detail_schedule'),
+        schedules.isEmpty ? null : [for (final k in schedules) s.t('job_sch_$k')].join(', ')),
+    (Icons.notes, s.t('job_detail_extra'), note),
+  ];
+}
+
+/// SmartMatch against my driver profile (a vacancy) / the best of my active
+/// vacancies (a driver), and the vacancy it was compared with.
+(JobMatch?, JobVacancy?) jobItemMatch(JobFeedItem item, {required JobSeeker? myProfile, required List<JobVacancy> myVacancies}) {
+  final v = item.vacancy;
+  if (v != null) return myProfile == null ? (null, null) : (matchJob(myProfile, v), v);
+  JobMatch? match;
+  JobVacancy? against;
+  for (final mv in myVacancies.where((x) => x.isActive)) {
+    final m = matchJob(item.seeker!, mv);
+    if (match == null || (m.percent ?? -1) > (match.percent ?? -1)) {
+      match = m;
+      against = mv;
+    }
+  }
+  return (match, against);
+}
+
+Future<String?> _askMessage(BuildContext context, AppStrings s, String title) {
+  final c = TextEditingController();
+  return showDialog<String>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(title),
+      content: TextField(
+        key: const ValueKey('job-apply-message'),
+        controller: c,
+        maxLength: 1000,
+        minLines: 2,
+        maxLines: 5,
+        decoration: InputDecoration(hintText: s.t('job_apply_message_hint')),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(s.t('common_cancel'))),
+        FilledButton(
+          key: const ValueKey('job-apply-send'),
+          onPressed: () => Navigator.of(ctx).pop(c.text.trim()),
+          child: Text(s.t('job_apply_send')),
+        ),
+      ],
+    ),
+  );
+}
+
+/// "Müraciət et" / "İş təklif et": the message is asked first, then sent.
+Future<void> sendJobApplication(BuildContext context, WidgetRef ref, AppStrings s,
+    {required String vacancyId, String? seekerId, required String title}) async {
+  final msg = await _askMessage(context, s, title);
+  if (msg == null || !context.mounted) return;
+  try {
+    await ref.read(jobsRepositoryProvider).sendApplication(vacancyId, seekerId: seekerId, message: msg.isEmpty ? null : msg);
+    ref.invalidate(myApplicationsProvider);
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('job_apply_sent'))));
+  } catch (e) {
+    final t = '$e';
+    final key = t.contains('vacancy_closed')
+        ? 'job_apply_err_closed'
+        : t.contains('seeker_not_found')
+            ? 'job_apply_err_seeker'
+            : (e is JobsNotReady ? 'job_not_ready' : 'job_save_failed');
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t(key))));
+  }
+}
+
+/// "İş təklif et" to a driver: with several vacancies one is picked first.
+Future<void> offerJob(BuildContext context, WidgetRef ref, AppStrings s, String seekerId, List<JobVacancy> mine) async {
+  final specs = ref.read(jobSpecialtiesProvider).valueOrNull ?? kJobSpecialties;
+  JobVacancy? v = mine.length == 1 ? mine.first : null;
+  v ??= await showModalBottomSheet<JobVacancy>(
+    context: context,
+    useSafeArea: true,
+    builder: (ctx) => SafeArea(
+      child: ListView(shrinkWrap: true, children: [
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text(s.t('job_offer_pick'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.text)),
+        ),
+        for (final x in mine)
+          ListTile(
+            key: ValueKey('job-offer-pick-${x.id}'),
+            leading: Icon(Icons.work_outline, color: AppColors.accent),
+            title: Text(jobFeedTitle(s, JobFeedItem.vacancy(x), specs)),
+            subtitle: Text(x.companyName),
+            onTap: () => Navigator.of(ctx).pop(x),
+          ),
+      ]),
+    ),
+  );
+  if (v == null || !context.mounted) return;
+  await sendJobApplication(context, ref, s, vacancyId: v.id, seekerId: seekerId, title: s.t('job_offer_btn'));
+}
+
+/// "Müraciət et": without a driver profile the form opens first.
+Future<void> applyToJob(BuildContext context, WidgetRef ref, AppStrings s, String vacancyId, {required bool hasProfile}) async {
+  if (!hasProfile) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('job_need_profile'))));
+    context.pushOnce('/jobs/profile');
+    return;
+  }
+  await sendJobApplication(context, ref, s, vacancyId: vacancyId, title: s.t('job_apply_btn'));
+}
+
+/// What stands on an ad's page: the open application / offer (its status),
+/// and the button — apply ([offer] null) or offer with one of [offer].
+({JobApplication? open, bool button, List<JobVacancy>? offer}) jobApplyState(
+    JobFeedItem it, String me, List<JobApplication> apps, List<JobVacancy> myVacancies) {
+  if (it.isVacancy) {
+    final existing = jobApplicationFor(apps, vacancyId: it.id, seekerId: me);
+    return (open: existing != null && existing.isOpen ? existing : null, button: existing == null || existing.isFinal, offer: null);
+  }
+  final open = [for (final a in apps) if (a.seekerId == it.id && a.employerId == me && a.isOpen) a];
+  final free = [for (final v in myVacancies) if (v.isActive && !open.any((a) => a.vacancyId == v.id)) v];
+  return (open: open.firstOrNull, button: free.isNotEmpty, offer: free);
+}
+
 class _Body extends ConsumerWidget {
   final JobFeedItem item;
   final AppStrings s;
   const _Body({required this.item, required this.s});
-
-  Future<void> _setHidden(BuildContext context, WidgetRef ref, bool hidden) async {
-    try {
-      await ref.read(jobsRepositoryProvider).adminSetHidden(item.isVacancy ? 'vacancy' : 'seeker', item.id, hidden);
-      ref.invalidate(jobSeekersProvider);
-      ref.invalidate(jobVacanciesProvider);
-    } catch (_) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('job_save_failed'))));
-    }
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -78,64 +226,15 @@ class _Body extends ConsumerWidget {
     final isAdmin = ref.watch(currentUserProvider)?.role == 'admin';
     final own = item.ownerId == me;
     final c = item.isVacancy ? AppColors.accent : AppColors.blue;
-    final kind = {for (final k in skills) k.code: k.kind};
-    String names(Iterable<String> codes, String prefix, List<JobCatalogItem> cat) =>
-        [for (final x in codes) jobCodeLabel(s, prefix, x, cat)].join(', ');
-
-    // What the ad says.
     final v = item.vacancy, p = item.seeker;
-    final skillCodes = v != null
-        ? v.requirements.keys.toList()
-        : [for (final e in p!.skills.entries) if (e.value == SkillState.yes) e.key];
-    final docs = [for (final x in skillCodes) if (kind[x] == 'document') x];
-    final soft = [for (final x in skillCodes) if (kind[x] == 'skill') x];
-    final place = [
-      if ((v?.city ?? p?.city) != null) Cities.label((v?.city ?? p?.city)!, lang),
-      if ((v?.country ?? p?.country) != null) Countries.label((v?.country ?? p?.country)!, lang),
-    ].join(', ');
-    final schedules = v?.allSchedules ?? p!.allSchedules;
-    final note = v?.conditions ?? p?.note;
-    final rows = <(IconData, String, String?)>[
-      (Icons.local_shipping_outlined, s.t('job_detail_transport'),
-          item.specialties.isEmpty ? null : names(item.specialties, 'job_spec_', specs)),
-      (Icons.badge_outlined, s.t('job_detail_licence'), item.licences.isEmpty ? null : names(item.licences, 'job_lic_', skills)),
-      (Icons.description_outlined, s.t('job_detail_docs'), docs.isEmpty ? null : names(docs, 'job_skill_', skills)),
-      (Icons.star_outline, s.t('job_detail_skills'), soft.isEmpty ? null : names(soft, 'job_skill_', skills)),
-      (Icons.bar_chart_rounded, s.t('job_chk_experience'),
-          (item.experience ?? 0) > 0 ? s.t('job_exp_years', {'n': '${item.experience}'}) : null),
-      (Icons.cake_outlined, s.t('job_detail_age'), p?.age == null ? null : s.t('job_age', {'n': '${p!.age}'})),
-      (Icons.public, s.t('job_detail_countries'),
-          item.countries.isEmpty ? null : [for (final x in item.countries) jobCountryLabel(s, x, lang)].join(', ')),
-      (Icons.alt_route, s.t('job_detail_route'), v?.routes ?? p?.routes),
-      (Icons.place_outlined, s.t('job_detail_place'), place.isEmpty ? null : place),
-      (Icons.payments_outlined, s.t('job_detail_salary'), jobFeedSalary(item, s)),
-      (Icons.groups_outlined, s.t('job_age_range'),
-          v == null || (v.ageMin == null && v.ageMax == null) ? null : '${v.ageMin ?? ''}–${v.ageMax ?? ''}'),
-      (Icons.schedule, s.t('job_detail_schedule'),
-          schedules.isEmpty ? null : [for (final k in schedules) s.t('job_sch_$k')].join(', ')),
-      (Icons.notes, s.t('job_detail_extra'), note),
-    ];
+    final rows = jobItemRows(item, s, lang, specs, skills);
 
     // SmartMatch against my side.
-    JobMatch? match;
-    JobVacancy? against;
-    if (!own) {
-      if (v != null) {
-        final mine = ref.watch(myJobProfileProvider).valueOrNull;
-        if (mine != null) {
-          match = matchJob(mine, v);
-          against = v;
-        }
-      } else {
-        for (final mv in (ref.watch(myVacanciesProvider).valueOrNull ?? const <JobVacancy>[]).where((x) => x.isActive)) {
-          final m = matchJob(p!, mv);
-          if (match == null || (m.percent ?? -1) > (match.percent ?? -1)) {
-            match = m;
-            against = mv;
-          }
-        }
-      }
-    }
+    final (match, against) = own
+        ? (null, null)
+        : jobItemMatch(item,
+            myProfile: v == null ? null : ref.watch(myJobProfileProvider).valueOrNull,
+            myVacancies: v != null ? const [] : ref.watch(myVacanciesProvider).valueOrNull ?? const []);
 
     final name = v?.companyName ?? p!.fullName;
     final avatar = v?.avatarUrl ?? p?.avatarUrl;
@@ -239,7 +338,8 @@ class _Body extends ConsumerWidget {
             alignment: Alignment.centerRight,
             child: TextButton.icon(
               key: const ValueKey('job-item-admin'),
-              onPressed: () => _setHidden(context, ref, !(v?.isHidden ?? p!.isHidden)),
+              onPressed: () =>
+                  setJobAdHidden(context, ref, s, item.isVacancy ? 'vacancy' : 'seeker', item.id, !(v?.isHidden ?? p!.isHidden)),
               icon: Icon((v?.isHidden ?? p!.isHidden) ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 18),
               label: Text((v?.isHidden ?? p!.isHidden) ? s.t('job_show') : s.t('job_hide')),
             ),
@@ -264,80 +364,10 @@ class JobApplyBlock extends ConsumerStatefulWidget {
 class _JobApplyBlockState extends ConsumerState<JobApplyBlock> {
   bool _busy = false;
 
-  Future<String?> _askMessage(String title) {
-    final c = TextEditingController();
-    return showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(title),
-        content: TextField(
-          key: const ValueKey('job-apply-message'),
-          controller: c,
-          maxLength: 1000,
-          minLines: 2,
-          maxLines: 5,
-          decoration: InputDecoration(hintText: widget.s.t('job_apply_message_hint')),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(widget.s.t('common_cancel'))),
-          FilledButton(
-            key: const ValueKey('job-apply-send'),
-            onPressed: () => Navigator.of(ctx).pop(c.text.trim()),
-            child: Text(widget.s.t('job_apply_send')),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _send({required String vacancyId, String? seekerId, required String title}) async {
-    final s = widget.s;
-    final msg = await _askMessage(title);
-    if (msg == null || !mounted) return;
+  Future<void> _run(Future<void> Function() work) async {
     setState(() => _busy = true);
-    try {
-      await ref.read(jobsRepositoryProvider).sendApplication(vacancyId, seekerId: seekerId, message: msg.isEmpty ? null : msg);
-      ref.invalidate(myApplicationsProvider);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('job_apply_sent'))));
-    } catch (e) {
-      final t = '$e';
-      final key = t.contains('vacancy_closed')
-          ? 'job_apply_err_closed'
-          : t.contains('seeker_not_found')
-              ? 'job_apply_err_seeker'
-              : (e is JobsNotReady ? 'job_not_ready' : 'job_save_failed');
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t(key))));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _offer(List<JobVacancy> mine) async {
-    final s = widget.s;
-    final specs = ref.read(jobSpecialtiesProvider).valueOrNull ?? kJobSpecialties;
-    JobVacancy? v = mine.length == 1 ? mine.first : null;
-    v ??= await showModalBottomSheet<JobVacancy>(
-      context: context,
-      useSafeArea: true,
-      builder: (ctx) => SafeArea(
-        child: ListView(shrinkWrap: true, children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(s.t('job_offer_pick'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.text)),
-          ),
-          for (final x in mine)
-            ListTile(
-              key: ValueKey('job-offer-pick-${x.id}'),
-              leading: Icon(Icons.work_outline, color: AppColors.accent),
-              title: Text(jobFeedTitle(s, JobFeedItem.vacancy(x), specs)),
-              subtitle: Text(x.companyName),
-              onTap: () => Navigator.of(ctx).pop(x),
-            ),
-        ]),
-      ),
-    );
-    if (v == null || !mounted) return;
-    await _send(vacancyId: v.id, seekerId: widget.item.id, title: s.t('job_offer_btn'));
+    await work();
+    if (mounted) setState(() => _busy = false);
   }
 
   @override
@@ -345,49 +375,29 @@ class _JobApplyBlockState extends ConsumerState<JobApplyBlock> {
     final s = widget.s, it = widget.item;
     final me = ref.watch(currentUserIdProvider) ?? '';
     final apps = ref.watch(myApplicationsProvider).valueOrNull ?? const <JobApplication>[];
-    JobApplication? existing;
-    Widget? button;
-    if (it.isVacancy) {
-      existing = jobApplicationFor(apps, vacancyId: it.id, seekerId: me);
-      final profile = ref.watch(myJobProfileProvider).valueOrNull;
-      if (existing == null || existing.isFinal) {
-        button = FilledButton.icon(
-          key: const ValueKey('job-apply'),
-          style: FilledButton.styleFrom(backgroundColor: AppColors.accent, minimumSize: const Size.fromHeight(50)),
-          onPressed: _busy
-              ? null
-              : () {
-                  if (profile == null) {
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('job_need_profile'))));
-                    context.pushOnce('/jobs/profile');
-                    return;
-                  }
-                  _send(vacancyId: it.id, title: s.t('job_apply_btn'));
-                },
-          icon: const Icon(Icons.send_rounded),
-          label: Text(s.t('job_apply_btn')),
-        );
-      }
-    } else {
-      final mine = (ref.watch(myVacanciesProvider).valueOrNull ?? const <JobVacancy>[]).where((v) => v.isActive).toList();
-      final open = [for (final a in apps) if (a.seekerId == it.id && a.employerId == me && a.isOpen) a];
-      existing = open.firstOrNull;
-      final free = [for (final v in mine) if (!open.any((a) => a.vacancyId == v.id)) v];
-      if (free.isNotEmpty) {
-        button = FilledButton.icon(
-          key: const ValueKey('job-offer'),
-          style: FilledButton.styleFrom(backgroundColor: AppColors.blue, minimumSize: const Size.fromHeight(50)),
-          onPressed: _busy ? null : () => _offer(free),
-          icon: const Icon(Icons.handshake_outlined),
-          label: Text(s.t('job_offer_btn')),
-        );
-      }
-    }
+    final profile = it.isVacancy ? ref.watch(myJobProfileProvider).valueOrNull : null;
+    final st = jobApplyState(it, me, apps, it.isVacancy ? const [] : ref.watch(myVacanciesProvider).valueOrNull ?? const []);
+    final existing = st.open;
+    final offer = st.offer;
+    final button = !st.button
+        ? null
+        : FilledButton.icon(
+            key: ValueKey(offer == null ? 'job-apply' : 'job-offer'),
+            style: FilledButton.styleFrom(
+                backgroundColor: offer == null ? AppColors.accent : AppColors.blue, minimumSize: const Size.fromHeight(50)),
+            onPressed: _busy
+                ? null
+                : () => _run(() => offer == null
+                    ? applyToJob(context, ref, s, it.id, hasProfile: profile != null)
+                    : offerJob(context, ref, s, it.id, offer)),
+            icon: Icon(offer == null ? Icons.send_rounded : Icons.handshake_outlined),
+            label: Text(s.t(offer == null ? 'job_apply_btn' : 'job_offer_btn')),
+          );
     if (button == null && existing == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (existing != null && existing.isOpen)
+        if (existing != null)
           InkWell(
             key: const ValueKey('job-apply-status'),
             onTap: () => context.pushOnce('/jobs/applications'),

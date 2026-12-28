@@ -1,5 +1,7 @@
 import '../../favorites/favorites.dart' show openFavorites, FavTab;
 import '../../browser_pages/pages_part.dart' show warmBrowserPages;
+import '../../browser_work/jobs_part.dart' show warmBrowserJobs;
+import '../../browser_work/work_part.dart' show warmBrowserFleet;
 import '../../favorites/browser_lists/browser_lists_part.dart' show warmBrowserListsPage;
 import '../../notices/notices.dart' show NoticeBell;
 import 'dart:math' as math;
@@ -399,6 +401,8 @@ class _BrowserLoads extends StatelessWidget {
           warmBrowserProfilePage();
           warmBrowserListsPage();
           warmBrowserPages();
+          warmBrowserFleet();
+          warmBrowserJobs();
         }).catchError((Object _) {
           _part = null;
           PerfFlags.browserFeed.value = false;

@@ -12,6 +12,10 @@ String? safeImageUrl(String? url) {
   return u != null && (u.scheme == 'https' || u.scheme == 'http') && u.host.isNotEmpty ? url!.trim() : null;
 }
 
+/// Where the button last tapped on such a page stands on the screen (left, top,
+/// width, height): its menu opens over it.
+(double, double, double, double) browserTapBox = (0, 0, 0, 0);
+
 /// One block of the page: the browser keeps it as it is until [html] changes.
 class PageBlock {
   final String key;
