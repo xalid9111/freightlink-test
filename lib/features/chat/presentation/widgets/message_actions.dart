@@ -200,23 +200,26 @@ class ChatDateChip extends StatelessWidget {
     return x.year == y.year && x.month == y.month && x.day == y.day;
   }
 
-  @override
-  Widget build(BuildContext context) {
+  static String label(DateTime day, AppStrings strings) {
     final now = DateTime.now();
     final d = day.toLocal();
     String two(int n) => n.toString().padLeft(2, '0');
-    final label = sameDay(d, now)
+    return sameDay(d, now)
         ? strings.t('chat_today')
         : sameDay(d, now.subtract(const Duration(days: 1)))
             ? strings.t('chat_day_yesterday')
             : '${two(d.day)}.${two(d.month)}.${d.year}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Center(
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
           decoration: BoxDecoration(color: ChatColors.dateChip, borderRadius: BorderRadius.circular(8)),
-          child: Text(label, style: TextStyle(color: ChatColors.meta, fontSize: 12.5, fontWeight: FontWeight.w400)),
+          child: Text(label(day, strings), style: TextStyle(color: ChatColors.meta, fontSize: 12.5, fontWeight: FontWeight.w400)),
         ),
       ),
     );

@@ -20,6 +20,9 @@ class BrowserPageView extends StatelessWidget {
   final ValueChanged<bool> onScrolling;
   final String cls;
   final String? floating, floatAfter;
+  final double? floatPast;
+  final ValueChanged<bool>? onPast;
+  final Map<String, ({String text, double fill})> live;
   const BrowserPageView({
     super.key,
     required this.css,
@@ -36,6 +39,9 @@ class BrowserPageView extends StatelessWidget {
     this.cls = '',
     this.floating,
     this.floatAfter,
+    this.floatPast,
+    this.onPast,
+    this.live = const {},
   });
 
   @override
