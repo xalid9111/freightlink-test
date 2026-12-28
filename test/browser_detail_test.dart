@@ -163,7 +163,7 @@ void main() {
       expect(src(path), contains('.then((_) {\n          $warm(); // not waited for\n'));
     }
     expect(src('lib/features/cargo/presentation/cargo_marketplace_screen.dart'),
-        contains('          warmBrowserLoadPage(); // not waited for\n          warmBrowserChatsPage();\n          warmBrowserProfilePage();\n          warmBrowserListsPage();\n        })'));
+        contains('          warmBrowserLoadPage(); // not waited for\n          warmBrowserChatsPage();\n          warmBrowserProfilePage();\n          warmBrowserListsPage();\n          warmBrowserPages();\n        })'));
     expect(src('lib/features/cargo/presentation/browser_loads/browser_part.dart'), contains('unawaited(DeferredPage.preloadWhenIdle('));
   });
 

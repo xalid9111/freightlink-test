@@ -23,6 +23,7 @@ import '../../../services/geo_service.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:latlong2/latlong.dart';
 import '../../../core/widgets/guest_sign_in.dart';
+import '../../browser_pages/pages_part.dart';
 import '../../../core/router/guest_access.dart';
 
 /// One park (TIRPark PR 2, 0078): pictures, rating, place · distance,
@@ -196,6 +197,23 @@ class _TirParkDetailScreenState extends ConsumerState<TirParkDetailScreen> {
                   ? const CircularProgressIndicator()
                   : Text(s.t('tp_not_found'), style: TextStyle(color: AppColors.textSoft)),
             )
+          // Scrolled by the phone's own browser (the admins' trial, 28.12.2026).
+          : browserPagesOn(context, ref)
+              ? browserParkPage(
+                  strings: s,
+                  park: park,
+                  here: here,
+                  canEdit: canEdit,
+                  busy: _busy,
+                  manager: me != null && park.managerId == me.id && park.managerStatus == 'approved',
+                  isAdmin: isAdmin,
+                  me: me?.id,
+                  reviews: reviews,
+                  onWrite: () => _writeReview(park, mine),
+                  onAddPhoto: () => _addPhoto(park, s),
+                  onPhotoMenu: (i) => _photoMenu(park, i, s),
+                  onDelete: (r) => _deleteReview(r, s),
+                )
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
               children: [
@@ -548,7 +566,6 @@ class _ParkHeader extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final key = (CoverSection.park, park.id);
     final media = ref.watch(placeMediaProvider(key)).valueOrNull ?? const PlaceMedia();
-    final repo = ref.read(coverRepositoryProvider);
     final urls = park.photoUrls;
     return PlaceCoverHeader(
       coverUrl: media.cover,
@@ -578,30 +595,10 @@ class _ParkHeader extends ConsumerWidget {
         ],
       ]),
       onChangeCover: owner
-          ? () async {
-              final ok = await changeCover(
-                context: context,
-                ref: ref,
-                s: s,
-                section: CoverSection.park,
-                current: media.cover,
-                aspect: kPlaceCoverAspect,
-                upload: (b, t) => repo.upload('park-${park.id}', b, contentType: t),
-                save: (url) => repo.setParkCover(park.id, url),
-              );
-              if (ok) ref.invalidate(placeMediaProvider(key));
-            }
+          ? () => changeParkCover(context, ref, park, s, media.cover)
           : null,
       onAvatarEdit: owner
-          ? () async {
-              final ok = await changeRoundPicture(
-                context: context,
-                s: s,
-                upload: (b, t) => repo.upload('park-logo-${park.id}', b, contentType: t),
-                save: (url) => repo.setParkLogo(park.id, url),
-              );
-              if (ok) ref.invalidate(placeMediaProvider(key));
-            }
+          ? () => changeParkLogo(context, ref, park, s)
           : null,
       badge: urls.isEmpty
           ? null
@@ -663,25 +660,9 @@ class _RouteCard extends ConsumerWidget {
   final AppStrings s;
   const _RouteCard({required this.park, required this.s});
 
-  String _duration(double minutes) {
-    final h = minutes ~/ 60;
-    final m = (minutes % 60).round();
-    return h > 0 ? s.t('map_duration_hm', {'h': '$h', 'm': '$m'}) : s.t('map_duration_m', {'m': '$m'});
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final me = ref.watch(userLocationProvider).point;
-    final r = me == null
-        ? null
-        : ref.watch(routeInfoProvider((aLat: me.latitude, aLng: me.longitude, bLat: park.lat, bLng: park.lng))).valueOrNull;
-    final text = me == null
-        ? s.t('svc_route_need_gps')
-        : r == null
-            ? s.t('svc_route_loading')
-            : r.isRoad
-                ? s.t('svc_route_info', {'km': fmtKm(r.distanceKm), 'time': r.durationMin == null ? '—' : _duration(r.durationMin!)})
-                : s.t('svc_route_straight', {'km': fmtKm(r.distanceKm)});
+    final text = watchParkRoute(ref, park, s);
     return Container(
       key: const ValueKey('tp-route-card'),
       padding: const EdgeInsets.all(12),
@@ -698,8 +679,7 @@ class _RouteCard extends ConsumerWidget {
         const SizedBox(width: 8),
         FilledButton.icon(
           key: const ValueKey('tp-navigate'),
-          onPressed: () => showNavigationPicker(
-              context, s, ChatLocation(url: 'https://maps.google.com/?q=${park.lat},${park.lng}', lat: park.lat, lng: park.lng)),
+          onPressed: () => openParkRoute(context, park, s),
           icon: const Icon(Icons.near_me, size: 18),
           label: Text(s.t('svc_route')),
         ),
@@ -707,3 +687,56 @@ class _RouteCard extends ConsumerWidget {
     );
   }
 }
+
+// What the page's buttons do — the same for the phone's browser page
+// (features/browser_pages, 28.12.2026).
+
+Future<void> changeParkCover(BuildContext context, WidgetRef ref, TirPark park, AppStrings s, String? current) async {
+  final repo = ref.read(coverRepositoryProvider);
+  final ok = await changeCover(
+    context: context,
+    ref: ref,
+    s: s,
+    section: CoverSection.park,
+    current: current,
+    aspect: kPlaceCoverAspect,
+    upload: (b, t) => repo.upload('park-${park.id}', b, contentType: t),
+    save: (url) => repo.setParkCover(park.id, url),
+  );
+  if (ok) ref.invalidate(placeMediaProvider((CoverSection.park, park.id)));
+}
+
+Future<void> changeParkLogo(BuildContext context, WidgetRef ref, TirPark park, AppStrings s) async {
+  final repo = ref.read(coverRepositoryProvider);
+  final ok = await changeRoundPicture(
+    context: context,
+    s: s,
+    upload: (b, t) => repo.upload('park-logo-${park.id}', b, contentType: t),
+    save: (url) => repo.setParkLogo(park.id, url),
+  );
+  if (ok) ref.invalidate(placeMediaProvider((CoverSection.park, park.id)));
+}
+
+/// The way to the park from here, in words.
+String watchParkRoute(WidgetRef ref, TirPark park, AppStrings s) {
+  String duration(double minutes) {
+    final h = minutes ~/ 60;
+    final m = (minutes % 60).round();
+    return h > 0 ? s.t('map_duration_hm', {'h': '$h', 'm': '$m'}) : s.t('map_duration_m', {'m': '$m'});
+  }
+
+  final me = ref.watch(userLocationProvider).point;
+  final r = me == null
+      ? null
+      : ref.watch(routeInfoProvider((aLat: me.latitude, aLng: me.longitude, bLat: park.lat, bLng: park.lng))).valueOrNull;
+  return me == null
+      ? s.t('svc_route_need_gps')
+      : r == null
+          ? s.t('svc_route_loading')
+          : r.isRoad
+              ? s.t('svc_route_info', {'km': fmtKm(r.distanceKm), 'time': r.durationMin == null ? '—' : duration(r.durationMin!)})
+              : s.t('svc_route_straight', {'km': fmtKm(r.distanceKm)});
+}
+
+void openParkRoute(BuildContext context, TirPark park, AppStrings s) => showNavigationPicker(
+    context, s, ChatLocation(url: 'https://maps.google.com/?q=${park.lat},${park.lng}', lat: park.lat, lng: park.lng));

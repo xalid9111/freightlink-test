@@ -152,7 +152,7 @@ void main() {
 
     test('wired: "Mesaj yaz" opens the page chat; the list and the thread name it; SQL 0100 guards it', () {
       expect(src('lib/features/services/presentation/service_widgets.dart'),
-          contains('openServicePage(widget.p.id, owner)'));
+          contains('openServicePage(p.id, owner)'));
       expect(src('lib/features/chat/presentation/conversations_screen.dart'), contains('final page = chatPageLabel(item.conversation, strings);'));
       expect(src('lib/features/chat/presentation/conversation_thread_screen.dart'), contains('ChatPageBanner(conversation: c, strings: strings)'));
       final sql = src('supabase/migrations/0100_no_user_spots_service_chat_context.sql');

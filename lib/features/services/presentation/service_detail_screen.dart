@@ -15,6 +15,7 @@ import 'service_widgets.dart';
 import 'services_providers.dart';
 import '../../../core/router/safe_navigation.dart';
 import '../../../core/widgets/mouse_drag_scroll.dart';
+import '../../browser_pages/pages_part.dart';
 import '../../promo/place_promo.dart';
 import '../../covers/profile_covers.dart';
 import '../../../core/widgets/guest_sign_in.dart';
@@ -68,11 +69,17 @@ class ServiceDetailScreen extends ConsumerWidget {
         data: (p) {
           if (p == null) return Center(child: Text(s.t('svc_not_found')));
           final isOwner = me != null && p.ownerId == me;
+          Future<void> refresh() async {
+            ref.invalidate(serviceByIdProvider(id));
+            ref.invalidate(serviceReviewsProvider(id));
+          }
+
+          // Scrolled by the phone's own browser (the admins' trial, 28.12.2026).
+          if (browserPagesOn(context, ref)) {
+            return browserServicePage(p: p, isOwner: isOwner, write: write, categories: cats, onRefresh: refresh);
+          }
           return RefreshIndicator(
-            onRefresh: () async {
-              ref.invalidate(serviceByIdProvider(id));
-              ref.invalidate(serviceReviewsProvider(id));
-            },
+            onRefresh: refresh,
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
               children: [
@@ -209,7 +216,7 @@ class ServiceDetailScreen extends ConsumerWidget {
                   Align(
                     alignment: Alignment.centerLeft,
                     child: TextButton.icon(
-                      onPressed: () => _report(context, ref, p, s),
+                      onPressed: () => reportService(context, ref, p, s),
                       style: TextButton.styleFrom(foregroundColor: AppColors.textSoft),
                       icon: const Icon(Icons.flag_outlined, size: 18),
                       label: Text(s.t('report_button')),
@@ -221,57 +228,6 @@ class ServiceDetailScreen extends ConsumerWidget {
         },
       ),
     );
-  }
-
-  Future<void> _report(BuildContext context, WidgetRef ref, ServiceProvider p, AppStrings s) async {
-    if (askSignIn(context)) return; // a visitor signs in first (0107)
-    const reasons = ['fake', 'spam', 'fraud', 'other'];
-    var reason = 'fake';
-    final details = TextEditingController();
-    final send = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          title: Text(s.t('svc_report_title')),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final r in reasons)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    leading: Icon(r == reason ? Icons.radio_button_checked : Icons.radio_button_off,
-                        color: r == reason ? AppColors.accent : AppColors.textSoft),
-                    title: Text(s.t('report_reason_$r')),
-                    onTap: () => setState(() => reason = r),
-                  ),
-                TextField(
-                  controller: details,
-                  maxLines: 3,
-                  minLines: 1,
-                  decoration: InputDecoration(hintText: s.t('report_details_hint')),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(s.t('common_cancel'))),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(s.t('report_send'))),
-          ],
-        ),
-      ),
-    );
-    final text = details.text.trim();
-    Future.delayed(const Duration(seconds: 1), details.dispose);
-    if (send != true || !context.mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      await ref.read(servicesRepositoryProvider).report(p.id, s.t('report_reason_$reason'), text);
-      messenger.showSnackBar(SnackBar(content: Text(s.t('report_sent'))));
-    } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(s.t('report_failed'))));
-    }
   }
 }
 
@@ -389,15 +345,8 @@ class _OwnerToolsState extends ConsumerState<_OwnerTools> {
 
   Future<void> _toggle(bool v) async {
     setState(() => _busy = true);
-    try {
-      await ref.read(servicesRepositoryProvider).update(widget.p.id, {'is_active': v});
-      ref.invalidate(serviceByIdProvider(widget.p.id));
-      ref.invalidate(myServiceProvider);
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.s.t('svc_save_failed'))));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    await setServiceActive(context, ref, widget.p, widget.s, v);
+    if (mounted) setState(() => _busy = false);
   }
 
   @override
@@ -473,60 +422,6 @@ class _ReviewsState extends ConsumerState<_Reviews> {
   AppStrings get s => widget.s;
   bool get isOwner => widget.isOwner;
 
-  Future<void> _write(BuildContext context, WidgetRef ref, ServiceReview? existing) async {
-    if (askSignIn(context)) return; // a visitor signs in first (0107)
-    final uid = ref.read(currentUserIdProvider);
-    if (uid == null) return;
-    var rating = existing?.rating ?? 5;
-    final ctrl = TextEditingController(text: existing?.comment ?? '');
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          title: Text(s.t('svc_write_review')),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 1; i <= 5; i++)
-                    IconButton(
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () => setState(() => rating = i),
-                      icon: Icon(i <= rating ? Icons.star_rounded : Icons.star_outline_rounded, color: const Color(0xFFFACC15), size: 32),
-                    ),
-                ],
-              ),
-              TextField(
-                controller: ctrl,
-                maxLength: 1000,
-                minLines: 2,
-                maxLines: 5,
-                decoration: InputDecoration(hintText: s.t('svc_review_hint')),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(s.t('common_cancel'))),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(s.t('report_send'))),
-          ],
-        ),
-      ),
-    );
-    final text = ctrl.text;
-    Future.delayed(const Duration(seconds: 1), ctrl.dispose);
-    if (ok != true || !context.mounted) return;
-    try {
-      await ref.read(servicesRepositoryProvider).saveReview(providerId: p.id, uid: uid, rating: rating, comment: text);
-      ref.invalidate(serviceReviewsProvider(p.id));
-      ref.invalidate(serviceByIdProvider(p.id));
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('svc_review_saved'))));
-    } catch (_) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('svc_review_failed'))));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final uid = ref.watch(currentUserIdProvider);
@@ -540,7 +435,7 @@ class _ReviewsState extends ConsumerState<_Reviews> {
       _opened = true;
       final existing = mine;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _write(context, ref, existing);
+        if (mounted) writeServiceReview(context, ref, p, s, existing);
       });
     }
     return Column(
@@ -554,7 +449,7 @@ class _ReviewsState extends ConsumerState<_Reviews> {
             ),
             if (!isOwner)
               TextButton.icon(
-                onPressed: () => _write(context, ref, mine),
+                onPressed: () => writeServiceReview(context, ref, p, s, mine),
                 icon: Icon(mine == null ? Icons.rate_review_outlined : Icons.edit, size: 18),
                 label: Text(s.t(mine == null ? 'svc_write_review' : 'svc_edit_review')),
               ),
@@ -615,48 +510,7 @@ class _ClaimButtonState extends ConsumerState<_ClaimButton> {
   bool _sent = false;
 
   Future<void> _claim() async {
-    if (askSignIn(context)) return; // a visitor signs in first (0107)
-    final s = widget.s;
-    final msg = TextEditingController();
-    final phone = TextEditingController(text: ref.read(currentUserProvider)?.phone ?? '');
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(s.t('svc_claim_title')),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(s.t('svc_claim_body'), style: TextStyle(fontSize: 13, color: AppColors.textSoft)),
-              const SizedBox(height: 10),
-              TextField(controller: phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: s.t('svc_phone'))),
-              const SizedBox(height: 8),
-              TextField(controller: msg, minLines: 2, maxLines: 4, decoration: InputDecoration(labelText: s.t('svc_claim_message'))),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(s.t('common_cancel'))),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(s.t('report_send'))),
-        ],
-      ),
-    );
-    final m = msg.text;
-    final ph = phone.text;
-    Future.delayed(const Duration(seconds: 1), () {
-      msg.dispose();
-      phone.dispose();
-    });
-    if (ok != true || !mounted) return;
-    try {
-      await ref.read(servicesRepositoryProvider).claim(widget.p.id, message: m, phone: ph);
-      if (mounted) {
-        setState(() => _sent = true);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('svc_claim_sent'))));
-      }
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('svc_claim_failed'))));
-    }
+    if (await claimService(context, ref, widget.p, widget.s) && mounted) setState(() => _sent = true);
   }
 
   @override
@@ -685,7 +539,6 @@ class _ServiceHeader extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final key = (CoverSection.service, p.id);
     final media = ref.watch(placeMediaProvider(key)).valueOrNull ?? const PlaceMedia();
-    final repo = ref.read(coverRepositoryProvider);
     // A shop = a service selling spare parts (the same as on the map).
     final shop = p.categories.contains('spare_parts');
     return PlaceCoverHeader(
@@ -697,20 +550,188 @@ class _ServiceHeader extends ConsumerWidget {
       subtitle: subtitle,
       changeLabel: s.t('cover_change'),
       onChangeCover: owner
-          ? () async {
-              final ok = await changeCover(
-                context: context,
-                ref: ref,
-                s: s,
-                section: CoverSection.service,
-                current: media.cover,
-                aspect: kPlaceCoverAspect,
-                upload: (b, t) => repo.upload('service-${p.id}', b, contentType: t),
-                save: (url) => repo.setServiceCover(p.id, url),
-              );
-              if (ok) ref.invalidate(placeMediaProvider(key));
-            }
+          ? () => changeServiceCover(context, ref, p, s, media.cover)
           : null,
     );
   }
+}
+
+// What the page's buttons do — the same for the phone's browser page
+// (features/browser_pages, 28.12.2026).
+
+Future<void> reportService(BuildContext context, WidgetRef ref, ServiceProvider p, AppStrings s) async {
+  if (askSignIn(context)) return; // a visitor signs in first (0107)
+  const reasons = ['fake', 'spam', 'fraud', 'other'];
+  var reason = 'fake';
+  final details = TextEditingController();
+  final send = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => AlertDialog(
+        title: Text(s.t('svc_report_title')),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final r in reasons)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  leading: Icon(r == reason ? Icons.radio_button_checked : Icons.radio_button_off,
+                      color: r == reason ? AppColors.accent : AppColors.textSoft),
+                  title: Text(s.t('report_reason_$r')),
+                  onTap: () => setState(() => reason = r),
+                ),
+              TextField(
+                controller: details,
+                maxLines: 3,
+                minLines: 1,
+                decoration: InputDecoration(hintText: s.t('report_details_hint')),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(s.t('common_cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(s.t('report_send'))),
+        ],
+      ),
+    ),
+  );
+  final text = details.text.trim();
+  Future.delayed(const Duration(seconds: 1), details.dispose);
+  if (send != true || !context.mounted) return;
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    await ref.read(servicesRepositoryProvider).report(p.id, s.t('report_reason_$reason'), text);
+    messenger.showSnackBar(SnackBar(content: Text(s.t('report_sent'))));
+  } catch (_) {
+    messenger.showSnackBar(SnackBar(content: Text(s.t('report_failed'))));
+  }
+}
+
+/// "Hazırda xidmət göstərirəm" of the owner.
+Future<void> setServiceActive(BuildContext context, WidgetRef ref, ServiceProvider p, AppStrings s, bool v) async {
+  try {
+    await ref.read(servicesRepositoryProvider).update(p.id, {'is_active': v});
+    ref.invalidate(serviceByIdProvider(p.id));
+    ref.invalidate(myServiceProvider);
+  } catch (_) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('svc_save_failed'))));
+  }
+}
+
+/// The stars + comment form of a service / shop.
+Future<void> writeServiceReview(BuildContext context, WidgetRef ref, ServiceProvider p, AppStrings s, ServiceReview? existing) async {
+  if (askSignIn(context)) return; // a visitor signs in first (0107)
+  final uid = ref.read(currentUserIdProvider);
+  if (uid == null) return;
+  var rating = existing?.rating ?? 5;
+  final ctrl = TextEditingController(text: existing?.comment ?? '');
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => AlertDialog(
+        title: Text(s.t('svc_write_review')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 1; i <= 5; i++)
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => setState(() => rating = i),
+                    icon: Icon(i <= rating ? Icons.star_rounded : Icons.star_outline_rounded, color: const Color(0xFFFACC15), size: 32),
+                  ),
+              ],
+            ),
+            TextField(
+              controller: ctrl,
+              maxLength: 1000,
+              minLines: 2,
+              maxLines: 5,
+              decoration: InputDecoration(hintText: s.t('svc_review_hint')),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(s.t('common_cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(s.t('report_send'))),
+        ],
+      ),
+    ),
+  );
+  final text = ctrl.text;
+  Future.delayed(const Duration(seconds: 1), ctrl.dispose);
+  if (ok != true || !context.mounted) return;
+  try {
+    await ref.read(servicesRepositoryProvider).saveReview(providerId: p.id, uid: uid, rating: rating, comment: text);
+    ref.invalidate(serviceReviewsProvider(p.id));
+    ref.invalidate(serviceByIdProvider(p.id));
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('svc_review_saved'))));
+  } catch (_) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('svc_review_failed'))));
+  }
+}
+
+/// "Bu mənim biznesimdir": true = the claim was sent.
+Future<bool> claimService(BuildContext context, WidgetRef ref, ServiceProvider p, AppStrings s) async {
+  if (askSignIn(context)) return false; // a visitor signs in first (0107)
+  final msg = TextEditingController();
+  final phone = TextEditingController(text: ref.read(currentUserProvider)?.phone ?? '');
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(s.t('svc_claim_title')),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(s.t('svc_claim_body'), style: TextStyle(fontSize: 13, color: AppColors.textSoft)),
+            const SizedBox(height: 10),
+            TextField(controller: phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: s.t('svc_phone'))),
+            const SizedBox(height: 8),
+            TextField(controller: msg, minLines: 2, maxLines: 4, decoration: InputDecoration(labelText: s.t('svc_claim_message'))),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(s.t('common_cancel'))),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(s.t('report_send'))),
+      ],
+    ),
+  );
+  final m = msg.text;
+  final ph = phone.text;
+  Future.delayed(const Duration(seconds: 1), () {
+    msg.dispose();
+    phone.dispose();
+  });
+  if (ok != true || !context.mounted) return false;
+  try {
+    await ref.read(servicesRepositoryProvider).claim(p.id, message: m, phone: ph);
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('svc_claim_sent'))));
+    return true;
+  } catch (_) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('svc_claim_failed'))));
+    return false;
+  }
+}
+
+/// "Fon şəklini dəyiş" (0096).
+Future<void> changeServiceCover(BuildContext context, WidgetRef ref, ServiceProvider p, AppStrings s, String? current) async {
+  final repo = ref.read(coverRepositoryProvider);
+  final ok = await changeCover(
+    context: context,
+    ref: ref,
+    s: s,
+    section: CoverSection.service,
+    current: current,
+    aspect: kPlaceCoverAspect,
+    upload: (b, t) => repo.upload('service-${p.id}', b, contentType: t),
+    save: (url) => repo.setServiceCover(p.id, url),
+  );
+  if (ok) ref.invalidate(placeMediaProvider((CoverSection.service, p.id)));
 }

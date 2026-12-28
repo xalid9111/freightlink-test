@@ -237,6 +237,12 @@ class PlacePromoTarget extends PromoTarget {
 /// The "Önə çıxar" block on my own service / park page. [open] = the place
 /// may be promoted now (approved and active, with its place on the map);
 /// otherwise [closedKey] says why.
+/// How long a running VIP / Premium is paid.
+String placePromoUntil(AppStrings s, PlacePromo promo) {
+  final d = (promo.isPremium ? promo.premiumUntil : promo.vipUntil ?? promo.premiumUntil)!;
+  return s.t('mk_promo_paid_until', {'date': '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}'});
+}
+
 class PlacePromoSection extends ConsumerWidget {
   final AppStrings s;
   final PlaceTarget target;
@@ -245,8 +251,6 @@ class PlacePromoSection extends ConsumerWidget {
   final String? closedKey;
   const PlacePromoSection(
       {super.key, required this.s, required this.target, required this.id, required this.open, this.closedKey});
-
-  String _date(DateTime d) => '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -277,7 +281,7 @@ class PlacePromoSection extends ConsumerWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                    s.t('mk_promo_paid_until', {'date': _date((promo.isPremium ? promo.premiumUntil : promo.vipUntil ?? promo.premiumUntil)!)}),
+                    placePromoUntil(s, promo),
                     key: const ValueKey('pp-running'),
                     style: TextStyle(color: AppColors.text)),
               ),

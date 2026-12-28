@@ -11,6 +11,8 @@ import '../../../core/localization/locale_controller.dart';
 import '../../../core/presence/online_users.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/framed_image.dart';
+import '../../browser_pages/pages_part.dart';
+import '../../browser_pages/user_page_data.dart';
 import '../../covers/profile_covers.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../../../repositories/profile_page_repository.dart';
@@ -72,6 +74,12 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
     } else {
       context.go('/cargo');
     }
+  }
+
+  Future<void> _refresh() async {
+    ref.invalidate(publicProfileProvider(widget.userId));
+    ref.invalidate(profileDetailsProvider(widget.userId));
+    ref.invalidate(profileCatalogProvider(widget.userId));
   }
 
   /// Link to this profile (the web app uses #/ routes).
@@ -151,6 +159,36 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                     _TitleRow(title: s.t('profile_title'), onBack: _back),
                     Expanded(child: Center(child: Text(s.t('profile_not_found')))),
                   ])
+                // Scrolled by the phone's own browser (the admins' trial, 28.12.2026).
+                : browserPagesOn(context, ref)
+                    ? browserUserPage(UserPageData(
+                        s: s,
+                        lang: lang,
+                        userId: widget.userId,
+                        profile: p,
+                        isMe: isMe,
+                        signedIn: me != null,
+                        online: online,
+                        blocked: blocked,
+                        emptyForMe: emptyForMe,
+                        opening: _opening,
+                        details: details,
+                        catalog: catalog,
+                        services: services,
+                        loads: loads,
+                        phone: hasPhone ? contactPhone : null,
+                        email: hasEmail ? contactEmail : null,
+                        role: roleText,
+                        country: country?.name(lang),
+                        age: age,
+                        onBack: _back,
+                        onShare: () => _share(s),
+                        onMessage: _message,
+                        onEditInfo: () => _editInfo(s, details),
+                        onCover: (aspect) => changeShopCover(
+                            context: context, ref: ref, s: s, userId: widget.userId, current: details?.coverUrl, aspect: aspect),
+                        onRefresh: _refresh,
+                      ))
                 : emptyForMe
                     ? ListView(
                         key: const ValueKey('profile-empty-for-blocked'),
@@ -215,11 +253,7 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                         ],
                       )
                     : RefreshIndicator(
-                    onRefresh: () async {
-                      ref.invalidate(publicProfileProvider(widget.userId));
-                      ref.invalidate(profileDetailsProvider(widget.userId));
-                      ref.invalidate(profileCatalogProvider(widget.userId));
-                    },
+                    onRefresh: _refresh,
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 40),
                       children: [

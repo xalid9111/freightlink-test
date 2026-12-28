@@ -101,7 +101,7 @@ void main() {
     expect(src('lib/features/cargo/presentation/widgets/cargo_picture.dart'), contains(gate));
     expect(src('lib/features/favorites/favorites.dart'), contains(gate));
     final svc = src('lib/features/services/presentation/service_detail_screen.dart');
-    expect(RegExp(RegExp.escape(gate)).allMatches(svc).length, 3, reason: 'service: report, review, claim');
+    expect(RegExp(r'if \(askSignIn\(context\)\) return( false)?;').allMatches(svc).length, 3, reason: 'service: report, review, claim');
     expect(svc, contains('if (!isSignedOut() && (p.phone ?? \'\').isNotEmpty)'));
     final w = src('lib/features/services/presentation/service_widgets.dart');
     expect(RegExp(RegExp.escape(gate)).allMatches(w).length, 2, reason: 'service: message + message options');

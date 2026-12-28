@@ -2324,6 +2324,15 @@ files to the owner separately (they are run by hand in the SQL editor).
   still changes the tab. Measured (30 frames held): 53–54 against 14–15 a
   second; the first open of Bildirişlər ~0.2 s later at CPU ×4 without a
   graphics card, later opens not (browser_lists_test.dart).
+  Elanlarım, a person's page (/user/:id), a service / shop page and a TIR park
+  page too (owner, 28.12.2026, "Birləşdirdim, bəli, Elanlarım və profil
+  səhifələrinə başla"; the same switch): features/browser_pages, one part read
+  ahead from Yüklər, imported ONLY by pages_part.dart. The top lines, hearts,
+  windows and forms stay the classic ones (a person's page has its title line in
+  the HTML); what a button does is written once and used by both pages. A phone
+  number is never in the HTML for a visitor or when hidden. Measured (30 frames
+  held): 52–53 against 14–16 a second; opening not slower the first time
+  (browser_pages_test.dart).
   A dropped connection in a group (owner, 28.12.2026, "qrup problemini də
   düzəlt"; for EVERYBODY): an open group chat keeps its messages instead of
   "could not load" and is joined again by itself like a person's chat (AutoFix
