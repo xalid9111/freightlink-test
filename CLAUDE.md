@@ -2287,6 +2287,15 @@ files to the owner separately (they are run by hand in the SQL editor).
   .dart, shared look browser_detail_html.dart); the lists read their parts ahead
   quietly (BrowserPart.warm, never waited for). Measured (30 frames held):
   55 against 18–20 a second, opening not slower (browser_detail_test.dart).
+  Mesajlar's list too (owner, 28.12.2026, "Birləşdirdim"; the same switch):
+  features/chat/presentation/browser_chats, its own part read ahead from
+  Yüklər; the header, the search field and the delete question stay the
+  classic ones. A row pulled to the left past 40 % (or a quick flick) or held
+  0.5 s asks about deleting (data-sw, BrowserPageView.onSwipe / onHold); a
+  slanted move scrolls the list. Measured (30 frames held): 56 against 16 a
+  second; first open the same, coming back to the tab ~0.08 s later at CPU ×4
+  without a graphics card (the second drawing layer every such page has)
+  (browser_chats_test.dart).
   For EVERYBODY (his picture: "resim kartlari gorunmesin"): the phone's ad page
   shows no small pictures under the big one; the computer keeps them.
 - Login page (owner, 27.12.2026: "x işləmir"): ✕ and the language button lie

@@ -22,7 +22,14 @@ import 'providers/chat_providers.dart';
 import 'widgets/message_actions.dart';
 import 'providers/group_providers.dart';
 import '../../../core/router/safe_navigation.dart';
+import '../../../core/layout/desktop_layout.dart';
+import '../../cargo/presentation/browser_loads/browser_loads_switch.dart';
+import '../../cargo/presentation/browser_loads/browser_part.dart';
+import 'browser_chats/browser_chats_page.dart' deferred as browser;
 import 'conversation_thread_screen.dart' show chatPageLabel;
+
+/// The browser-scrolled list's part, read ahead from the Yüklər page.
+void warmBrowserChatsPage() => BrowserPart.warm('chats', browser.loadLibrary);
 
 /// Bottom-nav "Messages" tab: search box on top, then groups and chats
 /// (newest activity first). Typing a name filters the list AND shows
@@ -40,7 +47,10 @@ class _Entry {
   final Widget tile;
   /// A liked chat (owner, 07.11.2026, 0106): stands at the top.
   final bool favorite;
-  const _Entry(this.time, this.tile, {this.favorite = false});
+
+  /// The same row for the browser-scrolled list (the admins' trial).
+  final ({String targetId, String kind, String path, String title, String line, int unread}) row;
+  const _Entry(this.time, this.tile, {required this.row, this.favorite = false});
 }
 
 class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
@@ -129,6 +139,7 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
       if (cleared != null && !last.isAfter(cleared)) continue;
       entries.add(_Entry(
         last,
+        row: (targetId: g.id, kind: 'group', path: '/messages/group/${g.id}', title: g.name, line: strings.t('chat_group'), unread: groupUnread[g.id] ?? 0),
         deletable(
           key: 'g${g.id}',
           targetId: g.id,
@@ -196,6 +207,7 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
       entries.add(_Entry(
         last,
         favorite: fav,
+        row: (targetId: otherId, kind: 'direct', path: '/messages/with/$otherId', title: strings.t(subtitleKey), line: route, unread: unread),
         deletable(
           key: 'u$otherId',
           targetId: otherId,
@@ -229,6 +241,13 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
 
     // People search (whole platform) while typing
     final people = _query.length >= 2 ? ref.watch(userSearchProvider(_query)) : null;
+
+    Future<void> refresh() async {
+      ref.invalidate(myConversationsProvider);
+      ref.invalidate(myGroupsProvider);
+      ref.invalidate(chatClearsProvider);
+      ref.invalidate(chatActivityProvider);
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -276,13 +295,43 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
           ),
         ),
       ),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(myConversationsProvider);
-          ref.invalidate(myGroupsProvider);
-          ref.invalidate(chatClearsProvider);
-          ref.invalidate(chatActivityProvider);
-        },
+      // Owner, 28.12.2026: behind the admin's trial switch the list is scrolled
+      // by the phone's own browser. Everybody else has the list below.
+      body: !isDesktopLayout(context) && ref.watch(browserLoadsOnProvider)
+          ? BrowserPart(
+              name: 'chats',
+              load: browser.loadLibrary,
+              builder: (_) => browser.BrowserChatsPage(
+                strings: strings,
+                rows: [
+                  for (final e in entries)
+                    browser.BrowserChatRow(
+                      targetId: e.row.targetId,
+                      kind: e.row.kind,
+                      path: e.row.path,
+                      title: e.row.title,
+                      line: e.row.line,
+                      unread: e.row.unread,
+                      favorite: e.favorite,
+                    ),
+                ],
+                ready: ready,
+                failed: conversationsAsync.hasError,
+                searching: _query.isNotEmpty,
+                people: people?.whenData((l) => peopleWithoutShownChats(l, (UserHit u) => u.id, shownPartnerIds)),
+                opening: _opening,
+                onPerson: (u) => _openDirect(u, strings),
+                onDelete: (r) async {
+                  final ok = await confirmClearChatDialog(context, strings);
+                  if (ok != true || !context.mounted) return;
+                  await clearChatNow(context: context, ref: ref, strings: strings, targetId: r.targetId, kind: r.kind);
+                },
+                onHold: (r) => confirmClearChat(context: context, ref: ref, strings: strings, targetId: r.targetId, kind: r.kind),
+                onRefresh: refresh,
+              ),
+            )
+          : RefreshIndicator(
+        onRefresh: refresh,
         child: !ready
             ? const Center(key: ValueKey('chat-list-wait'), child: CircularProgressIndicator())
             : _LazyList(
