@@ -37,18 +37,7 @@ class CargoCard extends ConsumerWidget {
   Widget _compact(BuildContext context, WidgetRef ref) {
     final localeCode = ref.watch(currentLocaleProvider).languageCode;
     final owner = ref.watch(publicProfileProvider(cargo.ownerId)).valueOrNull;
-    final from = Countries.find(cargo.pickupCountry);
-    final to = Countries.find(cargo.destinationCountry);
-    final dateFmt = DateFormat('d MMM', localeCode);
-    final tons = cargo.weightKg / 1000;
-    final tonsText = tons == tons.roundToDouble() ? tons.toStringAsFixed(0) : tons.toStringAsFixed(1);
-    // Under 1 t show kilograms (a 20 kg parcel used to read "0.0 t").
-    final weightText = cargo.weightKg < 1000 ? '${_num(cargo.weightKg)} kg' : '$tonsText t';
-    final meta = [
-      weightText,
-      dateFmt.format(cargo.pickupDate),
-      if (cargo.distanceKm != null) '≈ ${_num(cargo.distanceKm!)} km',
-    ].join('  ·  ');
+    final texts = cargoCompactTexts(cargo, localeCode);
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -63,13 +52,13 @@ class CargoCard extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${from?.flag ?? ''} ${Cities.label(cargo.pickupCity, localeCode)}  →  ${to?.flag ?? ''} ${Cities.label(cargo.destinationCity, localeCode)}'.trim(),
+                      texts.route,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w400, color: AppColors.text),
                     ),
                     const SizedBox(height: 3),
-                    Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    Text(texts.meta, maxLines: 1, overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 12.5, color: AppColors.textSoft)),
                     if (owner != null && owner.fullName.isNotEmpty) ...[
                       const SizedBox(height: 3),
@@ -100,7 +89,7 @@ class CargoCard extends ConsumerWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(_num(cargo.offeredPrice), style: AppFonts.display(size: 22, color: AppColors.text, height: 1)),
+                  Text(texts.price, style: AppFonts.display(size: 22, color: AppColors.text, height: 1)),
                   Text(cargo.currency, style: TextStyle(fontSize: 11, color: AppColors.textSoft)),
                 ],
               ),
@@ -261,6 +250,26 @@ class CargoCard extends ConsumerWidget {
   }
 
   static Widget _dot(Color c) => Container(width: 9, height: 9, decoration: BoxDecoration(color: c, shape: BoxShape.circle));
+}
+
+/// The lines of a compact card (also on Bəyəndiklərim's browser page).
+({String route, String meta, String price}) cargoCompactTexts(CargoModel cargo, String localeCode) {
+  final from = Countries.find(cargo.pickupCountry);
+  final to = Countries.find(cargo.destinationCountry);
+  final tons = cargo.weightKg / 1000;
+  final tonsText = tons == tons.roundToDouble() ? tons.toStringAsFixed(0) : tons.toStringAsFixed(1);
+  return (
+    route:
+        '${from?.flag ?? ''} ${Cities.label(cargo.pickupCity, localeCode)}  →  ${to?.flag ?? ''} ${Cities.label(cargo.destinationCity, localeCode)}'
+            .trim(),
+    meta: [
+      // Under 1 t show kilograms (a 20 kg parcel used to read "0.0 t").
+      cargo.weightKg < 1000 ? '${_num(cargo.weightKg)} kg' : '$tonsText t',
+      DateFormat('d MMM', localeCode).format(cargo.pickupDate),
+      if (cargo.distanceKm != null) '≈ ${_num(cargo.distanceKm!)} km',
+    ].join('  ·  '),
+    price: _num(cargo.offeredPrice),
+  );
 }
 
 /// "5 000" style thousands grouping, no decimals.

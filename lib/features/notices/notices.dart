@@ -13,6 +13,7 @@ import '../../core/router/safe_navigation.dart';
 import '../../core/startup/startup_steps.dart';
 import '../../core/theme/app_theme.dart';
 import '../auth/presentation/providers/auth_providers.dart';
+import '../favorites/browser_lists/browser_lists_part.dart';
 import '../fleet/presentation/fleet_forms.dart' show fleetErrorKey;
 import '../fleet/presentation/fleet_providers.dart';
 import '../jobs/domain/job_applications.dart';
@@ -392,6 +393,17 @@ class _NoticesScreenState extends ConsumerState<NoticesScreen> {
     }
   }
 
+  void _open(AppNotice n) {
+    _read([n.id]);
+    final r = n.route;
+    if (r == null) return;
+    if (n.opensInTab) {
+      context.go(r);
+    } else {
+      context.pushOnce(r);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(stringsProvider);
@@ -412,7 +424,18 @@ class _NoticesScreenState extends ConsumerState<NoticesScreen> {
             ),
         ],
       ),
-      body: notices.when(
+      // Owner, 28.12.2026: behind the admin's trial switch the list is
+      // scrolled by the phone's own browser.
+      body: browserListsOn(context, ref)
+          ? browserNoticesList(
+              strings: s,
+              lang: lang,
+              notices: notices,
+              answering: {..._answering},
+              onOpen: _open,
+              onAnswer: (n, yes) => _answer(s, n, yes),
+            )
+          : notices.when(
         skipLoadingOnReload: true,
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text(s.t('home_error_loading'), style: TextStyle(color: AppColors.textSoft))),
@@ -474,16 +497,7 @@ class _NoticesScreenState extends ConsumerState<NoticesScreen> {
                       ]),
                 isThreeLine: n.isDriverInvite || (detail.trim().isNotEmpty && when.isNotEmpty),
                 trailing: isNew ? Icon(Icons.circle, size: 10, color: AppColors.accent) : null,
-                onTap: () {
-                  _read([n.id]);
-                  final r = n.route;
-                  if (r == null) return;
-                  if (n.opensInTab) {
-                    context.go(r);
-                  } else {
-                    context.pushOnce(r);
-                  }
-                },
+                onTap: () => _open(n),
               );
             },
           );

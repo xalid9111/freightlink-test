@@ -102,7 +102,7 @@ void main() {
         expect(n.opensInTab, isTrue, reason: t);
       }
       final src = _read('lib/features/notices/notices.dart');
-      expect(src, contains('if (n.opensInTab) {\n                    context.go(r);'));
+      expect(src, contains('if (n.opensInTab) {\n      context.go(r);'));
       // /tirpark/manage lives inside the TIRPark tab; /load and /jobs are full-screen pages.
       final router = _read('lib/core/router/app_router.dart');
       expect(router.indexOf("path: 'manage'"), greaterThan(router.indexOf("path: '/tirpark'")));
