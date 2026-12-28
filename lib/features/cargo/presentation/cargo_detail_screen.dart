@@ -38,12 +38,19 @@ import 'widgets/cargo_picture_field.dart';
 import '../domain/cargo_pictures.dart';
 import '../data/cargo_media_repository.dart';
 import 'widgets/cargo_route_map.dart';
+import 'browser_loads/browser_load_page.dart' deferred as browser;
+import 'browser_loads/browser_load_state.dart';
+import 'browser_loads/browser_loads_switch.dart';
+import 'browser_loads/browser_part.dart';
 import '../../../core/layout/desktop_layout.dart';
 import '../../../core/router/safe_navigation.dart';
 import '../../../core/router/guest_access.dart';
 import '../../../core/widgets/guest_sign_in.dart';
 import '../../../core/utils/light_image.dart';
 import 'providers/cargo_feed_pager.dart';
+
+/// The browser-scrolled load page's part, read ahead from the Yüklər page.
+void warmBrowserLoadPage() => BrowserPart.warm('load', browser.loadLibrary);
 
 class CargoDetailScreen extends ConsumerWidget {
   final String cargoId;
@@ -335,6 +342,56 @@ class _DetailBody extends ConsumerWidget {
         ? strings.t('cargo_groupage_label')
         : ((cargo.cargoType ?? '').trim().isEmpty ? null : cargo.cargoType!.trim());
 
+    final info = <(String, String)>[
+      if (kind != null) (strings.t('detail_cargo_kind'), kind),
+      (strings.t('detail_weight_label'), weight),
+      if (cargo.volumeM3 != null) (strings.t('detail_volume_label'), '${cargo.volumeM3} m³'),
+      if (cargo.palletCount != null) (strings.t('detail_pallets_label'), '${cargo.palletCount}'),
+      if (cargo.truckType != null) (strings.t('detail_truck_type_label'), truckTypeLabel(strings, cargo.truckType!)),
+      (strings.t('detail_pickup_date_label'), dateFmt.format(cargo.pickupDate)),
+      if (cargo.deliveryDeadline != null)
+        (strings.t('detail_delivery_deadline_label'), dateFmt.format(cargo.deliveryDeadline!)),
+      (strings.t('detail_status_label'), _statusLabel(strings, cargo.status)),
+    ];
+    final termRows = <(String, String)>[
+      for (final (key, amount) in cargo.paymentTerms)
+        // Only the advance has an amount; the others are just ticked.
+        (strings.t(key), amount == null ? '✓' : '${_amount(amount)} ${cargo.currency}'),
+      if (cargo.freeWaitHours != null)
+        (strings.t('cargo_wait_short'), strings.t('cargo_wait_hours', {'n': '${cargo.freeWaitHours}'})),
+    ];
+
+    // Owner, 27.12.2026: behind the admin's trial switch the page is scrolled
+    // by the phone's own browser. Everybody else has the page below.
+    if (!isDesktopLayout(context) && ref.watch(browserLoadsOnProvider)) {
+      final shown = pictures.isNotEmpty ? pictures : [if (template != null) template];
+      Widget page(BrowserOffers? offers) => BrowserPart(
+            name: 'load',
+            load: browser.loadLibrary,
+            builder: (_) => browser.BrowserLoadPage(
+              state: BrowserLoadState(
+                cargo: cargo,
+                isOwner: isOwner,
+                pictures: shown,
+                info: info,
+                terms: cargo.hasTerms ? termRows : null,
+                offers: offers,
+                onPhoto: (i) => showDialog<void>(
+                  context: context,
+                  barrierColor: Colors.black,
+                  builder: (_) => _FullScreenPictures(pictures: shown, initial: i, strings: strings),
+                ),
+                onClearPicture: isAdmin && pictures.isNotEmpty ? () => _clearPicture(context, ref, cargo, strings) : null,
+                onAddPicture: isOwner && pictures.isEmpty ? () => _addPicture(context, ref, cargo, strings) : null,
+                onNavigate: (lat, lng, label) =>
+                    _NavigationButtons(cargo: cargo, strings: strings)._showAppPicker(context, ref, lat: lat, lng: lng, label: label),
+                onReport: !isOwner && !isSignedOut() ? () => _ReportCargoButton(cargo: cargo, strings: strings)._open(context) : null,
+              ),
+            ),
+          );
+      return isOwner ? _OffersReceivedSection(cargo: cargo, strings: strings, page: page) : page(null);
+    }
+
     // Blocks (owner, 23.10.2026): gallery → route → load → price / payment
     // → free waiting → notes → poster and contact. Phone: one column;
     // computer: gallery and load on the left, price and contact on the right.
@@ -392,15 +449,7 @@ class _DetailBody extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (kind != null) _InfoRow(strings.t('detail_cargo_kind'), kind),
-            _InfoRow(strings.t('detail_weight_label'), weight),
-            if (cargo.volumeM3 != null) _InfoRow(strings.t('detail_volume_label'), '${cargo.volumeM3} m³'),
-            if (cargo.palletCount != null) _InfoRow(strings.t('detail_pallets_label'), '${cargo.palletCount}'),
-            if (cargo.truckType != null) _InfoRow(strings.t('detail_truck_type_label'), truckTypeLabel(strings, cargo.truckType!)),
-            _InfoRow(strings.t('detail_pickup_date_label'), dateFmt.format(cargo.pickupDate)),
-            if (cargo.deliveryDeadline != null)
-              _InfoRow(strings.t('detail_delivery_deadline_label'), dateFmt.format(cargo.deliveryDeadline!)),
-            _InfoRow(strings.t('detail_status_label'), _statusLabel(strings, cargo.status)),
+            for (final (label, value) in info) _InfoRow(label, value),
           ],
         ),
       ),
@@ -418,11 +467,7 @@ class _DetailBody extends ConsumerWidget {
               children: [
                 Text(strings.t('cargo_terms_title'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 6),
-                for (final (key, amount) in cargo.paymentTerms)
-                  // Only the advance has an amount; the others are just ticked.
-                  _InfoRow(strings.t(key), amount == null ? '✓' : '${_amount(amount)} ${cargo.currency}'),
-                if (cargo.freeWaitHours != null)
-                  _InfoRow(strings.t('cargo_wait_short'), strings.t('cargo_wait_hours', {'n': '${cargo.freeWaitHours}'})),
+                for (final (label, value) in termRows) _InfoRow(label, value),
               ],
             ),
           ),
@@ -1136,7 +1181,10 @@ class _BecomeCarrierState extends ConsumerState<_BecomeCarrier> {
 class _OffersReceivedSection extends ConsumerStatefulWidget {
   final CargoModel cargo;
   final AppStrings strings;
-  const _OffersReceivedSection({required this.cargo, required this.strings});
+
+  /// The browser-scrolled page draws the offers itself; the answers stay here.
+  final Widget Function(BrowserOffers offers)? page;
+  const _OffersReceivedSection({required this.cargo, required this.strings, this.page});
 
   @override
   ConsumerState<_OffersReceivedSection> createState() => _OffersReceivedSectionState();
@@ -1214,6 +1262,15 @@ class _OffersReceivedSectionState extends ConsumerState<_OffersReceivedSection> 
 
   @override
   Widget build(BuildContext context) {
+    if (widget.page != null) {
+      return widget.page!(BrowserOffers(
+        openingChat: _openingChat,
+        busy: {..._busyOfferIds},
+        error: _error,
+        onMessage: _messageCarrier,
+        onRespond: _respond,
+      ));
+    }
     final offersAsync = ref.watch(offersForCargoProvider(widget.cargo.id));
     return Card(
       child: Padding(
@@ -1457,34 +1514,36 @@ class _AdminClearPicture extends ConsumerWidget {
       key: const ValueKey('admin-clear-cargo-picture'),
       icon: Icon(Icons.hide_image_outlined, size: 18, color: AppColors.danger),
       label: Text(strings.t('cargo_pic_admin_remove'), style: TextStyle(color: AppColors.danger)),
-      onPressed: () async {
-        final ok = await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            content: Text(strings.t('cargo_pic_admin_remove_q')),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(strings.t('common_cancel'))),
-              FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
-                onPressed: () => Navigator.pop(ctx, true),
-                child: Text(strings.t('cargo_pic_admin_remove')),
-              ),
-            ],
-          ),
-        );
-        if (ok != true) return;
-        try {
-          await ref.read(cargoMediaRepositoryProvider).adminClearImage(cargo.id);
-          ref.invalidate(cargoDetailProvider(cargo.id));
-          ref.invalidate(marketplaceProvider);
-          ref.invalidate(cargoFeedPagerProvider);
-        } catch (_) {
-          if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(strings.t('error_generic'))));
-          }
-        }
-      },
+      onPressed: () => _clearPicture(context, ref, cargo, strings),
     );
+  }
+}
+
+Future<void> _clearPicture(BuildContext context, WidgetRef ref, CargoModel cargo, AppStrings strings) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      content: Text(strings.t('cargo_pic_admin_remove_q')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(strings.t('common_cancel'))),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+          onPressed: () => Navigator.pop(ctx, true),
+          child: Text(strings.t('cargo_pic_admin_remove')),
+        ),
+      ],
+    ),
+  );
+  if (ok != true) return;
+  try {
+    await ref.read(cargoMediaRepositoryProvider).adminClearImage(cargo.id);
+    ref.invalidate(cargoDetailProvider(cargo.id));
+    ref.invalidate(marketplaceProvider);
+    ref.invalidate(cargoFeedPagerProvider);
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(strings.t('error_generic'))));
+    }
   }
 }
 

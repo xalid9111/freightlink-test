@@ -20,6 +20,7 @@ import '../../cargo/presentation/browser_loads/browser_loads_switch.dart';
 import '../domain/market_catalog.dart';
 import '../domain/market_models.dart';
 import 'browser_market/browser_market_page.dart' deferred as browser;
+import 'market_detail_screen.dart' show warmBrowserAdPage;
 import 'browser_market/browser_market_state.dart';
 import 'market_brand_picker.dart';
 import 'market_card.dart';
@@ -432,7 +433,9 @@ class _BrowserMarket extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FutureBuilder<void>(
-        future: _part ??= browser.loadLibrary().timeout(const Duration(seconds: 12)).catchError((Object _) {
+        future: _part ??= browser.loadLibrary().timeout(const Duration(seconds: 12)).then((_) {
+          warmBrowserAdPage(); // not waited for
+        }).catchError((Object _) {
           _part = null;
           PerfFlags.browserFeed.value = false;
         }),

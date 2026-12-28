@@ -14,7 +14,7 @@ import '../../../../core/widgets/map_tiles.dart';
 import '../providers/cargo_feed_pager.dart';
 
 
-EndpointsKey _keyFor(CargoModel c) => (
+EndpointsKey cargoEndpointsKey(CargoModel c) => (
       pickupQuery: '${c.pickupCity}, ${Countries.canonical(c.pickupCountry)}',
       destQuery: '${c.destinationCity}, ${Countries.canonical(c.destinationCountry)}',
       pLat: c.pickupLatitude,
@@ -23,9 +23,9 @@ EndpointsKey _keyFor(CargoModel c) => (
       dLng: c.destinationLongitude,
     );
 
-String _fmtKm(double km) => km >= 100 ? km.toStringAsFixed(0) : km.toStringAsFixed(1);
+String routeKm(double km) => km >= 100 ? km.toStringAsFixed(0) : km.toStringAsFixed(1);
 
-String _fmtDuration(double minutes, AppStrings s) {
+String routeDuration(double minutes, AppStrings s) {
   final h = minutes ~/ 60;
   final m = (minutes % 60).round();
   return h > 0 ? s.t('map_duration_hm', {'h': '$h', 'm': '$m'}) : s.t('map_duration_m', {'m': '$m'});
@@ -55,7 +55,7 @@ class CargoRouteMap extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final endpointsAsync = ref.watch(cargoEndpointsProvider(_keyFor(cargo)));
+    final endpointsAsync = ref.watch(cargoEndpointsProvider(cargoEndpointsKey(cargo)));
     final ends = endpointsAsync.valueOrNull;
     final a = ends?.pickup;
     final b = ends?.destination;
@@ -84,7 +84,7 @@ class CargoRouteMap extends ConsumerWidget {
                 Text(strings.t('map_title'), style: AppFonts.mono(color: AppColors.textSoft, letterSpacing: 1)),
                 const Spacer(),
                 if (route != null)
-                  Text('≈ ${_fmtKm(route.distanceKm)} km', style: AppFonts.display(size: 20, color: AppColors.accent)),
+                  Text('≈ ${routeKm(route.distanceKm)} km', style: AppFonts.display(size: 20, color: AppColors.accent)),
               ],
             ),
           ),
@@ -111,9 +111,9 @@ class CargoRouteMap extends ConsumerWidget {
                 if (route != null)
                   Text(
                     route.isRoad
-                        ? '${strings.t('map_road_distance')}: ${_fmtKm(route.distanceKm)} km'
-                            '${route.durationMin != null ? ' · ${_fmtDuration(route.durationMin!, strings)}' : ''}'
-                        : '${strings.t('map_straight_distance')}: ${_fmtKm(route.distanceKm)} km',
+                        ? '${strings.t('map_road_distance')}: ${routeKm(route.distanceKm)} km'
+                            '${route.durationMin != null ? ' · ${routeDuration(route.durationMin!, strings)}' : ''}'
+                        : '${strings.t('map_straight_distance')}: ${routeKm(route.distanceKm)} km',
                     style: TextStyle(fontWeight: FontWeight.w400, color: AppColors.text),
                   ),
                 if (approx)
@@ -299,13 +299,13 @@ class _RouteMapScreenState extends ConsumerState<RouteMapScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          route == null ? '…' : '≈ ${_fmtKm(route.distanceKm)} km',
+                          route == null ? '…' : '≈ ${routeKm(route.distanceKm)} km',
                           style: AppFonts.display(size: 26, color: AppColors.accent),
                         ),
                         if (route != null)
                           Text(
                             route.isRoad
-                                ? '${s.t('map_road_distance')}${route.durationMin != null ? ' · ${_fmtDuration(route.durationMin!, s)}' : ''}'
+                                ? '${s.t('map_road_distance')}${route.durationMin != null ? ' · ${routeDuration(route.durationMin!, s)}' : ''}'
                                 : s.t('map_straight_distance'),
                             style: TextStyle(fontSize: 12, color: AppColors.textSoft),
                           ),

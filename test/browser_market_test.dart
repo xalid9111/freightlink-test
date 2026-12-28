@@ -221,7 +221,7 @@ void main() {
       view(t).onTap(a, '');
     }
     view(t).onNearEnd();
-    await view(t).onRefresh();
+    await view(t).onRefresh!();
     expect(log, ['search', 'filters', 'clear', 'brand', 'new', 'refresh', 'more', 'refresh']);
   });
 }

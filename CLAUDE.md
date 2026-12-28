@@ -2270,8 +2270,16 @@ files to the owner separately (they are run by hand in the SQL editor).
   to refresh; the filter sheet, Marka → Model, forms and the ad page are the
   classic ones. Shared: browser_parts.dart, browser_view_web.dart. Measured:
   55 against 13 frames a second (drawing held to 30), opening 1.05 against
-  2.57 s (CPU ×4). Next, each only with his yes: load + ad page, Mesajlar,
-  Profil, the lists, İş Mərkəzi + Maşınlarım, a chat (browser_market_test.dart).
+  2.57 s (CPU ×4). Next, each only with his yes: Mesajlar, Profil, the
+  lists, İş Mərkəzi + Maşınlarım, a chat (browser_market_test.dart).
+  The load page and the ad page too (owner, 27.12.2026, "Beli bawla"; the same
+  switch): the top line and the bottom panel stay the classic ones, only the
+  middle is scrolled by the browser (browser_load_page.dart, browser_ad_page
+  .dart, shared look browser_detail_html.dart); the lists read their parts ahead
+  quietly (BrowserPart.warm, never waited for). Measured (30 frames held):
+  55 against 18–20 a second, opening not slower (browser_detail_test.dart).
+  For EVERYBODY (his picture: "resim kartlari gorunmesin"): the phone's ad page
+  shows no small pictures under the big one; the computer keeps them.
 - Login page (owner, 27.12.2026: "x işləmir"): ✕ and the language button lie
   over the form, whose scroll area took their taps on a short screen
   (login_close_test.dart).
