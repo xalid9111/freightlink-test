@@ -11,10 +11,12 @@ import '../../repositories/profile_repository.dart';
 import '../auth/presentation/providers/auth_providers.dart';
 import '../cargo/presentation/providers/cargo_media_providers.dart';
 import '../cargo/presentation/widgets/cargo_card.dart';
+import '../market/domain/market_models.dart' show MarketListing;
 import '../market/presentation/market_providers.dart';
 import '../services/presentation/services_providers.dart' show serviceByIdProvider;
 import '../tirpark/data/tir_park_repository.dart' show tirParksProvider;
 import '../../core/router/guest_access.dart';
+import 'browser_lists/browser_lists_part.dart';
 
 /// "Bəyəndiklərim" (owner, 07.11.2026, 0106). Loads and TIR Bazarı ads keep
 /// their own hearts (0058 / 0040); chats (a person's Mesajlar row), people's
@@ -174,10 +176,19 @@ class FavoritesScreen extends ConsumerWidget {
           ),
         ),
         body: TabBarView(children: [
+          // Behind the admin's trial switch the lists are scrolled by the
+          // phone's own browser; the title and the tabs stay these.
+          if (browserListsOn(context, ref)) ...[
+            browserFavoritesTab(strings: s, tab: FavTab.loads),
+            browserFavoritesTab(strings: s, tab: FavTab.market),
+            browserFavoritesTab(strings: s, tab: FavTab.chats, items: chats),
+            browserFavoritesTab(strings: s, tab: FavTab.profiles, items: profiles),
+          ] else ...[
           _LoadsTab(s: s),
           _MarketTab(s: s),
           _PeopleTab(s: s, items: chats, emptyKey: 'fav_empty_chats'),
           _PeopleTab(s: s, items: profiles, emptyKey: 'fav_empty_profiles'),
+          ],
         ]),
       ),
     );
@@ -248,13 +259,17 @@ class _MarketTab extends ConsumerWidget {
                       ),
                     ),
                     title: l.title,
-                    line: [if (l.price != null) '${l.price!.toStringAsFixed(0)} ${l.currency}', if ((l.city ?? '').isNotEmpty) l.city!].join(' · '),
+                    line: favoriteAdLine(l),
                     onTap: () => context.pushOnce('/market/l/${l.id}'),
                   );
                 },
               ),
       );
 }
+
+/// "24500 EUR · Bakı" under a liked ad's title.
+String favoriteAdLine(MarketListing l) =>
+    [if (l.price != null) '${l.price!.toStringAsFixed(0)} ${l.currency}', if ((l.city ?? '').isNotEmpty) l.city!].join(' · ');
 
 /// Chats (a person) and profiles (a person / service / shop / park).
 class _PeopleTab extends ConsumerWidget {
@@ -284,41 +299,62 @@ class FavoriteRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final v = favoriteRowView(ref, s, fav);
     final (kind, id) = fav;
-    String title = '…', line = '';
-    Widget leading = const UserAvatar(initials: '?', radius: 24);
-    String route;
-    switch (kind) {
-      case FavKind.chat || FavKind.user:
-        final p = ref.watch(publicProfileProvider(id)).valueOrNull;
-        title = (p?.fullName ?? '').isEmpty ? '…' : p!.fullName;
-        line = s.t(kind == FavKind.chat ? 'fav_kind_chat' : 'fav_kind_user');
-        leading = UserAvatar(imageUrl: p?.avatarUrl, initials: p?.initials ?? '?', radius: 24);
-        route = kind == FavKind.chat ? '/messages/with/$id' : '/user/$id';
-      case FavKind.service:
-        final sp = ref.watch(serviceByIdProvider(id)).valueOrNull;
-        title = sp?.name ?? '…';
-        line = [s.t(sp?.isShop == true ? 'fav_kind_shop' : 'fav_kind_service'), if ((sp?.city ?? '').isNotEmpty) sp!.city!].join(' · ');
-        leading = _iconCircle(sp?.isShop == true ? Icons.storefront : Icons.build);
-        route = '/service/$id';
-      case FavKind.park:
-        final pk = (ref.watch(tirParksProvider).valueOrNull ?? const []).where((x) => x.id == id).firstOrNull;
-        title = pk?.name ?? '…';
-        line = [s.t('fav_kind_park'), if ((pk?.city ?? '').isNotEmpty) pk!.city!].join(' · ');
-        leading = _iconCircle(Icons.local_parking);
-        route = '/tirpark/p/$id';
-    }
     return _Row(
       key: ValueKey('fav-row-${kind.name}-$id'),
-      leading: leading,
-      title: title,
-      line: line,
+      leading: v.icon == null
+          ? UserAvatar(imageUrl: v.avatar, initials: v.initials, radius: 24)
+          : CircleAvatar(radius: 24, backgroundColor: AppColors.cardAlt, child: Icon(v.icon, color: AppColors.accent)),
+      title: v.title,
+      line: v.line,
       trailing: LikeHeart(kind: kind, id: id, size: 22),
-      onTap: () => context.pushOnce(route),
+      onTap: () => context.pushOnce(favoriteRoute(fav)),
     );
   }
+}
 
-  Widget _iconCircle(IconData i) => CircleAvatar(radius: 24, backgroundColor: AppColors.cardAlt, child: Icon(i, color: AppColors.accent));
+/// What a liked chat / profile shows ([icon] = no photo).
+typedef FavoriteRowView = ({String title, String line, String? avatar, String initials, IconData? icon});
+
+String favoriteRoute(FavKey f) => switch (f.$1) {
+      FavKind.chat => '/messages/with/${f.$2}',
+      FavKind.user => '/user/${f.$2}',
+      FavKind.service => '/service/${f.$2}',
+      FavKind.park => '/tirpark/p/${f.$2}',
+    };
+
+FavoriteRowView favoriteRowView(WidgetRef ref, AppStrings s, FavKey fav) {
+  final (kind, id) = fav;
+  switch (kind) {
+    case FavKind.chat || FavKind.user:
+      final p = ref.watch(publicProfileProvider(id)).valueOrNull;
+      return (
+        title: (p?.fullName ?? '').isEmpty ? '…' : p!.fullName,
+        line: s.t(kind == FavKind.chat ? 'fav_kind_chat' : 'fav_kind_user'),
+        avatar: p?.avatarUrl,
+        initials: p?.initials ?? '?',
+        icon: null,
+      );
+    case FavKind.service:
+      final sp = ref.watch(serviceByIdProvider(id)).valueOrNull;
+      return (
+        title: sp?.name ?? '…',
+        line: [s.t(sp?.isShop == true ? 'fav_kind_shop' : 'fav_kind_service'), if ((sp?.city ?? '').isNotEmpty) sp!.city!].join(' · '),
+        avatar: null,
+        initials: '',
+        icon: sp?.isShop == true ? Icons.storefront : Icons.build,
+      );
+    case FavKind.park:
+      final pk = (ref.watch(tirParksProvider).valueOrNull ?? const []).where((x) => x.id == id).firstOrNull;
+      return (
+        title: pk?.name ?? '…',
+        line: [s.t('fav_kind_park'), if ((pk?.city ?? '').isNotEmpty) pk!.city!].join(' · '),
+        avatar: null,
+        initials: '',
+        icon: Icons.local_parking,
+      );
+  }
 }
 
 class _Row extends StatelessWidget {

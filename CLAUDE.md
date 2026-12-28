@@ -2315,6 +2315,15 @@ files to the owner separately (they are run by hand in the SQL editor).
   pages; the whole page is HTML, its header too. "Şəxsi məlumatlarım" stays the
   classic form (it has text fields). Measured (30 frames held): 51 against 15
   a second; opening not slower (browser_profile_test.dart).
+  Bildirişlər and Bəyəndiklərim too (owner, 28.12.2026, "Bildirişlər və
+  Bəyəndiklərim səhifələrinə başla"; the same switch): features/favorites/
+  browser_lists, one part read ahead from Yüklər and imported ONLY by
+  browser_lists_part.dart (a deferred part counts as loaded only for the file
+  that loaded it — a second importer showed a grey page). Title, "Hamısını
+  oxunmuş et" and the four tabs stay the classic ones; a swipe to the side
+  still changes the tab. Measured (30 frames held): 53–54 against 14–15 a
+  second; the first open of Bildirişlər ~0.2 s later at CPU ×4 without a
+  graphics card, later opens not (browser_lists_test.dart).
   A dropped connection in a group (owner, 28.12.2026, "qrup problemini də
   düzəlt"; for EVERYBODY): an open group chat keeps its messages instead of
   "could not load" and is joined again by itself like a person's chat (AutoFix

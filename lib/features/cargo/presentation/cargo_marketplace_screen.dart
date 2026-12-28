@@ -1,4 +1,5 @@
 import '../../favorites/favorites.dart' show openFavorites, FavTab;
+import '../../favorites/browser_lists/browser_lists_part.dart' show warmBrowserListsPage;
 import '../../notices/notices.dart' show NoticeBell;
 import 'dart:math' as math;
 
@@ -395,6 +396,7 @@ class _BrowserLoads extends StatelessWidget {
           warmBrowserLoadPage(); // not waited for
           warmBrowserChatsPage();
           warmBrowserProfilePage();
+          warmBrowserListsPage();
         }).catchError((Object _) {
           _part = null;
           PerfFlags.browserFeed.value = false;
