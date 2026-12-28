@@ -16,6 +16,29 @@ IconData activityIcon(Activity a) => switch (a) {
       Activity.seller => Icons.sell_outlined,
     };
 
+/// Turns [a] on / off for the account.
+Future<void> tapActivity(BuildContext context, WidgetRef ref, AppStrings s, Activity a) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final wasOn = (ref.read(myActivitiesProvider).valueOrNull ?? const {}).contains(a);
+  try {
+    await ref.read(myActivitiesProvider.notifier).toggle(a);
+  } catch (e) {
+    final raw = e.toString();
+    final text = raw.contains('PGRST202') || raw.contains('Could not find the function')
+        ? missingFunctionText(raw)
+        : s.t('act_save_failed');
+    messenger.showSnackBar(SnackBar(content: Text(text)));
+    return;
+  }
+  // Usta / Servis on without a service profile yet → offer to create it.
+  if (!wasOn && a == Activity.service && ref.read(myServiceProvider).valueOrNull == null && context.mounted) {
+    messenger.showSnackBar(SnackBar(
+      content: Text(s.t('act_service_hint')),
+      action: SnackBarAction(label: s.t('act_service_create'), onPressed: () => context.pushOnce('/service-join')),
+    ));
+  }
+}
+
 /// Top of the Profile: Daşıyıcı · Yük verən · Usta / Servis · Satış.
 /// Grey = off, orange = on; any number can be on; tapping again turns it
 /// off. Off never deletes anything (offers, chats, service stay).
@@ -24,28 +47,6 @@ class ActivityButtons extends ConsumerWidget {
   /// Two in a row, larger (the "Mənim fəaliyyətim" page, owner 04.11.2026).
   final bool grid;
   const ActivityButtons({super.key, required this.s, this.grid = false});
-
-  Future<void> _tap(BuildContext context, WidgetRef ref, Activity a) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final wasOn = (ref.read(myActivitiesProvider).valueOrNull ?? const {}).contains(a);
-    try {
-      await ref.read(myActivitiesProvider.notifier).toggle(a);
-    } catch (e) {
-      final raw = e.toString();
-      final text = raw.contains('PGRST202') || raw.contains('Could not find the function')
-          ? missingFunctionText(raw)
-          : s.t('act_save_failed');
-      messenger.showSnackBar(SnackBar(content: Text(text)));
-      return;
-    }
-    // Usta / Servis on without a service profile yet → offer to create it.
-    if (!wasOn && a == Activity.service && ref.read(myServiceProvider).valueOrNull == null && context.mounted) {
-      messenger.showSnackBar(SnackBar(
-        content: Text(s.t('act_service_hint')),
-        action: SnackBarAction(label: s.t('act_service_create'), onPressed: () => context.pushOnce('/service-join')),
-      ));
-    }
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -56,7 +57,7 @@ class ActivityButtons extends ConsumerWidget {
           label: s.t(a.labelKey),
           selected: on.contains(a),
           large: grid,
-          onTap: () => _tap(context, ref, a),
+          onTap: () => tapActivity(context, ref, s, a),
         );
     if (grid) {
       const all = Activity.values;
@@ -87,7 +88,7 @@ class ActivityButtons extends ConsumerWidget {
               icon: activityIcon(a),
               label: s.t(a.labelKey),
               selected: on.contains(a),
-              onTap: () => _tap(context, ref, a),
+              onTap: () => tapActivity(context, ref, s, a),
             ),
           ),
         ],

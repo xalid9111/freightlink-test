@@ -127,8 +127,8 @@ void main() {
   test('wiring: Profil rows, the admins\' red count, Problem bildir on the payment sheet, routes', () {
     final p = src('lib/features/auth/presentation/profile_screen.dart');
     expect(p.contains("ValueKey('pf-feedback')") && p.contains('openSupportForm(context)'), isTrue);
-    final admin = p.substring(p.indexOf('class _HeadAdminCard'), p.indexOf('class _ProfileSubPage'));
-    expect(admin.contains("ValueKey('pf-admin-reports')") && admin.contains('badge: n') && admin.contains('adminSupportCountProvider'), isTrue);
+    final admin = p.substring(p.indexOf('List<_MenuRow> _adminRows('), p.indexOf("ValueKey('pf-admin')"));
+    expect(admin.contains("ValueKey('pf-admin-reports')") && admin.contains('badge: ref.watch(adminSupportCountProvider)'), isTrue);
     final c = src('lib/features/finance/presentation/card_checkout.dart');
     expect(c.contains("ValueKey('pay-report-problem')") && c.contains('paymentId: p?.id'), isTrue);
     final r = src('lib/core/router/app_router.dart');

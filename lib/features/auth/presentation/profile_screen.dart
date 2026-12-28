@@ -1,3 +1,4 @@
+import '../../adbiz/domain/adbiz_models.dart' show AdbizMe;
 import '../../adbiz/presentation/adbiz_providers.dart';
 import '../../notices/notices.dart' show NoticeBell;
 import '../../adbiz/presentation/adbiz_widgets.dart';
@@ -46,6 +47,18 @@ import '../../admin/presentation/head_admin.dart';
 import '../../support/support.dart';
 import '../../../core/utils/light_image.dart' show LightNetworkImage;
 import '../../../core/widgets/day_night_toggle.dart';
+import '../../../core/layout/desktop_layout.dart';
+import '../../cargo/presentation/browser_loads/browser_loads_switch.dart';
+import '../../cargo/presentation/browser_loads/browser_part.dart';
+import 'browser_profile/browser_profile_data.dart';
+import 'browser_profile/browser_profile_page.dart' deferred as browser;
+
+/// The browser-scrolled Profil's part, read ahead from the Yüklər page.
+void warmBrowserProfilePage() => BrowserPart.warm('profile', browser.loadLibrary);
+
+/// Owner, 28.12.2026: behind the admin's trial switch Profil and "Mənim
+/// fəaliyyətim" are scrolled by the phone's own browser.
+bool _browserPage(BuildContext context, WidgetRef ref) => !isDesktopLayout(context) && ref.watch(browserLoadsOnProvider);
 
 /// Profile (owner's design): title + settings gear, a card with photo,
 /// name, role · country and badges, a contact card (e-mail / phone), the
@@ -105,9 +118,10 @@ class ProfileScreen extends ConsumerWidget {
               done(ref.watch(myActivitiesProvider)) &&
               done(ref.watch(adbizMeProvider)) &&
               (!isAdmin || (done(ref.watch(isHeadAdminProvider)) && done(ref.watch(isFinanceAdminProvider))));
+          final browserPage = _browserPage(context, ref);
           return HoldUntilReady(
             ready: ready,
-            child: SafeArea(
+            child: browserPage ? _browserBody(context, ref, strings, user) : SafeArea(
             bottom: false,
             child: ListView(
               // Profil is a short page: every card stays built while scrolling
@@ -193,54 +207,15 @@ class ProfileScreen extends ConsumerWidget {
                 // Owner's design (04.11.2026): one entry each; the details open
                 // on their own pages (/profile/personal, /profile/activity,
                 // /profile/tirpark).
-                _MenuCard(children: [
-                  _MenuRow(
-                    key: const ValueKey('pf-personal'),
-                    icon: Icons.person,
-                    iconColor: AppColors.accent,
-                    title: strings.t('pf_personal'),
-                    subtitle: strings.t('pf_personal_sub'),
-                    onTap: () => context.pushOnce('/profile/personal'),
-                  ),
-                ]),
+                _MenuCard(children: [_personalRow(context, strings)]),
                 const SizedBox(height: 12),
-                _MenuCard(children: [
-                  _MenuRow(
-                    key: const ValueKey('pf-activity'),
-                    icon: Icons.layers_outlined,
-                    iconColor: AppColors.blue,
-                    title: strings.t('pf_activity'),
-                    subtitle: strings.t('pf_activity_sub'),
-                    onTap: () => context.pushOnce('/profile/activity'),
-                  ),
-                ]),
+                _MenuCard(children: [_activityRow(context, strings)]),
                 const SizedBox(height: 12),
                 // TIR Parkı: park management, workers, bookings — one entry with
                 // the red count of everything waiting (0085, 0088, 0089).
                 // Switched off with the park management (owner, 20.11.2026).
                 if (kParkManagementOn) Consumer(builder: (context, ref, _) {
-                  final n = tirParkWaitingCount(ref);
-                  return _MenuCard(children: [
-                    _MenuRow(
-                      key: const ValueKey('pf-tirpark'),
-                      icon: Icons.local_parking,
-                      iconColor: AppColors.accent,
-                      title: strings.t('pf_tirpark'),
-                      subtitle: strings.t('pf_tirpark_sub'),
-                      badge: n,
-                      onTap: () => context.pushOnce('/profile/tirpark'),
-                    ),
-                    // Right under "TIR Parkı" (owner, 06.11.2026): one's own
-                    // bookings, the same screen as before.
-                    _MenuRow(
-                      key: const ValueKey('pf-bookings'),
-                      icon: Icons.event_available_outlined,
-                      iconColor: AppColors.accent,
-                      title: strings.t('tpb_my'),
-                      subtitle: strings.t('tpb_my_sub'),
-                      onTap: () => context.pushOnce('/tirpark/bookings'),
-                    ),
-                  ]);
+                  return _MenuCard(children: _tirParkRows(context, ref, strings));
                 }),
                 // UTEP Reklam (owner, 10.11.2026, 0110): only for an account the
                 // Baş admin switched on (and for the Baş admin himself).
@@ -271,33 +246,7 @@ class ProfileScreen extends ConsumerWidget {
                       const TextSizePicker(),
                     ]),
                   ),
-                  // Təklif və iradlar (owner, 13.11.2026, 0120).
-                  _MenuRow(
-                    key: const ValueKey('pf-feedback'),
-                    icon: Icons.lightbulb_outline,
-                    iconColor: AppColors.blue,
-                    title: strings.t('sup_title'),
-                    subtitle: strings.t('sup_row_sub'),
-                    onTap: () => openSupportForm(context),
-                  ),
-                  _MenuRow(
-                    icon: Icons.settings,
-                    iconColor: AppColors.text,
-                    title: strings.t('settings_title'),
-                    subtitle: strings.t('settings_subtitle'),
-                    onTap: () => context.pushOnce('/settings'),
-                  ),
-                  _MenuRow(
-                    icon: Icons.logout,
-                    iconColor: AppColors.danger,
-                    title: strings.t('pf_sign_out'),
-                    titleColor: AppColors.danger,
-                    onTap: () async {
-                      if (await confirmSignOut(context, strings)) {
-                        await ref.read(authRepositoryProvider).signOut();
-                      }
-                    },
-                  ),
+                  ..._accountRows(context, ref, strings),
                 ]),
               ],
             ),
@@ -307,6 +256,249 @@ class ProfileScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+// The rows of Profil's cards, once for the classic page and the
+// browser-scrolled one.
+
+_MenuRow _personalRow(BuildContext context, AppStrings strings) => _MenuRow(
+      key: const ValueKey('pf-personal'),
+      icon: Icons.person,
+      iconColor: AppColors.accent,
+      title: strings.t('pf_personal'),
+      subtitle: strings.t('pf_personal_sub'),
+      onTap: () => context.pushOnce('/profile/personal'),
+    );
+
+_MenuRow _activityRow(BuildContext context, AppStrings strings) => _MenuRow(
+      key: const ValueKey('pf-activity'),
+      icon: Icons.layers_outlined,
+      iconColor: AppColors.blue,
+      title: strings.t('pf_activity'),
+      subtitle: strings.t('pf_activity_sub'),
+      onTap: () => context.pushOnce('/profile/activity'),
+    );
+
+List<_MenuRow> _tirParkRows(BuildContext context, WidgetRef ref, AppStrings strings) => [
+      _MenuRow(
+        key: const ValueKey('pf-tirpark'),
+        icon: Icons.local_parking,
+        iconColor: AppColors.accent,
+        title: strings.t('pf_tirpark'),
+        subtitle: strings.t('pf_tirpark_sub'),
+        badge: tirParkWaitingCount(ref),
+        onTap: () => context.pushOnce('/profile/tirpark'),
+      ),
+      // Right under "TIR Parkı" (owner, 06.11.2026): one's own bookings, the
+      // same screen as before.
+      _MenuRow(
+        key: const ValueKey('pf-bookings'),
+        icon: Icons.event_available_outlined,
+        iconColor: AppColors.accent,
+        title: strings.t('tpb_my'),
+        subtitle: strings.t('tpb_my_sub'),
+        onTap: () => context.pushOnce('/tirpark/bookings'),
+      ),
+    ];
+
+List<_MenuRow> _accountRows(BuildContext context, WidgetRef ref, AppStrings strings) => [
+      // Təklif və iradlar (owner, 13.11.2026, 0120).
+      _MenuRow(
+        key: const ValueKey('pf-feedback'),
+        icon: Icons.lightbulb_outline,
+        iconColor: AppColors.blue,
+        title: strings.t('sup_title'),
+        subtitle: strings.t('sup_row_sub'),
+        onTap: () => openSupportForm(context),
+      ),
+      _MenuRow(
+        icon: Icons.settings,
+        iconColor: AppColors.text,
+        title: strings.t('settings_title'),
+        subtitle: strings.t('settings_subtitle'),
+        onTap: () => context.pushOnce('/settings'),
+      ),
+      _MenuRow(
+        icon: Icons.logout,
+        iconColor: AppColors.danger,
+        title: strings.t('pf_sign_out'),
+        titleColor: AppColors.danger,
+        onTap: () async {
+          if (await confirmSignOut(context, strings)) {
+            await ref.read(authRepositoryProvider).signOut();
+          }
+        },
+      ),
+    ];
+
+List<_MenuRow> _adbizRows(BuildContext context, AdbizMe me, AppStrings strings) => [
+      if (me.isMember)
+        _MenuRow(
+          key: const ValueKey('pf-adbiz-notebook'),
+          icon: Icons.edit_note,
+          iconColor: AppColors.accent,
+          title: strings.t('adb_notebook'),
+          subtitle: strings.t('adb_notebook_sub'),
+          onTap: () => context.pushOnce('/profile/adbiz'),
+        ),
+      if (me.isOwner)
+        _MenuRow(
+          key: const ValueKey('pf-adbiz-business'),
+          icon: Icons.insights_outlined,
+          iconColor: AppColors.blue,
+          title: strings.t('adb_business'),
+          subtitle: strings.t('adb_business_sub'),
+          onTap: () => context.pushOnce('/profile/adbiz/company/${me.companyId}'),
+        ),
+      if (me.chief)
+        _MenuRow(
+          key: const ValueKey('pf-adbiz-admin'),
+          icon: Icons.admin_panel_settings_outlined,
+          iconColor: AppColors.vipGold,
+          title: strings.t('adb_admin'),
+          subtitle: strings.t('adb_admin_sub'),
+          onTap: () => context.pushOnce('/profile/adbiz/admin'),
+        ),
+    ];
+
+List<_MenuRow> _adminRows(BuildContext context, WidgetRef ref, AppStrings strings) => [
+      if (ref.watch(isFinanceAdminProvider).valueOrNull == true)
+        _MenuRow(
+          key: const ValueKey('pf-finance'),
+          icon: Icons.account_balance_wallet_outlined,
+          iconColor: AppColors.accent,
+          title: strings.t('pf_finance'),
+          subtitle: strings.t('pf_finance_sub'),
+          onTap: () => context.pushOnce('/finance'),
+        ),
+      // Bildirişlər (0120): suggestions, payment / VIP problems — the red
+      // count = the ones nobody looked at yet.
+      _MenuRow(
+        key: const ValueKey('pf-admin-reports'),
+        icon: Icons.notifications_active_outlined,
+        iconColor: AppColors.accent,
+        title: strings.t('sup_admin_title'),
+        subtitle: strings.t('sup_admin_sub'),
+        badge: ref.watch(adminSupportCountProvider).valueOrNull ?? 0,
+        onTap: () => context.pushOnce('/admin-reports'),
+      ),
+      _MenuRow(
+        key: const ValueKey('pf-admin'),
+        icon: Icons.admin_panel_settings_outlined,
+        iconColor: AppColors.accent,
+        title: strings.t('admin_panel_title'),
+        subtitle: strings.t('admin_panel_subtitle'),
+        onTap: () => context.go('/admin'),
+      ),
+    ];
+
+List<_MenuRow> _activityRows(BuildContext context, WidgetRef ref, AppStrings strings, AppUser? user) {
+  final mine = ref.watch(myServiceProvider).valueOrNull;
+  final hasOrders = (ref.watch(myAdOrdersProvider).valueOrNull ?? const []).isNotEmpty;
+  return [
+    _MenuRow(
+      icon: Icons.inventory_2_outlined,
+      iconColor: AppColors.blue,
+      title: strings.t('pf_my_loads'),
+      subtitle: strings.t('pf_my_loads_sub'),
+      onTap: () => context.pushOnce('/my-cargo'),
+    ),
+    // Boş maşın elanlarım (owner, 13.11.2026): edit, pause / activate,
+    // "Maşın doldu" — the same as on the ad page.
+    _MenuRow(
+      key: const ValueKey('pf-my-trucks'),
+      icon: Icons.local_shipping_outlined,
+      iconColor: AppColors.accent,
+      title: strings.t('et_mine_title'),
+      subtitle: strings.t('pf_my_trucks_sub'),
+      onTap: () => context.pushOnce('/trucks/mine'),
+    ),
+    _MenuRow(
+      icon: mine == null ? Icons.add_business_outlined : Icons.storefront,
+      iconColor: AppColors.text,
+      title: mine == null ? strings.t('pf_join_service') : strings.t('svc_my_service'),
+      subtitle: mine == null ? strings.t('pf_join_service_sub') : mine.name,
+      onTap: () => context.pushOnce(mine == null ? '/service-join' : '/service/${mine.id}'),
+    ),
+    if (user != null)
+      _MenuRow(
+        icon: Icons.storefront_outlined,
+        iconColor: AppColors.accent,
+        title: strings.t('pf_my_page'),
+        subtitle: strings.t('profile_my_page_sub'),
+        onTap: () => context.pushOnce('/user/${user.id}'),
+      ),
+    // İş Mərkəzi — SmartMatch (owner, 26.10.2026): the same page as the icon
+    // on the Loads page.
+    _MenuRow(
+      icon: Icons.handshake_outlined,
+      iconColor: AppColors.blue,
+      title: strings.t('job_center'),
+      subtitle: strings.t('job_center_profile_sub'),
+      onTap: () => context.pushOnce('/jobs'),
+    ),
+    // The old banner ads are no longer offered in Profil (owner, 06.11.2026:
+    // services / shops use "Önə çıxar"); only a user who already has ad orders
+    // keeps the row, to pay / follow them.
+    if (hasOrders)
+      _MenuRow(
+        icon: Icons.campaign_outlined,
+        iconColor: AppColors.accent,
+        title: strings.t('pf_ads'),
+        subtitle: strings.t('pf_ads_sub'),
+        onTap: () => context.pushOnce('/ads'),
+      ),
+  ];
+}
+
+/// The same page scrolled by the phone's browser: the card, the badge and the
+/// rows are the classic ones' own state and actions.
+Widget _browserBody(BuildContext context, WidgetRef ref, AppStrings strings, AppUser user) {
+  final me = ref.watch(adbizMeProvider).valueOrNull;
+  final head = ref.watch(isHeadAdminProvider).valueOrNull == true;
+  List<ProfileRowView> views(List<_MenuRow> rows) => [for (final r in rows) r.view];
+  return SafeArea(
+    bottom: false,
+    child: _ProfileCard(
+      userId: user.id,
+      fallbackName: user.fullName,
+      fallbackPhone: user.phone,
+      email: user.email,
+      roleLabel: _roleLine(ref, strings, user),
+      strings: strings,
+      details: false,
+      builder: (card, legacyVerified) => VerifiedAccountBlock(
+        s: strings,
+        userId: user.id,
+        legacyVerified: legacyVerified,
+        builder: (verified) => BrowserPart(
+          name: 'profile',
+          load: browser.loadLibrary,
+          builder: (_) => browser.BrowserProfilePage(
+            strings: strings,
+            card: card,
+            verified: verified,
+            entries: [
+              views([_personalRow(context, strings)]),
+              views([_activityRow(context, strings)]),
+              if (kParkManagementOn) views(_tirParkRows(context, ref, strings)),
+            ],
+            adbiz: me == null || (!me.chief && !me.isMember)
+                ? null
+                : (name: me.companyName ?? strings.t('adb_admin'), rows: views(_adbizRows(context, me, strings))),
+            admin: user.role != AppConstants.roleAdmin
+                ? null
+                : (
+                    title: strings.t(head ? 'pf_head_admin' : 'pf_admin_group'),
+                    pill: strings.t(head ? 'pf_head_admin_only' : 'pf_admin_only'),
+                    rows: views(_adminRows(context, ref, strings)),
+                  ),
+            account: views(_accountRows(context, ref, strings)),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// UTEP Reklam in Profil (owner, 10.11.2026, 0110): nothing for an account
@@ -336,33 +528,7 @@ class AdbizProfileEntry extends ConsumerWidget {
             ),
           ]),
         ),
-        if (me.isMember)
-          _MenuRow(
-            key: const ValueKey('pf-adbiz-notebook'),
-            icon: Icons.edit_note,
-            iconColor: AppColors.accent,
-            title: strings.t('adb_notebook'),
-            subtitle: strings.t('adb_notebook_sub'),
-            onTap: () => context.pushOnce('/profile/adbiz'),
-          ),
-        if (me.isOwner)
-          _MenuRow(
-            key: const ValueKey('pf-adbiz-business'),
-            icon: Icons.insights_outlined,
-            iconColor: AppColors.blue,
-            title: strings.t('adb_business'),
-            subtitle: strings.t('adb_business_sub'),
-            onTap: () => context.pushOnce('/profile/adbiz/company/${me.companyId}'),
-          ),
-        if (me.chief)
-          _MenuRow(
-            key: const ValueKey('pf-adbiz-admin'),
-            icon: Icons.admin_panel_settings_outlined,
-            iconColor: AppColors.vipGold,
-            title: strings.t('adb_admin'),
-            subtitle: strings.t('adb_admin_sub'),
-            onTap: () => context.pushOnce('/profile/adbiz/admin'),
-          ),
+        ..._adbizRows(context, me, strings),
       ]),
     );
   }
@@ -418,41 +584,7 @@ class _HeadAdminCard extends ConsumerWidget {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-          child: _MenuCard(children: [
-            Consumer(builder: (context, ref, _) {
-              if (ref.watch(isFinanceAdminProvider).valueOrNull != true) return const SizedBox.shrink();
-              return _MenuRow(
-                key: const ValueKey('pf-finance'),
-                icon: Icons.account_balance_wallet_outlined,
-                iconColor: AppColors.accent,
-                title: strings.t('pf_finance'),
-                subtitle: strings.t('pf_finance_sub'),
-                onTap: () => context.pushOnce('/finance'),
-              );
-            }),
-            // Bildirişlər (0120): suggestions, payment / VIP problems — the
-            // red count = the ones nobody looked at yet.
-            Consumer(builder: (context, ref, _) {
-              final n = ref.watch(adminSupportCountProvider).valueOrNull ?? 0;
-              return _MenuRow(
-                key: const ValueKey('pf-admin-reports'),
-                icon: Icons.notifications_active_outlined,
-                iconColor: AppColors.accent,
-                title: strings.t('sup_admin_title'),
-                subtitle: strings.t('sup_admin_sub'),
-                badge: n,
-                onTap: () => context.pushOnce('/admin-reports'),
-              );
-            }),
-            _MenuRow(
-              key: const ValueKey('pf-admin'),
-              icon: Icons.admin_panel_settings_outlined,
-              iconColor: AppColors.accent,
-              title: strings.t('admin_panel_title'),
-              subtitle: strings.t('admin_panel_subtitle'),
-              onTap: () => context.go('/admin'),
-            ),
-          ]),
+          child: _MenuCard(children: _adminRows(context, ref, strings)),
         ),
       ]),
     );
@@ -604,6 +736,17 @@ class ProfileActivityScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(stringsProvider);
     final user = ref.watch(authStateProvider).valueOrNull;
+    final rows = _activityRows(context, ref, strings, user);
+    if (_browserPage(context, ref)) {
+      return Scaffold(
+        appBar: AppBar(title: Text(strings.t('pf_activity'))),
+        body: BrowserPart(
+          name: 'profile',
+          load: browser.loadLibrary,
+          builder: (_) => browser.BrowserActivityPage(strings: strings, rows: [for (final r in rows) r.view]),
+        ),
+      );
+    }
     return _ProfileSubPage(title: strings.t('pf_activity'), children: [
       _MenuCard(children: [
         _GroupTitle(icon: Icons.layers_outlined, color: AppColors.blue, title: strings.t('pf_activity_roles')),
@@ -615,64 +758,7 @@ class ProfileActivityScreen extends ConsumerWidget {
       const SizedBox(height: 14),
       _MenuCard(children: [
         _GroupTitle(icon: Icons.grid_view_rounded, color: AppColors.blue, title: strings.t('pf_activity_sections')),
-        _MenuRow(
-          icon: Icons.inventory_2_outlined,
-          iconColor: AppColors.blue,
-          title: strings.t('pf_my_loads'),
-          subtitle: strings.t('pf_my_loads_sub'),
-          onTap: () => context.pushOnce('/my-cargo'),
-        ),
-        // Boş maşın elanlarım (owner, 13.11.2026): edit, pause / activate,
-        // "Maşın doldu" — the same as on the ad page.
-        _MenuRow(
-          key: const ValueKey('pf-my-trucks'),
-          icon: Icons.local_shipping_outlined,
-          iconColor: AppColors.accent,
-          title: strings.t('et_mine_title'),
-          subtitle: strings.t('pf_my_trucks_sub'),
-          onTap: () => context.pushOnce('/trucks/mine'),
-        ),
-        Consumer(builder: (context, ref, _) {
-          final mine = ref.watch(myServiceProvider).valueOrNull;
-          return _MenuRow(
-            icon: mine == null ? Icons.add_business_outlined : Icons.storefront,
-            iconColor: AppColors.text,
-            title: mine == null ? strings.t('pf_join_service') : strings.t('svc_my_service'),
-            subtitle: mine == null ? strings.t('pf_join_service_sub') : mine.name,
-            onTap: () => context.pushOnce(mine == null ? '/service-join' : '/service/${mine.id}'),
-          );
-        }),
-        if (user != null)
-          _MenuRow(
-            icon: Icons.storefront_outlined,
-            iconColor: AppColors.accent,
-            title: strings.t('pf_my_page'),
-            subtitle: strings.t('profile_my_page_sub'),
-            onTap: () => context.pushOnce('/user/${user.id}'),
-          ),
-        // İş Mərkəzi — SmartMatch (owner, 26.10.2026): the same page as
-        // the icon on the Loads page.
-        _MenuRow(
-          icon: Icons.handshake_outlined,
-          iconColor: AppColors.blue,
-          title: strings.t('job_center'),
-          subtitle: strings.t('job_center_profile_sub'),
-          onTap: () => context.pushOnce('/jobs'),
-        ),
-        // The old banner ads are no longer offered in Profil (owner,
-        // 06.11.2026: services / shops use "Önə çıxar"); only a user who
-        // already has ad orders keeps the row, to pay / follow them.
-        Consumer(builder: (context, ref, _) {
-          final hasOrders = (ref.watch(myAdOrdersProvider).valueOrNull ?? const []).isNotEmpty;
-          if (!hasOrders) return const SizedBox.shrink();
-          return _MenuRow(
-            icon: Icons.campaign_outlined,
-            iconColor: AppColors.accent,
-            title: strings.t('pf_ads'),
-            subtitle: strings.t('pf_ads_sub'),
-            onTap: () => context.pushOnce('/ads'),
-          );
-        }),
+        ...rows,
       ]),
     ]);
   }
@@ -751,6 +837,9 @@ class _ProfileCard extends ConsumerStatefulWidget {
   /// false on the Profil page (picture, name, role, badges); true on
   /// "Şəxsi məlumatlarım" (+ name, e-mail, phone, birth date to edit).
   final bool details;
+
+  /// Draws the Profil page itself (the browser-scrolled one).
+  final Widget Function(ProfileCardView card, bool legacyVerified)? builder;
   const _ProfileCard({
     required this.userId,
     required this.fallbackName,
@@ -759,6 +848,7 @@ class _ProfileCard extends ConsumerStatefulWidget {
     required this.roleLabel,
     required this.strings,
     this.details = true,
+    this.builder,
   });
 
   @override
@@ -1260,6 +1350,25 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
     // Profil (owner's picture, 04.11.2026): the cover on top, the photo half
     // over its edge, name, roles, country and badges — from the account.
     if (!widget.details) {
+      if (widget.builder case final draw?) {
+        final cover = ref.watch(profileDetailsProvider(widget.userId)).valueOrNull?.coverUrl;
+        return draw(
+          ProfileCardView(
+            name: name,
+            initials: initials,
+            role: widget.roleLabel,
+            country: country?.name(lang),
+            avatarUrl: profile?.avatarUrl,
+            coverUrl: cover,
+            early: profile?.isEarlyMember == true,
+            uploading: _uploading,
+            onPhoto: () => _photoMenu(profile?.avatarUrl),
+            onCover: (aspect) => editProfileCover(
+                context: context, ref: ref, s: strings, userId: widget.userId, current: cover, aspect: aspect),
+          ),
+          verified,
+        );
+      }
       return _summary(
         strings: strings,
         lang: lang,
@@ -1612,6 +1721,9 @@ class _MenuRow extends StatelessWidget {
     this.titleColor,
     this.badge = 0,
   });
+
+  ProfileRowView get view => ProfileRowView(
+      icon: icon, iconColor: iconColor, title: title, subtitle: subtitle, titleColor: titleColor, badge: badge, onTap: onTap);
 
   @override
   Widget build(BuildContext context) {

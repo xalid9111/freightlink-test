@@ -2308,6 +2308,13 @@ files to the owner separately (they are run by hand in the SQL editor).
   300 messages scroll alike in the classic chat (17 / 17–18 frames), so the
   drawing was the cause, not the count. Measured (30 frames held): 56 against
   17–18 a second (browser_thread_test.dart).
+  Profil and "Mənim fəaliyyətim" too (owner, 28.12.2026, "Birləşdirdim, bəli,
+  Profil səhifəsinə başla"; the same switch): features/auth/presentation/
+  browser_profile, its own part read ahead from Yüklər. The rows (texts, icons,
+  what a tap does) are written once in profile_screen.dart and shown by both
+  pages; the whole page is HTML, its header too. "Şəxsi məlumatlarım" stays the
+  classic form (it has text fields). Measured (30 frames held): 51 against 15
+  a second; opening not slower (browser_profile_test.dart).
   A dropped connection in a group (owner, 28.12.2026, "qrup problemini də
   düzəlt"; for EVERYBODY): an open group chat keeps its messages instead of
   "could not load" and is joined again by itself like a person's chat (AutoFix
