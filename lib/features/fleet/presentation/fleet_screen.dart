@@ -9,6 +9,9 @@ import '../../../core/router/safe_navigation.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/birth_date_field.dart' show monthName;
 import '../../auth/presentation/providers/auth_providers.dart';
+import '../../browser_pages/pages_part.dart' show browserPagesOn;
+import '../../browser_work/work_data.dart';
+import '../../browser_work/work_part.dart';
 import '../../tirpark/presentation/map_page_header.dart';
 import '../data/fleet_repository.dart';
 import '../domain/fleet.dart';
@@ -29,6 +32,8 @@ class FleetScreen extends ConsumerStatefulWidget {
 }
 
 enum FleetFilter { all, free, busy }
+
+String fleetFilterKey(FleetFilter f) => switch (f) { FleetFilter.all => 'fl_f_all', FleetFilter.free => 'fl_f_free', FleetFilter.busy => 'fl_f_busy' };
 
 class _FleetScreenState extends ConsumerState<FleetScreen> {
   late bool _plan = widget.tab == 'plan';
@@ -98,6 +103,28 @@ class _FleetScreenState extends ConsumerState<FleetScreen> {
                     if (ownedIds.contains(e.truckId)) e
                 ];
                 final upcoming = fleetUpcoming(d.jobs, now);
+                if (browserPagesOn(context, ref)) {
+                  return browserFleet(FleetPageData(
+                    s: s,
+                    lang: lang,
+                    now: now,
+                    data: d,
+                    owned: owned,
+                    shown: shown,
+                    driven: driven,
+                    busy: busy.length,
+                    ownJobs: ownJobs,
+                    ownExpenses: ownExpenses,
+                    upcoming: upcoming,
+                    plan: _plan,
+                    filter: _filter,
+                    onPlan: (v) => setState(() => _plan = v),
+                    onFilter: (f) => setState(() => _filter = f),
+                    onAdd: _addTruck,
+                    onJoin: () => _join(s),
+                    onRefresh: () => ref.refresh(fleetProvider.future),
+                  ));
+                }
                 return RefreshIndicator(
                   onRefresh: () => ref.refresh(fleetProvider.future),
                   child: ListView(
@@ -300,7 +327,7 @@ class _FilterButton extends StatelessWidget {
   final ValueChanged<FleetFilter> onChanged;
   const _FilterButton({required this.s, required this.value, required this.onChanged});
 
-  String _label(FleetFilter f) => s.t(switch (f) { FleetFilter.all => 'fl_f_all', FleetFilter.free => 'fl_f_free', FleetFilter.busy => 'fl_f_busy' });
+  String _label(FleetFilter f) => s.t(fleetFilterKey(f));
 
   @override
   Widget build(BuildContext context) => PopupMenuButton<FleetFilter>(
@@ -540,6 +567,14 @@ class FleetTruckCard extends StatelessWidget {
   }
 }
 
+/// "16:00 • Bakı → Gəncə" (another day: the day before the time).
+String fleetJobLine(AppStrings s, FleetJob job, String lang) {
+  final today = DateTime.now();
+  final sameDay = job.startAt.year == today.year && job.startAt.month == today.month && job.startAt.day == today.day;
+  final when = sameDay ? fleetTime(job.startAt) : '${fleetDayLabel(s, job.startAt, lang)} ${fleetTime(job.startAt)}';
+  return [when, if (job.route.isNotEmpty) job.route].join(' • ');
+}
+
 /// One job in a list: "16:00 • Bakı → Gəncə", the truck under it.
 class FleetJobRow extends StatelessWidget {
   final FleetJob job;
@@ -550,9 +585,6 @@ class FleetJobRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final today = DateTime.now();
-    final sameDay = job.startAt.year == today.year && job.startAt.month == today.month && job.startAt.day == today.day;
-    final when = sameDay ? fleetTime(job.startAt) : '${fleetDayLabel(s, job.startAt, lang)} ${fleetTime(job.startAt)}';
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
@@ -574,7 +606,7 @@ class FleetJobRow extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text([when, if (job.route.isNotEmpty) job.route].join(' • '),
+                  Text(fleetJobLine(s, job, lang),
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500, color: AppColors.text)),
                   if (truck != null)
                     Text([truck!.name, if ((truck!.plate ?? '').isNotEmpty) truck!.plate!].join(' · '),

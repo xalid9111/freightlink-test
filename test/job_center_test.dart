@@ -227,7 +227,7 @@ void main() {
       expect(router, contains("path: '$r',"), reason: r);
     }
     final w = src('lib/features/jobs/presentation/job_widgets.dart');
-    expect(w, contains('openDirect(widget.userId)'), reason: 'the existing Mesajlar, no second chat system');
+    expect(w, contains('openDirect(userId)'), reason: 'the existing Mesajlar, no second chat system');
     final repo = src('lib/features/jobs/data/jobs_repository.dart');
     expect(repo, contains("rpc('job_seekers_list'"));
     expect(repo, contains("rpc('job_vacancies_list'"));

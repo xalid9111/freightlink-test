@@ -6,6 +6,8 @@ import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../auth/presentation/providers/auth_providers.dart';
+import '../../browser_pages/pages_part.dart' show browserPagesOn;
+import '../../browser_work/work_part.dart';
 import '../domain/fleet.dart';
 import 'fleet_forms.dart';
 import 'fleet_screen.dart' show FleetDriverWaitingPill;
@@ -67,7 +69,9 @@ class FleetTruckScreen extends ConsumerWidget {
             ),
         ],
       ),
-      body: RefreshIndicator(
+      body: browserPagesOn(context, ref)
+          ? browserFleetTruck(s: s, lang: lang, truck: t, jobs: jobs, expenses: expenses, owner: owner, me: uid)
+          : RefreshIndicator(
         onRefresh: () => ref.refresh(fleetProvider.future),
         child: ListView(
           key: const ValueKey('fl-truck-page'),
@@ -94,7 +98,7 @@ class FleetTruckScreen extends ConsumerWidget {
             if (jobs.isEmpty)
               Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(s.t('fl_no_jobs'), style: TextStyle(color: AppColors.textSoft)))
             else
-              for (final j in jobs) _JobTile(job: j, s: s, lang: lang, owner: owner, truckId: t.id),
+              for (final j in jobs) _JobTile(job: j, s: s, lang: lang, owner: owner),
             const SizedBox(height: 14),
             // Expenses.
             _Head(
@@ -266,26 +270,50 @@ class _AgreedRow extends StatelessWidget {
   }
 }
 
+/// What a job's menu offers.
+List<PopupMenuEntry<String>> fleetJobMenu(AppStrings s, FleetJob job) => [
+      if (job.status == 'planned') PopupMenuItem(value: 'active', child: Text(s.t('fl_job_start'))),
+      if (job.open) PopupMenuItem(value: 'done', child: Text(s.t('fl_job_finish'))),
+      if (job.open) PopupMenuItem(value: 'cancelled', child: Text(s.t('fl_job_cancel'))),
+      PopupMenuItem(value: 'edit', child: Text(s.t('fl_edit_job'))),
+      PopupMenuItem(value: 'remove', child: Text(s.t('fl_remove'))),
+    ];
+
+Future<void> fleetJobAction(BuildContext context, WidgetRef ref, AppStrings s, FleetJob job, String v) async {
+  final repo = ref.read(fleetRepositoryProvider);
+  try {
+    if (v == 'edit') {
+      await showFleetJobForm(context, truckId: job.truckId, job: job);
+      return;
+    }
+    if (v == 'remove') {
+      await repo.removeJob(job.id);
+    } else {
+      await repo.setJobStatus(job.id, v);
+    }
+    ref.invalidate(fleetProvider);
+  } catch (e) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t(fleetErrorKey(e)))));
+  }
+}
+
+(String, Color) fleetJobStatus(FleetJob job) => switch (job.status) {
+      'active' => ('fl_job_active', AppColors.accent),
+      'done' => ('fl_job_done', AppColors.online),
+      'cancelled' => ('fl_job_cancelled', AppColors.textSoft),
+      _ => ('fl_job_planned', AppColors.textSoft),
+    };
+
 class _JobTile extends ConsumerWidget {
   final FleetJob job;
   final AppStrings s;
-  final String lang, truckId;
+  final String lang;
   final bool owner;
-  const _JobTile({required this.job, required this.s, required this.lang, required this.owner, required this.truckId});
+  const _JobTile({required this.job, required this.s, required this.lang, required this.owner});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final statusKey = switch (job.status) {
-      'active' => 'fl_job_active',
-      'done' => 'fl_job_done',
-      'cancelled' => 'fl_job_cancelled',
-      _ => 'fl_job_planned',
-    };
-    final statusColor = switch (job.status) {
-      'active' => AppColors.accent,
-      'done' => AppColors.online,
-      _ => AppColors.textSoft,
-    };
+    final (statusKey, statusColor) = fleetJobStatus(job);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Container(
@@ -313,36 +341,48 @@ class _JobTile extends ConsumerWidget {
           if (owner)
             PopupMenuButton<String>(
               key: ValueKey('fl-job-menu-${job.id}'),
-              onSelected: (v) async {
-                final repo = ref.read(fleetRepositoryProvider);
-                try {
-                  if (v == 'edit') {
-                    await showFleetJobForm(context, truckId: truckId, job: job);
-                    return;
-                  }
-                  if (v == 'remove') {
-                    await repo.removeJob(job.id);
-                  } else {
-                    await repo.setJobStatus(job.id, v);
-                  }
-                  ref.invalidate(fleetProvider);
-                } catch (e) {
-                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t(fleetErrorKey(e)))));
-                }
-              },
-              itemBuilder: (_) => [
-                if (job.status == 'planned') PopupMenuItem(value: 'active', child: Text(s.t('fl_job_start'))),
-                if (job.open) PopupMenuItem(value: 'done', child: Text(s.t('fl_job_finish'))),
-                if (job.open) PopupMenuItem(value: 'cancelled', child: Text(s.t('fl_job_cancel'))),
-                PopupMenuItem(value: 'edit', child: Text(s.t('fl_edit_job'))),
-                PopupMenuItem(value: 'remove', child: Text(s.t('fl_remove'))),
-              ],
+              onSelected: (v) => fleetJobAction(context, ref, s, job, v),
+              itemBuilder: (_) => fleetJobMenu(s, job),
             )
           else
             const SizedBox(width: 10),
         ]),
       ),
     );
+  }
+}
+
+/// The owner says yes / no to a driver's expense.
+Future<void> decideFleetExpense(BuildContext context, WidgetRef ref, AppStrings s, FleetExpense expense, bool approve) async {
+  try {
+    await ref.read(fleetRepositoryProvider).decideExpense(expense.id, approve);
+    ref.invalidate(fleetProvider);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t(approve ? 'fl_approved' : 'fl_rejected'))));
+    }
+  } catch (e) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t(fleetErrorKey(e)))));
+  }
+}
+
+/// The driver takes back his own waiting expense (a mistake).
+Future<void> removeOwnFleetExpense(BuildContext context, WidgetRef ref, AppStrings s, FleetExpense expense) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (d) => AlertDialog(
+      title: Text(s.t('fl_remove_expense_q')),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(d).pop(false), child: Text(s.t('common_cancel'))),
+        FilledButton(onPressed: () => Navigator.of(d).pop(true), child: Text(s.t('fl_remove'))),
+      ],
+    ),
+  );
+  if (ok != true) return;
+  try {
+    await ref.read(fleetRepositoryProvider).removeExpense(expense.id);
+    ref.invalidate(fleetProvider);
+  } catch (e) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t(fleetErrorKey(e)))));
   }
 }
 
@@ -353,39 +393,6 @@ class _ExpenseTile extends ConsumerWidget {
   final String truckId;
   final String? me;
   const _ExpenseTile({required this.expense, required this.s, required this.owner, required this.truckId, required this.me});
-
-  Future<void> _decide(BuildContext context, WidgetRef ref, bool approve) async {
-    try {
-      await ref.read(fleetRepositoryProvider).decideExpense(expense.id, approve);
-      ref.invalidate(fleetProvider);
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t(approve ? 'fl_approved' : 'fl_rejected'))));
-      }
-    } catch (e) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t(fleetErrorKey(e)))));
-    }
-  }
-
-  /// The driver takes back his own waiting expense (a mistake).
-  Future<void> _removeOwn(BuildContext context, WidgetRef ref) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (d) => AlertDialog(
-        title: Text(s.t('fl_remove_expense_q')),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(d).pop(false), child: Text(s.t('common_cancel'))),
-          FilledButton(onPressed: () => Navigator.of(d).pop(true), child: Text(s.t('fl_remove'))),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    try {
-      await ref.read(fleetRepositoryProvider).removeExpense(expense.id);
-      ref.invalidate(fleetProvider);
-    } catch (e) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t(fleetErrorKey(e)))));
-    }
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -409,7 +416,7 @@ class _ExpenseTile extends ConsumerWidget {
               ? null
               : owner
                   ? () => showFleetExpenseForm(context, truckId: truckId, expense: e, canRemove: true)
-                  : () => _removeOwn(context, ref),
+                  : () => removeOwnFleetExpense(context, ref, s, e),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -439,7 +446,7 @@ class _ExpenseTile extends ConsumerWidget {
                   Expanded(
                     child: OutlinedButton(
                       key: ValueKey('fl-exp-reject-${e.id}'),
-                      onPressed: () => _decide(context, ref, false),
+                      onPressed: () => decideFleetExpense(context, ref, s, e, false),
                       child: Text(s.t('fl_reject')),
                     ),
                   ),
@@ -447,7 +454,7 @@ class _ExpenseTile extends ConsumerWidget {
                   Expanded(
                     child: FilledButton(
                       key: ValueKey('fl-exp-approve-${e.id}'),
-                      onPressed: () => _decide(context, ref, true),
+                      onPressed: () => decideFleetExpense(context, ref, s, e, true),
                       child: Text(s.t('fl_approve')),
                     ),
                   ),
@@ -458,6 +465,15 @@ class _ExpenseTile extends ConsumerWidget {
         ),
       ),
     );
+  }
+}
+
+Future<void> unlinkFleetDriver(BuildContext context, WidgetRef ref, AppStrings s, FleetTruck truck) async {
+  try {
+    await ref.read(fleetRepositoryProvider).unlinkDriver(truck.id);
+    ref.invalidate(fleetProvider);
+  } catch (e) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t(fleetErrorKey(e)))));
   }
 }
 
@@ -497,14 +513,7 @@ class _DriverCard extends ConsumerWidget {
           else
             TextButton(
               key: const ValueKey('fl-unlink-driver'),
-              onPressed: () async {
-                try {
-                  await ref.read(fleetRepositoryProvider).unlinkDriver(truck.id);
-                  ref.invalidate(fleetProvider);
-                } catch (e) {
-                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t(fleetErrorKey(e)))));
-                }
-              },
+              onPressed: () => unlinkFleetDriver(context, ref, s, truck),
               child: Text(s.t('fl_unlink_driver')),
             ),
         ]),

@@ -2333,6 +2333,15 @@ files to the owner separately (they are run by hand in the SQL editor).
   number is never in the HTML for a visitor or when hidden. Measured (30 frames
   held): 52–53 against 14–16 a second; opening not slower the first time
   (browser_pages_test.dart).
+  Maşınlarım (the list and a truck's page) and İş Mərkəzi (home, Mənim
+  elanlarım, the lists, an ad, applications, notices) too (owner, 28.12.2026,
+  "Beli iw merkezi utep reklam mawinlarim sehifelerine bawla"; the same switch):
+  features/browser_work, two parts read ahead from Yüklər, each imported ONLY by
+  its own file (work_part.dart, jobs_part.dart). Headers, forms and windows stay
+  the classic ones; who may do what and what a button does are written once and
+  used by both pages; a driver gets no prices in the HTML. Measured (30 frames
+  held): 52–53 against 14–15 a second (browser_work_test.dart). UTEP Reklam is
+  the next part.
   A dropped connection in a group (owner, 28.12.2026, "qrup problemini də
   düzəlt"; for EVERYBODY): an open group chat keeps its messages instead of
   "could not load" and is joined again by itself like a person's chat (AutoFix

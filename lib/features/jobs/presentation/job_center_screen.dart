@@ -8,6 +8,9 @@ import '../../../core/router/safe_navigation.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/country_picker.dart';
 import '../../auth/presentation/providers/auth_providers.dart';
+import '../../browser_pages/pages_part.dart' show browserPagesOn;
+import '../../browser_work/jobs_data.dart';
+import '../../browser_work/jobs_part.dart';
 import '../data/jobs_repository.dart';
 import '../domain/job_applications.dart';
 import '../domain/job_feed.dart';
@@ -81,6 +84,19 @@ class _JobCenterScreenState extends ConsumerState<JobCenterScreen> {
     }
   }
 
+  void _choose(JobFeedKind k) => setState(() {
+        _tab = k;
+        _tabChosen = true;
+      });
+
+  void _all() => setState(() {
+        _tab = _kind;
+        _tabChosen = true;
+        _feedLimit = kJobFeedStep;
+      });
+
+  VoidCallback? get _more => _feedLimit > kJobHomeCards ? () => setState(() => _feedLimit += kJobFeedStep) : null;
+
   void _reset() => setState(() => _filter = const JobFeedFilter());
 
   @override
@@ -100,15 +116,21 @@ class _JobCenterScreenState extends ConsumerState<JobCenterScreen> {
           ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(myJobProfileProvider);
-          ref.invalidate(myVacanciesProvider);
-          ref.invalidate(jobVacanciesProvider);
-          ref.invalidate(jobSeekersProvider);
-          ref.invalidate(myApplicationsProvider);
-          ref.invalidate(jobNoticesProvider);
-        },
+      body: browserPagesOn(context, ref)
+          ? browserJobHome(JobHomeData(
+              s: s,
+              kind: _kind,
+              roles: _roles,
+              filter: _filter,
+              feedFilter: _feedFilter,
+              limit: _feedLimit,
+              onTab: _choose,
+              onAll: _all,
+              onReset: _reset,
+              onMore: _more,
+            ))
+          : RefreshIndicator(
+        onRefresh: () async => refreshJobCenter(ref),
         child: LayoutBuilder(builder: (context, c) {
           final side = c.maxWidth > 820 ? (c.maxWidth - 780) / 2 : 16.0;
           final wideCards = (c.maxWidth - 2 * side - 12) / 2 >= 165;
@@ -150,11 +172,7 @@ class _JobCenterScreenState extends ConsumerState<JobCenterScreen> {
                 link: s.t('catalog_see_all'),
                 // All ads of the chosen side only — drivers and employers are
                 // never mixed (owner, 05.11.2026).
-                onLink: () => setState(() {
-                  _tab = _kind;
-                  _tabChosen = true;
-                  _feedLimit = kJobFeedStep;
-                }),
+                onLink: _all,
               ),
               const SizedBox(height: 10),
               _KindTabs(
@@ -162,10 +180,7 @@ class _JobCenterScreenState extends ConsumerState<JobCenterScreen> {
                 tab: _kind,
                 roles: _roles,
                 filter: _filter,
-                onTab: (k) => setState(() {
-                  _tab = k;
-                  _tabChosen = true;
-                }),
+                onTab: _choose,
               ),
               const SizedBox(height: 12),
               _Feed(
@@ -173,7 +188,7 @@ class _JobCenterScreenState extends ConsumerState<JobCenterScreen> {
                 filter: _feedFilter,
                 limit: _feedLimit,
                 onReset: _reset,
-                onMore: _feedLimit > kJobHomeCards ? () => setState(() => _feedLimit += kJobFeedStep) : null,
+                onMore: _more,
               ),
               _MyAdsCard(s: s),
             ],
@@ -333,8 +348,7 @@ class _KindTabs extends ConsumerWidget {
               key: ValueKey('job-tab-${k.name}'),
               borderRadius: BorderRadius.circular(14),
               onTap: locked
-                  ? () => ScaffoldMessenger.of(context)
-                      .showSnackBar(SnackBar(content: Text(s.t(k == JobFeedKind.drivers ? 'job_tab_locked_seek' : 'job_tab_locked_need'))))
+                  ? () => sayJobTabLocked(context, s, k)
                   : () => onTab(k),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
@@ -453,63 +467,86 @@ class _SuggestionsState extends ConsumerState<_Suggestions> {
   }
 }
 
+/// "İş axtarıram" on / off.
+Future<void> setJobSeeking(BuildContext context, WidgetRef ref, AppStrings s, bool on) async {
+  try {
+    await ref.read(jobsRepositoryProvider).setSeeking(on);
+  } catch (_) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('job_save_failed'))));
+  }
+  ref.invalidate(myJobProfileProvider);
+  ref.invalidate(jobSeekersProvider);
+}
+
+/// A vacancy on / off.
+Future<void> setJobVacancyActive(BuildContext context, WidgetRef ref, AppStrings s, JobVacancy v, bool on) async {
+  try {
+    await ref.read(jobsRepositoryProvider).setVacancyActive(v.id, on);
+  } catch (_) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('job_save_failed'))));
+  }
+  ref.invalidate(myVacanciesProvider);
+  ref.invalidate(jobVacanciesProvider);
+}
+
+/// Asked first, then deleted.
+Future<void> deleteJobVacancy(BuildContext context, WidgetRef ref, AppStrings s, JobVacancy v) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(s.t('job_vacancy_delete_q')),
+      content: Text(s.t('job_vacancy_delete_body')),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(s.t('common_cancel'))),
+        TextButton(
+          key: const ValueKey('job-vacancy-delete-ok'),
+          style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+          onPressed: () => Navigator.of(ctx).pop(true),
+          child: Text(s.t('job_vacancy_delete')),
+        ),
+      ],
+    ),
+  );
+  if (ok != true) return;
+  try {
+    await ref.read(jobsRepositoryProvider).deleteVacancy(v.id);
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('job_vacancy_deleted'))));
+  } catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e is JobsNotReady ? s.t('job_not_ready') : s.t('job_save_failed'))));
+    }
+  }
+  ref.invalidate(myVacanciesProvider);
+  ref.invalidate(jobVacanciesProvider);
+}
+
+/// Everything the home page reads, again.
+void refreshJobCenter(WidgetRef ref) {
+  ref.invalidate(myJobProfileProvider);
+  ref.invalidate(myVacanciesProvider);
+  ref.invalidate(jobVacanciesProvider);
+  ref.invalidate(jobSeekersProvider);
+  ref.invalidate(myApplicationsProvider);
+  ref.invalidate(jobNoticesProvider);
+}
+
+void refreshMyJobAds(WidgetRef ref) {
+  ref.invalidate(myJobProfileProvider);
+  ref.invalidate(myVacanciesProvider);
+  ref.invalidate(myApplicationsProvider);
+}
+
+/// A side my role may not see.
+void sayJobTabLocked(BuildContext context, AppStrings s, JobFeedKind k) => ScaffoldMessenger.of(context)
+    .showSnackBar(SnackBar(content: Text(s.t(k == JobFeedKind.drivers ? 'job_tab_locked_seek' : 'job_tab_locked_need'))));
+
 /// My own ads — kept from 26.10.2026: my driver profile (on / off, edit,
 /// jobs for me) and my vacancies (on / off, edit, drivers, delete).
 class _MyAds extends ConsumerWidget {
   final AppStrings s;
   final bool showTitle;
   const _MyAds({required this.s, this.showTitle = true});
-
-  Future<void> _seeking(BuildContext context, WidgetRef ref, bool on) async {
-    try {
-      await ref.read(jobsRepositoryProvider).setSeeking(on);
-    } catch (_) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('job_save_failed'))));
-    }
-    ref.invalidate(myJobProfileProvider);
-    ref.invalidate(jobSeekersProvider);
-  }
-
-  Future<void> _vacancyActive(BuildContext context, WidgetRef ref, JobVacancy v, bool on) async {
-    try {
-      await ref.read(jobsRepositoryProvider).setVacancyActive(v.id, on);
-    } catch (_) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('job_save_failed'))));
-    }
-    ref.invalidate(myVacanciesProvider);
-    ref.invalidate(jobVacanciesProvider);
-  }
-
-  Future<void> _delete(BuildContext context, WidgetRef ref, JobVacancy v) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(s.t('job_vacancy_delete_q')),
-        content: Text(s.t('job_vacancy_delete_body')),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(s.t('common_cancel'))),
-          TextButton(
-            key: const ValueKey('job-vacancy-delete-ok'),
-            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(s.t('job_vacancy_delete')),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    try {
-      await ref.read(jobsRepositoryProvider).deleteVacancy(v.id);
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('job_vacancy_deleted'))));
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e is JobsNotReady ? s.t('job_not_ready') : s.t('job_save_failed'))));
-      }
-    }
-    ref.invalidate(myVacanciesProvider);
-    ref.invalidate(jobVacanciesProvider);
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -584,7 +621,7 @@ class _MyAds extends ConsumerWidget {
               key: const ValueKey('job-seeking-switch'),
               value: p.isActive,
               activeThumbColor: dc,
-              onChanged: (on) => _seeking(context, ref, on),
+              onChanged: (on) => setJobSeeking(context, ref, s, on),
             ),
             actions: [
               action('job-profile-open', dc, Icons.edit_outlined, s.t('job_profile_edit'), () => context.pushOnce('/jobs/profile')),
@@ -606,7 +643,7 @@ class _MyAds extends ConsumerWidget {
               key: ValueKey('job-vacancy-switch-${v.id}'),
               value: v.isActive,
               activeThumbColor: ec,
-              onChanged: (on) => _vacancyActive(context, ref, v, on),
+              onChanged: (on) => setJobVacancyActive(context, ref, s, v, on),
             ),
             actions: [
               action('job-vacancy-edit-${v.id}', ec, Icons.edit_outlined, s.t('job_vacancy_edit'),
@@ -614,7 +651,7 @@ class _MyAds extends ConsumerWidget {
               action('job-vacancy-match-${v.id}', ec, Icons.people_alt_outlined, s.t('job_see_drivers'),
                   () => context.pushOnce('/jobs/drivers?vacancy=${v.id}')),
               action('job-vacancy-delete-${v.id}', AppColors.danger, Icons.delete_outline, s.t('job_vacancy_delete'),
-                  () => _delete(context, ref, v)),
+                  () => deleteJobVacancy(context, ref, s, v)),
             ],
           ),
       ]),
@@ -759,12 +796,10 @@ class JobMyAdsScreen extends ConsumerWidget {
     final s = ref.watch(stringsProvider);
     return Scaffold(
       appBar: AppBar(centerTitle: true, title: Text(s.t('job_my_ads'), style: const TextStyle(fontWeight: FontWeight.w600))),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(myJobProfileProvider);
-          ref.invalidate(myVacanciesProvider);
-          ref.invalidate(myApplicationsProvider);
-        },
+      body: browserPagesOn(context, ref)
+          ? browserJobMine(s)
+          : RefreshIndicator(
+        onRefresh: () async => refreshMyJobAds(ref),
         child: LayoutBuilder(builder: (context, c) {
           final side = c.maxWidth > 820 ? (c.maxWidth - 780) / 2 : 16.0;
           return ListView(

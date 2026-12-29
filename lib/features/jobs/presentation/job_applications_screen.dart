@@ -7,6 +7,8 @@ import '../../../core/router/safe_navigation.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../../auth/presentation/providers/auth_providers.dart';
+import '../../browser_pages/pages_part.dart' show browserPagesOn;
+import '../../browser_work/jobs_part.dart';
 import '../data/jobs_repository.dart';
 import '../domain/job_applications.dart';
 import '../domain/job_feed.dart';
@@ -48,10 +50,12 @@ class _JobApplicationsScreenState extends ConsumerState<JobApplicationsScreen> {
     final s = ref.watch(stringsProvider);
     final uid = ref.watch(currentUserIdProvider) ?? '';
     final apps = ref.watch(myApplicationsProvider);
+    final phone = browserPagesOn(context, ref);
     return Scaffold(
       appBar: AppBar(title: Text(s.t('job_apps_title'))),
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(myApplicationsProvider),
+        notificationPredicate: (n) => !phone && n.depth == 0,
         child: apps.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => ListView(children: [
@@ -64,6 +68,7 @@ class _JobApplicationsScreenState extends ConsumerState<JobApplicationsScreen> {
             WidgetsBinding.instance.addPostFrameCallback((_) => _markSeen(list, uid));
             final sorted = sortApplications(list);
             final ids = {for (final a in sorted) a.otherOf(uid)}.toList()..sort();
+            if (phone) return browserJobApplications(apps: sorted, uid: uid, s: s, peopleKey: ids.join(','));
             return LayoutBuilder(builder: (context, c) {
               final side = c.maxWidth > 820 ? (c.maxWidth - 780) / 2 : 16.0;
               return ListView(padding: EdgeInsets.fromLTRB(side, 12, side, 32), children: [
@@ -86,13 +91,65 @@ class _JobApplicationsScreenState extends ConsumerState<JobApplicationsScreen> {
   }
 }
 
-Color _statusColor(String status) => switch (status) {
+Color jobAppColor(String status) => switch (status) {
       'accepted' => AppColors.online,
       'rejected' => AppColors.danger,
       'closed' => AppColors.textSoft,
       'talking' => AppColors.blue,
       _ => AppColors.accent,
     };
+
+/// One step on an application / offer; the ending ones are asked first.
+Future<void> actOnJobApplication(BuildContext context, WidgetRef ref, AppStrings s, JobApplication a, JobAppAction action) async {
+  if (action == JobAppAction.reject || action == JobAppAction.withdraw || action == JobAppAction.close) {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.t('job_app_act_${action.name}')),
+        content: Text(s.t('job_app_confirm_end')),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(s.t('common_cancel'))),
+          TextButton(
+            key: const ValueKey('job-app-confirm-ok'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(s.t('job_app_act_${action.name}')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+  }
+  try {
+    await ref.read(jobsRepositoryProvider).setApplicationStatus(a.id, JobApplication.statusFor(action));
+    ref.invalidate(myApplicationsProvider);
+    ref.invalidate(jobNoticesProvider);
+  } catch (_) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('job_save_failed'))));
+  }
+}
+
+/// What an application card says besides its status.
+({String dir, String title, String? company, String route, String? phone, bool whatsapp}) jobAppFacts(
+    JobApplication a, String uid, AppStrings s, List<JobCatalogItem> specs,
+    {required List<JobVacancy> vacancies, required List<JobSeeker> seekers}) {
+  final side = a.sideOf(uid);
+  final vacancy = vacancies.where((v) => v.id == a.vacancyId).firstOrNull;
+  final seeker = seekers.where((p) => p.userId == a.seekerId).firstOrNull;
+  return (
+    dir: switch ((side, a.initiatedBy)) {
+      ('seeker', 'seeker') => 'job_app_dir_my_app',
+      ('seeker', _) => 'job_app_dir_offer_in',
+      ('employer', 'seeker') => 'job_app_dir_app_in',
+      _ => 'job_app_dir_my_offer',
+    },
+    title: vacancy == null ? s.t('job_app_vacancy') : jobFeedTitle(s, JobFeedItem.vacancy(vacancy), specs),
+    company: side == 'seeker' ? vacancy?.companyName : null,
+    route: side == 'employer' ? '/jobs/d/${a.seekerId}' : '/jobs/v/${a.vacancyId}',
+    // Contacts: the phone only when its owner shows it (the server lists).
+    phone: side == 'employer' ? seeker?.phone : vacancy?.phone,
+    whatsapp: side == 'employer' ? (seeker?.whatsapp ?? false) : (vacancy?.whatsapp ?? false),
+  );
+}
 
 /// One application / offer.
 class _AppCard extends ConsumerStatefulWidget {
@@ -110,35 +167,9 @@ class _AppCardState extends ConsumerState<_AppCard> {
   bool _busy = false;
 
   Future<void> _act(JobAppAction action) async {
-    final s = widget.s;
-    if (action == JobAppAction.reject || action == JobAppAction.withdraw || action == JobAppAction.close) {
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(s.t('job_app_act_${action.name}')),
-          content: Text(s.t('job_app_confirm_end')),
-          actions: [
-            TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(s.t('common_cancel'))),
-            TextButton(
-              key: const ValueKey('job-app-confirm-ok'),
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: Text(s.t('job_app_act_${action.name}')),
-            ),
-          ],
-        ),
-      );
-      if (ok != true) return;
-    }
     setState(() => _busy = true);
-    try {
-      await ref.read(jobsRepositoryProvider).setApplicationStatus(widget.a.id, JobApplication.statusFor(action));
-      ref.invalidate(myApplicationsProvider);
-      ref.invalidate(jobNoticesProvider);
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('job_save_failed'))));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    await actOnJobApplication(context, ref, widget.s, widget.a, action);
+    if (mounted) setState(() => _busy = false);
   }
 
   @override
@@ -149,25 +180,13 @@ class _AppCardState extends ConsumerState<_AppCard> {
     final mine = ref.watch(myVacanciesProvider).valueOrNull ?? const <JobVacancy>[];
     final open = ref.watch(jobVacanciesProvider).valueOrNull ?? const <JobVacancy>[];
     final seekers = ref.watch(jobSeekersProvider).valueOrNull ?? const <JobSeeker>[];
-    final side = a.sideOf(uid);
-    final vacancy = [...mine, ...open].where((v) => v.id == a.vacancyId).firstOrNull;
-    final seeker = seekers.where((p) => p.userId == a.seekerId).firstOrNull;
+    final x = jobAppFacts(a, uid, s, specs, vacancies: [...mine, ...open], seekers: seekers);
     final other = a.otherOf(uid);
     final who = people[other];
     final name = (who?.name ?? '').trim();
-    final title = vacancy == null ? s.t('job_app_vacancy') : jobFeedTitle(s, JobFeedItem.vacancy(vacancy), specs);
-    final dir = switch ((side, a.initiatedBy)) {
-      ('seeker', 'seeker') => 'job_app_dir_my_app',
-      ('seeker', _) => 'job_app_dir_offer_in',
-      ('employer', 'seeker') => 'job_app_dir_app_in',
-      _ => 'job_app_dir_my_offer',
-    };
     final note = a.waitingNoteFor(uid);
-    final color = _statusColor(a.status);
+    final color = jobAppColor(a.status);
     final actions = a.actionsFor(uid);
-    // Contacts: the phone only when its owner shows it (the server lists).
-    final phone = side == 'employer' ? seeker?.phone : vacancy?.phone;
-    final whatsapp = side == 'employer' ? (seeker?.whatsapp ?? false) : (vacancy?.whatsapp ?? false);
     return Container(
       key: ValueKey('job-app-${a.id}'),
       padding: const EdgeInsets.all(14),
@@ -180,13 +199,13 @@ class _AppCardState extends ConsumerState<_AppCard> {
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
             child: InkWell(
-              onTap: () => context.pushOnce(side == 'employer' ? '/jobs/d/${a.seekerId}' : '/jobs/v/${a.vacancyId}'),
+              onTap: () => context.pushOnce(x.route),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(s.t(dir), style: TextStyle(fontSize: 12.5, color: AppColors.textSoft)),
+                Text(s.t(x.dir), style: TextStyle(fontSize: 12.5, color: AppColors.textSoft)),
                 const SizedBox(height: 2),
-                Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.text)),
-                if (vacancy != null && side == 'seeker')
-                  Text(vacancy.companyName, style: TextStyle(fontSize: 13.5, color: AppColors.textSoft)),
+                Text(x.title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.text)),
+                if (x.company != null)
+                  Text(x.company!, style: TextStyle(fontSize: 13.5, color: AppColors.textSoft)),
               ]),
             ),
           ),
@@ -220,7 +239,7 @@ class _AppCardState extends ConsumerState<_AppCard> {
         ],
         if (a.isOpen) ...[
           const SizedBox(height: 10),
-          JobContactActions(userId: other, phone: phone, whatsapp: whatsapp, s: s, color: AppColors.blue),
+          JobContactActions(userId: other, phone: x.phone, whatsapp: x.whatsapp, s: s, color: AppColors.blue),
         ],
         if (actions.isNotEmpty) ...[
           const SizedBox(height: 8),
@@ -291,17 +310,14 @@ class _JobNoticesScreenState extends ConsumerState<JobNoticesScreen> {
             if (list.isEmpty) {
               return Center(child: Text(s.t('job_ntf_empty'), style: TextStyle(color: AppColors.textSoft)));
             }
+            if (browserPagesOn(context, ref)) return browserJobNotices(notices: list, s: s, lang: lang);
             return ListView.separated(
               padding: const EdgeInsets.symmetric(vertical: 8),
               itemCount: list.length,
               separatorBuilder: (_, __) => Divider(height: 1, color: AppColors.line),
               itemBuilder: (context, i) {
                 final n = list[i];
-                final icon = switch (n.type) {
-                  'job_match_vacancy' => Icons.work_outline,
-                  'job_match_seeker' => Icons.local_shipping_outlined,
-                  _ => Icons.assignment_ind_outlined,
-                };
+                final icon = jobNoticeIcon(n.type);
                 return ListTile(
                   key: ValueKey('job-ntf-${n.id}'),
                   leading: CircleAvatar(
@@ -324,6 +340,12 @@ class _JobNoticesScreenState extends ConsumerState<JobNoticesScreen> {
     );
   }
 }
+
+IconData jobNoticeIcon(String type) => switch (type) {
+      'job_match_vacancy' => Icons.work_outline,
+      'job_match_seeker' => Icons.local_shipping_outlined,
+      _ => Icons.assignment_ind_outlined,
+    };
 
 /// "28.10.2026 15:42".
 String jobNoticeTime(DateTime t, String lang) {

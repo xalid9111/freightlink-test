@@ -226,6 +226,9 @@ class RequirementRow extends StatelessWidget {
   }
 }
 
+Color jobMatchColor(int? p) =>
+    p == null ? AppColors.textSoft : (p >= 60 ? AppColors.online : (p >= 30 ? AppColors.promoPremium : AppColors.danger));
+
 /// The percentage badge (information only).
 class MatchBadge extends StatelessWidget {
   final int? percent;
@@ -235,7 +238,7 @@ class MatchBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = percent;
-    final c = p == null ? AppColors.textSoft : (p >= 60 ? AppColors.online : (p >= 30 ? AppColors.promoPremium : AppColors.danger));
+    final c = jobMatchColor(p);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(color: c.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(10)),
@@ -243,6 +246,22 @@ class MatchBadge extends StatelessWidget {
           style: TextStyle(fontSize: 12.5, color: c, fontWeight: FontWeight.w500)),
     );
   }
+}
+
+/// The sign, its colour and the small words of a comparison line.
+(IconData, Color, String) jobCheckLook(MatchCheck check, AppStrings s) {
+  final (IconData icon, Color color, String? note) = switch (check.state) {
+    CheckState.yes => (Icons.check_circle, AppColors.online, null),
+    CheckState.no => (Icons.cancel, AppColors.danger, null),
+    CheckState.ready => (Icons.schedule, AppColors.promoPremium, s.t('job_ready_note')),
+    CheckState.unknown => (Icons.remove_circle_outline, AppColors.textSoft, s.t('job_unknown')),
+  };
+  final extra = [
+    if (check.level != null) s.t(check.level == ReqLevel.must ? 'job_req_must' : 'job_req_nice'),
+    if (note != null) note,
+    if (check.canHelp && check.state != CheckState.yes) s.t('job_help_note'),
+  ].join(' · ');
+  return (icon, color, extra);
 }
 
 /// One line of the comparison: ✓ green, ✗ red, — not given, or "ready".
@@ -254,17 +273,7 @@ class CheckLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (IconData icon, Color color, String? note) = switch (check.state) {
-      CheckState.yes => (Icons.check_circle, AppColors.online, null),
-      CheckState.no => (Icons.cancel, AppColors.danger, null),
-      CheckState.ready => (Icons.schedule, AppColors.promoPremium, s.t('job_ready_note')),
-      CheckState.unknown => (Icons.remove_circle_outline, AppColors.textSoft, s.t('job_unknown')),
-    };
-    final extra = [
-      if (check.level != null) s.t(check.level == ReqLevel.must ? 'job_req_must' : 'job_req_nice'),
-      if (note != null) note,
-      if (check.canHelp && check.state != CheckState.yes) s.t('job_help_note'),
-    ].join(' · ');
+    final (icon, color, extra) = jobCheckLook(check, s);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -280,6 +289,28 @@ class CheckLine extends StatelessWidget {
     );
   }
 }
+
+/// "Mesaj yaz": the direct chat with [userId] in Mesajlar.
+Future<void> openJobChat(BuildContext context, WidgetRef ref, AppStrings s, String userId) async {
+  try {
+    final conv = await ref.read(groupRepositoryProvider).openDirect(userId);
+    ref.invalidate(conversationByIdProvider(conv.id));
+    if (context.mounted) context.pushOnce('/chat/${conv.id}');
+  } catch (_) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('chat_open_failed'))));
+  }
+}
+
+/// The digits to call; empty = no (whole) number was given.
+String jobPhoneDigits(String? phone) {
+  final digits = (phone ?? '').replaceAll(RegExp(r'[^0-9+]'), '');
+  return digits.replaceAll('+', '').length >= 7 ? digits : '';
+}
+
+void callJobPhone(String digits) => launchUrl(Uri.parse('tel:$digits'));
+
+void openJobWhatsApp(String digits) =>
+    launchUrl(Uri.parse('https://wa.me/${digits.replaceAll('+', '')}'), mode: LaunchMode.externalApplication);
 
 /// Profilə bax · Mesaj yaz · Zəng · WhatsApp (the existing Mesajlar; the
 /// phone only when its owner chose to show it — decided on the server).
@@ -301,22 +332,15 @@ class _JobContactActionsState extends ConsumerState<JobContactActions> {
 
   Future<void> _message() async {
     setState(() => _opening = true);
-    try {
-      final conv = await ref.read(groupRepositoryProvider).openDirect(widget.userId);
-      ref.invalidate(conversationByIdProvider(conv.id));
-      if (mounted) context.pushOnce('/chat/${conv.id}');
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.s.t('chat_open_failed'))));
-    } finally {
-      if (mounted) setState(() => _opening = false);
-    }
+    await openJobChat(context, ref, widget.s, widget.userId);
+    if (mounted) setState(() => _opening = false);
   }
 
   @override
   Widget build(BuildContext context) {
     final s = widget.s;
-    final digits = (widget.phone ?? '').replaceAll(RegExp(r'[^0-9+]'), '');
-    final hasPhone = digits.replaceAll('+', '').length >= 7;
+    final digits = jobPhoneDigits(widget.phone);
+    final hasPhone = digits.isNotEmpty;
     final style = OutlinedButton.styleFrom(
       foregroundColor: widget.color,
       side: BorderSide(color: widget.color.withValues(alpha: 0.6)),
@@ -343,7 +367,7 @@ class _JobContactActionsState extends ConsumerState<JobContactActions> {
         OutlinedButton.icon(
           key: ValueKey('job-call-${widget.userId}'),
           style: style,
-          onPressed: () => launchUrl(Uri.parse('tel:$digits')),
+          onPressed: () => callJobPhone(digits),
           icon: const Icon(Icons.call_outlined, size: 17),
           label: Text(s.t('job_call')),
         ),
@@ -351,8 +375,7 @@ class _JobContactActionsState extends ConsumerState<JobContactActions> {
         OutlinedButton.icon(
           key: ValueKey('job-wa-${widget.userId}'),
           style: style,
-          onPressed: () => launchUrl(Uri.parse('https://wa.me/${digits.replaceAll('+', '')}'),
-              mode: LaunchMode.externalApplication),
+          onPressed: () => openJobWhatsApp(digits),
           icon: const Icon(Icons.chat_outlined, size: 17),
           label: Text(s.t('job_whatsapp')),
         ),
