@@ -209,13 +209,28 @@ suites() {
     | grep -E "ALL MESSAGING|FAILED|ERROR" | sed 's/^/messaging_audit_test: /'
 }
 
+# tests.check() only warns "FAIL  …" and psql still ends well, so the output is
+# read: one failed check in any suite = this script fails (CI goes red).
+suites_checked() {
+  local log; log="$(mktemp)"
+  suites 2>&1 | tee "$log"
+  if grep -qE "WARNING:  FAIL  |messaging_audit_test: .*(FAILED|ERROR)" "$log"; then
+    echo "SQL SUITES FAILED:"
+    grep -E "WARNING:  FAIL  |messaging_audit_test: .*(FAILED|ERROR)" "$log" | sed 's|^psql:.*/||'
+    rm -f "$log"
+    exit 1
+  fi
+  echo "SQL suites: $(grep -c "WARNING:  PASS  " "$log") checks passed, 0 failed"
+  rm -f "$log"
+}
+
 snapshot pre
 apply_new
 snapshot post
 compare pre post
-suites
+suites_checked
 echo "re-apply (idempotency)"
 apply_new
 snapshot post2
 compare pre post2
-suites
+suites_checked
