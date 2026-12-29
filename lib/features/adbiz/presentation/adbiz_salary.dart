@@ -159,7 +159,7 @@ class AdbizSalaryCard extends StatelessWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(s.t('adb_bonus_balance'), style: TextStyle(fontSize: 12, color: AppColors.adbTextSoft)),
-                  Text(adbizAmount(r.bonusBalance),
+                  Text(adbizAmount(r.payable),
                       key: ValueKey('adb-bonus-balance-${r.userId}'),
                       style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AppColors.adbGold)),
                   Text(s.t('adb_bonus_leaves_kassa'), style: TextStyle(fontSize: 12, color: AppColors.adbTextSoft)),
@@ -169,10 +169,10 @@ class AdbizSalaryCard extends StatelessWidget {
                 key: ValueKey('adb-bonus-pay-${r.userId}'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.adbTeal,
-                  side: BorderSide(color: r.bonusBalance > 0 ? AppColors.adbTeal : AppColors.adbLine),
+                  side: BorderSide(color: r.payable > 0 ? AppColors.adbTeal : AppColors.adbLine),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
-                onPressed: r.bonusBalance > 0 ? () => onPay(r) : null,
+                onPressed: r.payable > 0 ? () => onPay(r) : null,
                 child: Text(s.t('adb_bonus_pay')),
               ),
             ]),
@@ -244,13 +244,16 @@ Future<void> adbizEditSalary(BuildContext context, WidgetRef ref, AppStrings s, 
 Future<void> adbizPayBonus(BuildContext context, WidgetRef ref, AppStrings s, AdbizKassaRow row) async {
   final r = await showDialog<(double, String)>(
     context: context,
-    builder: (_) => AdbizPayBonusDialog(s: s, name: row.name, balance: row.bonusBalance),
+    builder: (_) => AdbizPayBonusDialog(
+        s: s, name: row.name, balance: row.payable, salary: row.payableSalary, salaryDays: row.owedDays),
   );
   if (r == null || !context.mounted) return;
-  final whole = (r.$1 - row.bonusBalance).abs() < 0.005;
+  final whole = (r.$1 - row.payable).abs() < 0.005;
   try {
     final paid = await ref.read(adbizRepositoryProvider).bonusPay(row.userId,
-        amount: whole && r.$2 == 'cash' ? null : r.$1, method: r.$2);
+        amount: whole && r.$2 == 'cash' ? null : r.$1, method: r.$2, salary: row.salaryPay);
+    ref.invalidate(adbizMonthTakenProvider);
+    ref.invalidate(adbizMyKassaProvider);
     ref.invalidate(adbizKassaProvider);
     ref.invalidate(adbizKassaDetailProvider);
     ref.invalidate(adbizBonusProvider);
@@ -264,8 +267,11 @@ Future<void> adbizPayBonus(BuildContext context, WidgetRef ref, AppStrings s, Ad
 class AdbizPayBonusDialog extends StatefulWidget {
   final AppStrings s;
   final String name;
-  final double balance;
-  const AdbizPayBonusDialog({super.key, required this.s, required this.name, required this.balance});
+  /// All that can be paid; [salary] of it is the piled-up daily pay (0162).
+  final double balance, salary;
+  final int salaryDays;
+  const AdbizPayBonusDialog(
+      {super.key, required this.s, required this.name, required this.balance, this.salary = 0, this.salaryDays = 0});
 
   @override
   State<AdbizPayBonusDialog> createState() => _AdbizPayBonusDialogState();
@@ -287,10 +293,22 @@ class _AdbizPayBonusDialogState extends State<AdbizPayBonusDialog> {
     return a != null && a > 0 && a <= widget.balance + 0.005;
   }
 
+  Widget _part(String key, String label, double sum) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(children: [
+          Expanded(child: Text(label, style: TextStyle(fontSize: 14, color: AppColors.textSoft))),
+          const SizedBox(width: 8),
+          Text(adbizAmount(sum), key: ValueKey(key), style: TextStyle(fontSize: 14, color: AppColors.text)),
+        ]),
+      );
+
   @override
   Widget build(BuildContext context) {
     final s = widget.s;
     final a = _amount;
+    // The daily pay goes first; only the account's part leaves the kassa now.
+    final pay = (a ?? 0).clamp(0, widget.balance).toDouble();
+    final salary = pay < widget.salary ? pay : widget.salary;
     final left = a == null ? widget.balance : (widget.balance - a).clamp(0, widget.balance).toDouble();
     return AlertDialog(
       key: const ValueKey('adb-bonus-pay-ask'),
@@ -299,6 +317,16 @@ class _AdbizPayBonusDialogState extends State<AdbizPayBonusDialog> {
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(widget.name, style: TextStyle(color: AppColors.textSoft)),
           const SizedBox(height: 8),
+          if (widget.salary > 0) ...[
+            _part('adb-pay-part-account', s.t('adb_pay_account_part'), widget.balance - widget.salary),
+            _part(
+                'adb-pay-part-salary',
+                widget.salaryDays > 0
+                    ? '${s.t('adb_salary_owed')} · ${s.t('adb_salary_owed_days', {'n': '${widget.salaryDays}'})}'
+                    : s.t('adb_salary_owed'),
+                widget.salary),
+            const SizedBox(height: 8),
+          ],
           TextField(
             key: const ValueKey('adb-bonus-pay-amount'),
             controller: _ctrl,
@@ -333,10 +361,16 @@ class _AdbizPayBonusDialogState extends State<AdbizPayBonusDialog> {
           Text(
             _method == 'card'
                 ? s.t('adb_bonus_pay_card_note')
-                : s.t('adb_bonus_pay_cash_note', {'sum': adbizAmount(a ?? 0)}),
+                : s.t('adb_bonus_pay_cash_note', {'sum': adbizAmount(widget.salary > 0 ? pay - salary : a ?? 0)}),
             key: const ValueKey('adb-bonus-pay-note'),
             style: TextStyle(fontSize: 12.5, color: AppColors.textSoft),
           ),
+          if (salary > 0)
+            Text(
+              s.t(_method == 'card' ? 'adb_pay_salary_card_note' : 'adb_pay_salary_cash_note', {'sum': adbizAmount(salary)}),
+              key: const ValueKey('adb-pay-salary-note'),
+              style: TextStyle(fontSize: 12.5, color: AppColors.textSoft),
+            ),
         ]),
       ),
       actions: [
@@ -360,13 +394,15 @@ Future<void> adbizUnpayBonus(BuildContext context, WidgetRef ref, AppStrings s, 
       color: AppColors.danger,
       title: s.t('adb_bonus_unpay_ask'),
       amount: sum,
-      body: s.t(row.lastPayoutMethod == 'card' ? 'adb_bonus_unpay_card_body' : 'adb_bonus_unpay_body',
-          {'name': row.name, 'sum': sum}),
+      body: s.t(row.lastPayoutSalary > 0 ? 'adb_bonus_unpay_salary_body' : row.lastPayoutMethod == 'card' ? 'adb_bonus_unpay_card_body' : 'adb_bonus_unpay_body',
+          {'name': row.name, 'sum': sum, 'salary': adbizAmount(row.lastPayoutSalary)}),
       ok: s.t('adb_bonus_unpay_yes'))) {
     return;
   }
   try {
     final back = await ref.read(adbizRepositoryProvider).bonusUnpay(row.userId);
+    ref.invalidate(adbizMonthTakenProvider);
+    ref.invalidate(adbizMyKassaProvider);
     ref.invalidate(adbizKassaProvider);
     ref.invalidate(adbizKassaDetailProvider);
     ref.invalidate(adbizBonusProvider);
