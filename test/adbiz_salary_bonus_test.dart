@@ -192,7 +192,8 @@ void main() {
     expect(admin, contains('AdbizSalaryCard('));
     final panel = File('lib/features/adbiz/presentation/adbiz_company_screen.dart').readAsStringSync();
     expect(panel, contains('AdbizKassaCard(s: s, kassa: kassa)'));
-    expect(panel, contains("PopupMenuItem(value: 'salary'"));
+    // One list for both pages' menus (28.12.2026): only the Baş admin's has it.
+    expect(panel, contains(RegExp(r"if \([^\n]*chief[^\n]*\) \('salary', s\.t\(")));
     expect(File('lib/core/router/app_router.dart').readAsStringSync(), contains("path: 'account'"));
     final q = File('supabase/migrations/0150_ad_business_salary_bonus.sql').readAsStringSync().toLowerCase();
     for (final bad in ['drop table', 'truncate', 'delete from']) {

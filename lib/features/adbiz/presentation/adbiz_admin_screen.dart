@@ -5,6 +5,8 @@ import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/router/safe_navigation.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../browser_work/adbiz_data.dart';
+import '../../browser_work/adbiz_part.dart';
 import '../../finance/domain/finance_models.dart';
 import '../data/adbiz_repository.dart';
 import '../domain/adbiz_models.dart';
@@ -29,6 +31,11 @@ class AdbizAdminScreen extends ConsumerStatefulWidget {
 
 class _AdbizAdminScreenState extends ConsumerState<AdbizAdminScreen> {
   bool _busy = false;
+
+  Future<void> _refresh() async {
+    ref.invalidate(adbizCompaniesProvider);
+    ref.invalidate(adbizKassaProvider);
+  }
 
   Future<void> _create(AppStrings s) async {
     if (_busy) return;
@@ -112,11 +119,25 @@ class _AdbizAdminScreenState extends ConsumerState<AdbizAdminScreen> {
         top: false,
         child: async.hasError && !async.hasValue
             ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(adbizError(s, async.error!), textAlign: TextAlign.center)))
-            : RefreshIndicator(
-                onRefresh: () async {
-                  ref.invalidate(adbizCompaniesProvider);
-                  ref.invalidate(adbizKassaProvider);
+            : browserAdbizOn(context, ref)
+            ? browserAdbizAdmin(AdbAdminData(
+                s: s,
+                loading: async.isLoading && !async.hasValue,
+                companies: list,
+                kassa: {
+                  for (final c in list)
+                    if (ref.watch(adbizKassaProvider(c.id)).valueOrNull case final kassa?) c.id: kassa,
                 },
+                onEdit: (r) => adbizEditSalary(context, ref, s, r, r.userId),
+                onPay: (r) => adbizPayBonus(context, ref, s, r),
+                onUnpay: (r) => adbizUnpayBonus(context, ref, s, r),
+                onBonus: (r) => adbizSetAdminBonus(context, ref, s, r),
+                onBonusRemove: (r) => adbizRemoveAdminBonus(context, ref, s, r),
+                onDelete: (c) => _delete(s, c),
+                onRefresh: _refresh,
+              ))
+            : RefreshIndicator(
+                onRefresh: _refresh,
                 child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 96), children: [
                   const Center(child: UtepLogo(height: 56)),
                   const SizedBox(height: 10),

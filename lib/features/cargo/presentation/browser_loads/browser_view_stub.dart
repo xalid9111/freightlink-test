@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import 'browser_field.dart';
 import 'browser_loads_html.dart';
 
 /// Outside the browser there is no page to scroll (tests; the store app keeps
@@ -23,6 +24,10 @@ class BrowserPageView extends StatelessWidget {
   final double? floatPast;
   final ValueChanged<bool>? onPast;
   final Map<String, ({String text, double fill})> live;
+  final Map<String, PageField> fields;
+  final (String, int)? focus;
+  final ValueChanged<bool>? onWriting;
+  final Set<String> off;
   const BrowserPageView({
     super.key,
     required this.css,
@@ -42,6 +47,10 @@ class BrowserPageView extends StatelessWidget {
     this.floatPast,
     this.onPast,
     this.live = const {},
+    this.fields = const {},
+    this.focus,
+    this.onWriting,
+    this.off = const {},
   });
 
   @override

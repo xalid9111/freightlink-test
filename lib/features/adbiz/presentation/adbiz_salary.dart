@@ -14,6 +14,8 @@ import '../../../core/widgets/user_avatar.dart';
 import '../../../repositories/profile_repository.dart';
 import '../../auth/presentation/providers/auth_providers.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../browser_work/adbiz_data.dart';
+import '../../browser_work/adbiz_part.dart';
 import '../data/adbiz_repository.dart';
 import '../domain/adbiz_models.dart';
 import 'adbiz_company_screen.dart' show AdbizGlass;
@@ -627,7 +629,10 @@ Future<void> adbizRemoveAdminBonus(BuildContext context, WidgetRef ref, AppStrin
 /// Mənim hesabım. Hidden before 0145 is run.
 class AdbizMyAccountCard extends ConsumerStatefulWidget {
   final AppStrings s;
-  const AdbizMyAccountCard({super.key, required this.s});
+
+  /// The browser-scrolled page draws the card instead; null = not shown.
+  final Widget Function(AdbAccountView? view)? page;
+  const AdbizMyAccountCard({super.key, required this.s, this.page});
 
   @override
   ConsumerState<AdbizMyAccountCard> createState() => _AdbizMyAccountCardState();
@@ -694,7 +699,7 @@ class _AdbizMyAccountCardState extends ConsumerState<AdbizMyAccountCard> {
   @override
   Widget build(BuildContext context) {
     final k = ref.watch(adbizMyKassaProvider).valueOrNull;
-    if (k == null) return const SizedBox.shrink(); // 0145 not run yet
+    if (k == null) return widget.page?.call(null) ?? const SizedBox.shrink(); // 0145 not run yet
     final b = ref.watch(adbizBonusProvider(null)).valueOrNull;
     final uid = ref.watch(currentUserIdProvider);
     final profile = uid == null ? null : ref.watch(publicProfileProvider(uid)).valueOrNull;
@@ -705,6 +710,21 @@ class _AdbizMyAccountCardState extends ConsumerState<AdbizMyAccountCard> {
     final open = b?.adminOpen;
     // "Hesabda yığılıb": the daily pay not taken + the account (owner: "birləşsin").
     final total = k.owed + (b?.balance ?? 0);
+    void openAccount() => context.pushOnce('/profile/adbiz/account');
+    if (widget.page != null) {
+      return widget.page!(AdbAccountView(
+        kassa: k,
+        photo: profile?.avatarUrl,
+        initials: initials,
+        name: name,
+        bonus: open,
+        total: total,
+        uploading: _uploading,
+        take: _busy || open == null ? null : () => _take(open),
+        changePhoto: uid == null || _uploading ? null : () => _changePhoto(uid),
+        open: openAccount,
+      ));
+    }
     return Container(
       key: const ValueKey('adb-my-account-card'),
       decoration: BoxDecoration(
@@ -778,7 +798,7 @@ class _AdbizMyAccountCardState extends ConsumerState<AdbizMyAccountCard> {
           child: InkWell(
             key: const ValueKey('adb-my-bonus'),
             borderRadius: BorderRadius.circular(14),
-            onTap: () => context.pushOnce('/profile/adbiz/account'),
+            onTap: openAccount,
             child: Container(
               decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.online, width: 1.4)),
               child: Row(children: [
@@ -834,6 +854,11 @@ class _AdbizAccountScreenState extends ConsumerState<AdbizAccountScreen> {
     });
   }
 
+  Future<void> _refresh() async {
+    ref.invalidate(adbizBonusProvider(widget.userId));
+    ref.invalidate(adbizMonthTakenProvider);
+  }
+
   @override
   void dispose() {
     _tick?.cancel();
@@ -857,11 +882,19 @@ class _AdbizAccountScreenState extends ConsumerState<AdbizAccountScreen> {
                     ? const CircularProgressIndicator()
                     : Text(async.hasError ? adbizError(s, async.error!) : s.t('adb_bonus_none'),
                         style: TextStyle(color: AppColors.adbTextSoft)))
+            : browserAdbizOn(context, ref)
+            ? AdbizMonthTakenCard(
+                userId: widget.userId,
+                page: (view) => browserAdbizAccount(AdbMyAccountData(
+                    s: s,
+                    b: b,
+                    other: widget.userId != null,
+                    taken: ref.watch(adbizMonthTakenProvider((widget.userId, DateTime.now().year, DateTime.now().month))).valueOrNull == null
+                        ? null
+                        : view,
+                    onRefresh: _refresh)))
             : RefreshIndicator(
-                onRefresh: () async {
-                  ref.invalidate(adbizBonusProvider(widget.userId));
-                  ref.invalidate(adbizMonthTakenProvider);
-                },
+                onRefresh: _refresh,
                 child: ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 96), children: [
                   _today(s, b),
                   const SizedBox(height: 12),

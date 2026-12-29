@@ -2340,8 +2340,19 @@ files to the owner separately (they are run by hand in the SQL editor).
   its own file (work_part.dart, jobs_part.dart). Headers, forms and windows stay
   the classic ones; who may do what and what a button does are written once and
   used by both pages; a driver gets no prices in the HTML. Measured (30 frames
-  held): 52–53 against 14–15 a second (browser_work_test.dart). UTEP Reklam is
-  the next part.
+  held): 52–53 against 14–15 a second (browser_work_test.dart).
+  UTEP Reklam too (owner, 28.12.2026, "Birləşdirdim, bəli, UTEP Reklam
+  səhifələrinə başla"; the same switch, only narrower than 900 px): Reklam
+  idarəetməsi, a company's panel (Gün · Ay · İl), the notebook, a worker's
+  kassa page and "Mənim hesabım" (browser_work/adbiz_*.dart), one part read
+  ahead from Profil, imported ONLY by adbiz_part.dart. Every number, check and
+  action is worked out by the classic screens and handed over (adbiz_data.dart);
+  the pages read and write nothing themselves. Headers, windows and menus stay
+  the classic ones. Its text fields are the phone's own (PageField,
+  browser_field.dart: the classic controllers and formatters; what is typed
+  stays while the lists refresh; the field stays in sight over the keyboard).
+  Measured (30 frames held): 52–58 against 16–20 a second; the first open
+  sooner, later ones ~0.03–0.06 s later at CPU ×4 (browser_adbiz_test.dart).
   A dropped connection in a group (owner, 28.12.2026, "qrup problemini də
   düzəlt"; for EVERYBODY): an open group chat keeps its messages instead of
   "could not load" and is joined again by itself like a person's chat (AutoFix

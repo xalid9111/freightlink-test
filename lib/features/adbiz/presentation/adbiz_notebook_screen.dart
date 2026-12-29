@@ -6,6 +6,8 @@ import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/birth_date_field.dart' show monthName;
 import '../../auth/presentation/providers/auth_providers.dart';
+import '../../browser_work/adbiz_data.dart';
+import '../../browser_work/adbiz_part.dart';
 import '../../finance/domain/finance_models.dart';
 import '../data/adbiz_repository.dart';
 import '../domain/adbiz_models.dart';
@@ -33,6 +35,9 @@ class AdbizNotebookScreen extends ConsumerStatefulWidget {
 class _AdbizNotebookScreenState extends ConsumerState<AdbizNotebookScreen> {
   String? _selected;
   bool _busy = false;
+
+  /// The browser-scrolled page stays the same one when another day opens.
+  final _view = GlobalKey();
 
   @override
   void initState() {
@@ -89,6 +94,28 @@ class _AdbizNotebookScreenState extends ConsumerState<AdbizNotebookScreen> {
       body = const Center(child: CircularProgressIndicator());
     } else if (async.hasError && !async.hasValue) {
       body = Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(adbizError(s, async.error!), textAlign: TextAlign.center)));
+    } else if (browserAdbizOn(context, ref)) {
+      final data = AdbNotebookData(
+        s: s,
+        lang: ref.watch(currentLocaleProvider).languageCode,
+        today: today,
+        busy: _busy,
+        manager: manager,
+        history: history.take(60).toList(),
+        open: () => _open(s, manager: manager, uid: uid),
+        otherDate: () => _openOtherDate(s, uid),
+        pick: (id) => setState(() => _selected = id),
+      );
+      body = day == null
+          ? browserAdbizNotebook(data, null, view: _view)
+          : AdbizDayPanel(
+              key: ValueKey('adb-day-${day.id}'),
+              day: day,
+              s: s,
+              manager: manager,
+              isToday: day.workDate == today,
+              masked: !manager && me?.isWorker == true,
+              page: (parts) => browserAdbizNotebook(data, parts, view: _view));
     } else {
       // Everything stays built while scrolling (owner, 25.12.2026: "aniden
       // yuxari, aniden assagi"): a lazy ListView dropped the tall day panel
@@ -249,8 +276,11 @@ class AdbizDayPanel extends ConsumerStatefulWidget {
   /// işləri gizlətmə … işçi profilində sadəcə 6110 gizlənsin"): everything as
   /// before except the month's "Aylıq hədəf". Also: a note to delete a debt.
   final bool masked;
+
+  /// The browser-scrolled page draws the day instead (the same numbers and actions).
+  final Widget Function(AdbDayParts parts)? page;
   const AdbizDayPanel(
-      {super.key, required this.day, required this.s, required this.manager, required this.isToday, this.masked = false});
+      {super.key, required this.day, required this.s, required this.manager, required this.isToday, this.masked = false, this.page});
 
   @override
   ConsumerState<AdbizDayPanel> createState() => _AdbizDayPanelState();
@@ -270,6 +300,11 @@ class _AdbizDayPanelState extends ConsumerState<AdbizDayPanel> {
   bool _showExpenses = true;
   bool _card = false;
   String? _error, _xError;
+
+  /// The browser-scrolled page's field to write in next (a new number = go).
+  (String, int)? _next;
+  void _writeIn(FocusNode node, String name) =>
+      widget.page == null ? node.requestFocus() : setState(() => _next = (name, (_next?.$2 ?? 0) + 1));
 
   /// The keys of the job / expense being added: the same for a repeated tap,
   /// a new one after it was saved (the server gives back the same row).
@@ -349,7 +384,7 @@ class _AdbizDayPanelState extends ConsumerState<AdbizDayPanel> {
       _title.clear();
       _amount.clear();
       _card = false;
-      if (mounted) _titleFocus.requestFocus();
+      if (mounted) _writeIn(_titleFocus, 'job-title');
     } catch (e) {
       // The typed job stays in the form; the same key is used again.
       if (mounted) setState(() => _error = adbizError(s, e));
@@ -388,7 +423,7 @@ class _AdbizDayPanelState extends ConsumerState<AdbizDayPanel> {
       _xKey = adbizClientKey();
       _xTitle.clear();
       _xAmount.clear();
-      if (mounted) _xTitleFocus.requestFocus();
+      if (mounted) _writeIn(_xTitleFocus, 'exp-title');
     } catch (e) {
       if (mounted) setState(() => _xError = adbizError(s, e));
     } finally {
@@ -793,6 +828,70 @@ class _AdbizDayPanelState extends ConsumerState<AdbizDayPanel> {
     // The worker re-opens only TODAY's day he closed himself (by mistake);
     // a day closed automatically or by the owner stays closed for him (0112).
     final workerReopen = !widget.manager && !day.isOpen && day.workDate == today && day.closedBy != null && day.closedBy == me;
+    // Kassa (owner's picture, 05.12.2026): on the computer at the top of the
+    // right column, above Borclar; on the phone where it was.
+    final showKassa = !widget.manager && day.workDate == today;
+    AdbizDebtsCard debtsCard([Widget Function(AdbDebtsView)? page]) => AdbizDebtsCard(
+          s: s,
+          debts: debts,
+          userId: day.userId,
+          // The worker himself writes a note to delete (owner, 03.12.2026).
+          noteRequired: widget.masked,
+          onChanged: () => adbizResync(ref, day),
+          page: page,
+        );
+    if (widget.page case final page?) {
+      final view = AdbDayView(
+        day: day,
+        isToday: widget.isToday,
+        open: _open,
+        manager: widget.manager,
+        masked: masked,
+        showTarget: showTarget,
+        v113: v113,
+        canAdd: _canAdd,
+        canFix: _canFix,
+        canWorkerFix: _canWorkerFix,
+        workerReopen: workerReopen,
+        p: p,
+        company: company,
+        tasks: tasks,
+        month: month,
+        debt: debtSum,
+        card: card,
+        entries: entries,
+        expenses: expenses,
+        title: _title,
+        amount: _amount,
+        xTitle: _xTitle,
+        xAmount: _xAmount,
+        ticked: _card,
+        busy: _busy,
+        xBusy: _xBusy,
+        xShown: _showExpenses,
+        error: _error,
+        xError: _xError,
+        focus: _next,
+        add: _add,
+        addExpense: _addExpense,
+        showExpenses: () => setState(() => _showExpenses = !_showExpenses),
+        close: () => _close(p, showTarget: showTarget),
+        reopen: _reopen,
+        deleteDay: () => _deleteDay(entries, expenses),
+        tick: (v) => setState(() => _card = v),
+        edit: _edit,
+        workerFix: _workerFix,
+        delete: _delete,
+        setCard: _setCard,
+        editExpense: _editExpense,
+        deleteExpense: _deleteExpense,
+      );
+      Widget last(AdbizMyKassa? kassa, AdbAccountView? account) =>
+          debtsCard((debts) => page((view: view, kassa: kassa, account: account, debts: debts)));
+      return showKassa
+          ? AdbizMyKassaCard(s: s, page: (kassa) => AdbizMyAccountCard(s: s, page: (account) => last(kassa, account)))
+          : last(null, null);
+    }
     final actions = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       // A closed day (also closed automatically at 23:59) shows its result.
       if (!_open && showTarget && p.target > 0) ...[
@@ -866,17 +965,7 @@ class _AdbizDayPanelState extends ConsumerState<AdbizDayPanel> {
       ]),
     );
 
-    // Kassa (owner's picture, 05.12.2026): on the computer at the top of the
-    // right column, above Borclar; on the phone where it was.
-    final showKassa = !widget.manager && day.workDate == bakuToday();
-    final debtCard = AdbizDebtsCard(
-      s: s,
-      debts: debts,
-      userId: day.userId,
-      // The worker himself writes a note to delete (owner, 03.12.2026).
-      noteRequired: widget.masked,
-      onChanged: () => adbizResync(ref, day),
-    );
+    final debtCard = debtsCard();
 
     return LayoutBuilder(builder: (context, c) {
       final wide = c.maxWidth >= 900;
@@ -1156,7 +1245,7 @@ class AdbizNeonBarPainter extends CustomPainter {
           ..strokeCap = StrokeCap.round);
     // The spark at the tip: a halo in the tip's own colour, four rays and a white heart.
     final b = Offset(x1, cy);
-    final tip = _heatAt(v);
+    final tip = heatAt(v);
     final r = 9 + 5 * twinkle;
     canvas.drawCircle(b, r, Paint()
       ..color = tip.withValues(alpha: 0.55 + 0.3 * twinkle)
@@ -1172,7 +1261,7 @@ class AdbizNeonBarPainter extends CustomPainter {
   }
 
   /// The bar's colour at a place on the way (0–1).
-  static Color _heatAt(double t) {
+  static Color heatAt(double t) {
     for (var i = 1; i < heatStops.length; i++) {
       if (t <= heatStops[i]) {
         final f = (t - heatStops[i - 1]) / (heatStops[i] - heatStops[i - 1]);
