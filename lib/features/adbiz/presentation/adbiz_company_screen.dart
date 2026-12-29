@@ -9,6 +9,8 @@ import '../../../core/localization/locale_controller.dart';
 import '../../../core/router/safe_navigation.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/birth_date_field.dart' show monthName;
+import '../../browser_work/adbiz_data.dart';
+import '../../browser_work/adbiz_part.dart';
 import '../../finance/domain/finance_models.dart';
 import '../data/adbiz_repository.dart';
 import '../domain/adbiz_models.dart';
@@ -351,6 +353,27 @@ class _AdbizCompanyScreenState extends ConsumerState<AdbizCompanyScreen> {
     await _run(s, () => ref.read(adbizRepositoryProvider).memberTask(w.userId, r), done: s.t('adb_saved'));
   }
 
+  /// A worker's ⋯ menu.
+  void _workerDo(AppStrings s, String v, AdbizWorkerSum w) {
+    switch (v) {
+      case 'days':
+        _openWorker(w);
+      case 'task':
+        _workerTask(s, w);
+      case 'active':
+        _run(s, () => ref.read(adbizRepositoryProvider).memberSetActive(w.userId, !w.isActive), done: s.t('adb_saved'));
+      case 'target':
+        _memberTarget(s, w);
+      case 'salary':
+        _workerSalary(s, w);
+      case 'owner' || 'worker':
+        _run(s, () => ref.read(adbizRepositoryProvider).memberSet(w.userId, widget.companyId, v), done: s.t('adb_saved'));
+    }
+  }
+
+  void _showTarget(AppStrings s, AdbizCompany c, bool on) =>
+      _run(s, () => ref.read(adbizRepositoryProvider).companyShowTarget(c.id, on), done: s.t('adb_saved'));
+
   Future<void> _openWorker(AdbizWorkerSum w) async {
     await context.pushOnce(Uri(path: '/profile/adbiz/worker/${w.userId}', queryParameters: {'name': w.name}).toString());
     if (mounted) _refresh(); // what was written there shows here at once
@@ -548,6 +571,15 @@ class _AdbizCompanyScreenState extends ConsumerState<AdbizCompanyScreen> {
           label: Text(s.t(chief ? 'adb_add_member' : 'adb_add_worker'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
         ),
     ]);
+    List<(String, String)> menuOf(AdbizWorkerSum w) => [
+          ('days', s.t('adb_open_days')),
+          if (v113) ('task', s.t('adb_task_worker')),
+          if (canStaff && (chief || w.role == 'worker')) ('active', s.t(w.isActive ? 'adb_deactivate' : 'adb_activate')),
+          if (chief) ('target', s.t('adb_personal_target')),
+          if (chief && kassa != null) ('salary', s.t('adb_salary')),
+          if (chief && w.role == 'worker') ('owner', s.t('adb_make_owner')),
+          if (chief && w.role == 'owner') ('worker', s.t('adb_make_worker')),
+        ];
     final workerRows = <Widget>[
       if (r != null && r.workers.isEmpty)
         Padding(padding: const EdgeInsets.all(12), child: Text(s.t('adb_no_workers'), style: soft)),
@@ -563,26 +595,9 @@ class _AdbizCompanyScreenState extends ConsumerState<AdbizCompanyScreen> {
             menu: PopupMenuButton<String>(
               key: ValueKey('adb-member-menu-${w.userId}'),
               icon: Icon(Icons.more_horiz, color: AppColors.adbTextSoft),
-              onSelected: (v) => switch (v) {
-                'days' => _openWorker(w),
-                'task' => _workerTask(s, w),
-                'active' => _run(s, () => ref.read(adbizRepositoryProvider).memberSetActive(w.userId, !w.isActive), done: s.t('adb_saved')),
-                'target' => _memberTarget(s, w),
-                'salary' => _workerSalary(s, w),
-                'owner' => _run(s, () => ref.read(adbizRepositoryProvider).memberSet(w.userId, widget.companyId, 'owner'), done: s.t('adb_saved')),
-                'worker' => _run(s, () => ref.read(adbizRepositoryProvider).memberSet(w.userId, widget.companyId, 'worker'), done: s.t('adb_saved')),
-                _ => null,
-              },
+              onSelected: (v) => _workerDo(s, v, w),
               itemBuilder: (_) => [
-                PopupMenuItem(value: 'days', child: Text(s.t('adb_open_days'))),
-                if (v113) PopupMenuItem(value: 'task', key: ValueKey('adb-menu-task-${w.userId}'), child: Text(s.t('adb_task_worker'))),
-                if (canStaff && (chief || w.role == 'worker'))
-                  PopupMenuItem(value: 'active', child: Text(s.t(w.isActive ? 'adb_deactivate' : 'adb_activate'))),
-                if (chief) PopupMenuItem(value: 'target', child: Text(s.t('adb_personal_target'))),
-                if (chief && kassa != null)
-                  PopupMenuItem(value: 'salary', key: ValueKey('adb-menu-salary-${w.userId}'), child: Text(s.t('adb_salary'))),
-                if (chief && w.role == 'worker') PopupMenuItem(value: 'owner', child: Text(s.t('adb_make_owner'))),
-                if (chief && w.role == 'owner') PopupMenuItem(value: 'worker', child: Text(s.t('adb_make_worker'))),
+                for (final (v, label) in menuOf(w)) PopupMenuItem(value: v, key: ValueKey('adb-menu-$v-${w.userId}'), child: Text(label)),
               ],
             ),
           ),
@@ -591,6 +606,7 @@ class _AdbizCompanyScreenState extends ConsumerState<AdbizCompanyScreen> {
 
     // 4. Gündəlik hədəf: ✏️ (Baş admin) | the switch (the workers see it or not).
     final monthTarget = ref.watch(adbizMonthTargetProvider(widget.companyId)).valueOrNull;
+    void editMonthTarget(AdbizCompany c) => _editMonthTarget(s, monthTarget ?? (c.dailyTarget * kAdbizWorkDays).roundToDouble());
     final targetCard = company == null
         ? null
         : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -625,7 +641,7 @@ class _AdbizCompanyScreenState extends ConsumerState<AdbizCompanyScreen> {
                   activeTrackColor: AppColors.adbTeal,
                   onChanged: !v113 || _busy
                       ? null
-                      : (v) => _run(s, () => ref.read(adbizRepositoryProvider).companyShowTarget(company.id, v), done: s.t('adb_saved')),
+                      : (v) => _showTarget(s, company, v),
                 ),
               ]),
             ),
@@ -656,7 +672,7 @@ class _AdbizCompanyScreenState extends ConsumerState<AdbizCompanyScreen> {
                     IconButton(
                       key: const ValueKey('adb-month-target-edit'),
                       icon: Icon(Icons.edit_outlined, color: AppColors.adbText),
-                      onPressed: _busy ? null : () => _editMonthTarget(s, monthTarget ?? (company.dailyTarget * kAdbizWorkDays).roundToDouble()),
+                      onPressed: _busy ? null : () => editMonthTarget(company),
                     ),
                 ]),
               ),
@@ -782,10 +798,14 @@ class _AdbizCompanyScreenState extends ConsumerState<AdbizCompanyScreen> {
 
     // Ay / İl: the month or year cards of the owner's picture (0115).
     Widget? cards;
+    String cap(String t) => t.isEmpty ? t : t[0].toUpperCase() + t.substring(1);
+    final oldTitle = '${s.t('adb_old_account')} · ${cap(monthName(_date.month, lang))}';
+    String oldLine(AdbizPeriodSum? sel) => sel?.imported == true
+        ? '${s.t('adb_old_net')}: ${AdbizPeriodTile.whole(sel!.impNet)}  ·  ${s.t('adb_old_gap_short')}: ${AdbizPeriodTile.whole(sel.impGap)}'
+        : s.t('adb_old_account_none');
+    void tapTile(int key) => _setView(AdbizPeriod.month, _period == AdbizPeriod.month ? DateTime(_date.year, key, 1) : DateTime(key, 1, 1));
     if (_period != AdbizPeriod.day) {
       final per = ref.watch(adbizPeriodsProvider((companyId: widget.companyId, year: _date.year)));
-      final lang = ref.watch(currentLocaleProvider).languageCode;
-      String cap(String t) => t.isEmpty ? t : t[0].toUpperCase() + t.substring(1);
       if (per.hasError) {
         cards = Text(per.error is AdbizNotReady ? s.t('adb_need_sql115') : adbizError(s, per.error!),
             key: const ValueKey('adb-cards-wait'), style: TextStyle(color: AppColors.adbTextSoft));
@@ -803,7 +823,7 @@ class _AdbizCompanyScreenState extends ConsumerState<AdbizCompanyScreen> {
                     maxNet: maxNet,
                     gapLabel: s.t('adb_row_gap', {'amount': AdbizPeriodTile.whole(m.gap)}),
                     selected: m.key == _date.month,
-                    onTap: () => _setView(AdbizPeriod.month, DateTime(_date.year, m.key, 1)),
+                    onTap: () => tapTile(m.key),
                   ),
               ]
             : [
@@ -815,7 +835,7 @@ class _AdbizCompanyScreenState extends ConsumerState<AdbizCompanyScreen> {
                     maxNet: maxNet,
                     gapLabel: s.t('adb_row_gap', {'amount': AdbizPeriodTile.whole(y.gap)}),
                     selected: y.key == _date.year,
-                    onTap: () => _setView(AdbizPeriod.month, DateTime(y.key, 1, 1)),
+                    onTap: () => tapTile(y.key),
                   ),
               ];
         final sel = _period == AdbizPeriod.month ? p.months.where((m) => m.key == _date.month).firstOrNull : null;
@@ -836,12 +856,9 @@ class _AdbizCompanyScreenState extends ConsumerState<AdbizCompanyScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${s.t('adb_old_account')} · ${cap(monthName(_date.month, lang))}',
+                    Text(oldTitle,
                         style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.adbText)),
-                    Text(
-                        sel?.imported == true
-                            ? '${s.t('adb_old_net')}: ${AdbizPeriodTile.whole(sel!.impNet)}  ·  ${s.t('adb_old_gap_short')}: ${AdbizPeriodTile.whole(sel.impGap)}'
-                            : s.t('adb_old_account_none'),
+                    Text(oldLine(sel),
                         key: const ValueKey('adb-old-month-text'),
                         style: soft),
                   ]),
@@ -864,6 +881,73 @@ class _AdbizCompanyScreenState extends ConsumerState<AdbizCompanyScreen> {
           child: Padding(
               padding: const EdgeInsets.all(24),
               child: Text(adbizError(s, rep.error!), textAlign: TextAlign.center, style: TextStyle(color: AppColors.adbText))));
+    } else if (browserAdbizOn(context, ref)) {
+      final per = _period == AdbizPeriod.day
+          ? null
+          : ref.watch(adbizPeriodsProvider((companyId: widget.companyId, year: _date.year)));
+      final sums = per == null || per.hasError || per.valueOrNull == null
+          ? const <AdbizPeriodSum>[]
+          : _period == AdbizPeriod.month
+              ? per.valueOrNull!.months
+              : per.valueOrNull!.years;
+      final sel = sums.where((m) => m.key == _date.month).firstOrNull;
+      final month = _period == AdbizPeriod.month;
+      body = AdbizDebtsCard(
+        s: s,
+        debts: debts,
+        workers: [for (final w in r?.workers ?? const <AdbizWorkerSum>[]) (id: w.userId, name: w.name)],
+        onChanged: _refresh,
+        page: (view) => browserAdbizCompany(
+          AdbCompanyData(
+            s: s,
+            period: _period,
+            periodLabel: _periodLabel(s),
+            caption: monthCaption,
+            minusText: minusText,
+            net: (r?.net ?? 0) + oldNet,
+            oldNet: oldNet,
+            r: r,
+            company: company,
+            kassa: kassa,
+            expenses: exps,
+            monthTarget: monthTarget,
+            chief: chief,
+            canStaff: canStaff,
+            v113: v113,
+            busy: _busy,
+            tiles: [
+              for (final x in sums)
+                (key: x.key, title: month ? cap(monthName(x.key, lang)) : '${x.key}', sum: x, selected: x.key == (month ? _date.month : _date.year)),
+            ],
+            maxNet: sums.fold<double>(0, (a, x) => x.net > a ? x.net : a),
+            tilesError: per == null || !per.hasError
+                ? null
+                : per.error is AdbizNotReady
+                    ? s.t('adb_need_sql115')
+                    : adbizError(s, per.error!),
+            oldMonth: month && per?.valueOrNull != null && !per!.hasError ? (oldTitle, oldLine(sel)) : null,
+            onPeriod: (v) => _setView(v, _date),
+            onShift: _shift,
+            onTile: tapTile,
+            onDay: (d) => _setView(AdbizPeriod.day, d),
+            onDeleteDay: (d) => _deleteDayOn(s, d, r?.workers ?? const []),
+            onOldMonth: () => _editOldMonth(s, _date.year, _date.month, cap(monthName(_date.month, lang)), sel),
+            onAddMember: () => _addMember(s, chief: chief),
+            onEditCompany: () => _editCompany(s, company!),
+            onMonthTarget: () => editMonthTarget(company!),
+            onWords: () => _editWords(s, company!),
+            onAddExpense: () => _addExpense(s),
+            onShowTarget: (v) => _showTarget(s, company!, v),
+            onWorker: _openWorker,
+            onWorkerMenu: (v, w) => _workerDo(s, v, w),
+            workerMenu: menuOf,
+            onEditExpense: (x) => _editExpense(s, x),
+            onDeleteExpense: (x) => _deleteExpense(s, x),
+            onRefresh: () async => _refresh(),
+          ),
+          view,
+        ),
+      );
     } else {
       body = LayoutBuilder(builder: (context, c) {
         final wide = c.maxWidth >= 900;

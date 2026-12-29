@@ -7,6 +7,8 @@ import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/router/safe_navigation.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../browser_work/adbiz_data.dart';
+import '../../browser_work/adbiz_part.dart';
 import '../../finance/domain/finance_models.dart' show money;
 import '../data/adbiz_repository.dart';
 import '../domain/adbiz_models.dart';
@@ -262,7 +264,10 @@ class AdbizMyKassaCard extends ConsumerStatefulWidget {
   /// 05.12.2026 — in place of "Günün yekunu"); null = not shown. The target
   /// is null when the worker does not see it.
   final ({double? target, double income, double spent, double card})? day;
-  const AdbizMyKassaCard({super.key, required this.s, this.day});
+
+  /// The browser-scrolled page draws the card instead; null = not shown.
+  final Widget Function(AdbizMyKassa? kassa)? page;
+  const AdbizMyKassaCard({super.key, required this.s, this.day, this.page});
 
   @override
   ConsumerState<AdbizMyKassaCard> createState() => _AdbizMyKassaCardState();
@@ -292,6 +297,7 @@ class _AdbizMyKassaCardState extends ConsumerState<AdbizMyKassaCard> {
   @override
   Widget build(BuildContext context) {
     final k = ref.watch(adbizMyKassaProvider).valueOrNull;
+    if (widget.page != null) return widget.page!(k);
     if (k == null) return const SizedBox.shrink(); // 0145 not run yet
     return AdbizCard(
       key: const ValueKey('adb-my-kassa'),
@@ -397,6 +403,11 @@ class _AdbizKassaScreenState extends ConsumerState<AdbizKassaScreen> {
     super.dispose();
   }
 
+  Future<void> _refresh() async {
+    ref.invalidate(adbizKassaDetailProvider(widget.userId));
+    ref.invalidate(adbizMonthTakenProvider);
+  }
+
   // Never at once (owner, 05.12.2026: "Kassa birbaşa yox, bildirişlə
   // bağlansın. Və açılsın"): a question first, Xeyr / Bəli.
   Future<void> _close(AppStrings s, AdbizKassaDetail d) async {
@@ -461,12 +472,25 @@ class _AdbizKassaScreenState extends ConsumerState<AdbizKassaScreen> {
             ? Padding(padding: const EdgeInsets.all(24), child: Text(adbizError(s, async.error!), textAlign: TextAlign.center))
             : const CircularProgressIndicator(),
       );
+    } else if (browserAdbizOn(context, ref)) {
+      final taken = ref.watch(adbizMonthTakenProvider((widget.userId, DateTime.now().year, DateTime.now().month))).valueOrNull != null;
+      body = AdbizMonthTakenCard(
+        userId: widget.userId,
+        page: (view) => browserAdbizKassa(AdbKassaData(
+          s: s,
+          d: d,
+          chief: chief,
+          busy: _busy,
+          taken: taken ? view : null,
+          onName: chief ? () => showAdbizBonusesSheet(context, s, widget.userId, d.name) : null,
+          onClose: () => _close(s, d),
+          onReopen: () => _reopen(s, d),
+          onRefresh: _refresh,
+        )),
+      );
     } else {
       body = RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(adbizKassaDetailProvider(widget.userId));
-          ref.invalidate(adbizMonthTakenProvider);
-        },
+        onRefresh: _refresh,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
           AdbizKassaView(
               s: s, d: d, onName: chief ? () => showAdbizBonusesSheet(context, s, widget.userId, d.name) : null),

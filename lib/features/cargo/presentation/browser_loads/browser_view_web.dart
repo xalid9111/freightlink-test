@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:web/web.dart' as web;
 
+import 'browser_field.dart';
 import 'browser_loads_html.dart';
 
 String browserAssetUrl(String asset) => ui_web.assetManager.getAssetUrl(asset);
@@ -51,6 +52,19 @@ class BrowserPageView extends StatefulWidget {
   /// What moves while the HTML stays (a voice message's time and line):
   /// written into its [data-text] / [data-fill].
   final Map<String, ({String text, double fill})> live;
+
+  /// The page's text fields by their data-in name.
+  final Map<String, PageField> fields;
+
+  /// The field to write in next; done each time the number changes.
+  final (String, int)? focus;
+
+  /// A field of the page is being written in (true) or no more (false).
+  final ValueChanged<bool>? onWriting;
+
+  /// The actions whose buttons are off now; their HTML stays as it is, so a
+  /// field beside them keeps the caret and the keyboard.
+  final Set<String> off;
   const BrowserPageView({
     super.key,
     required this.css,
@@ -70,6 +84,10 @@ class BrowserPageView extends StatefulWidget {
     this.floatPast,
     this.onPast,
     this.live = const {},
+    this.fields = const {},
+    this.focus,
+    this.onWriting,
+    this.off = const {},
   });
 
   @override
@@ -108,6 +126,11 @@ class _BrowserPageViewState extends State<BrowserPageView> {
   /// The last 0.1 s of moves (time, x) for a quick flick.
   final _rowTrail = <(double, double)>[];
 
+  /// The last [BrowserPageView.focus] done.
+  int _focused = 0;
+  bool _writing = false;
+  Set<String> _off = const {};
+
   /// A counter was tapped and its list has not come yet ([_listUp]).
   bool _bringUp = false;
 
@@ -130,6 +153,10 @@ class _BrowserPageViewState extends State<BrowserPageView> {
     _keepLight(false);
     if (_scrolling) {
       final tell = widget.onScrolling;
+      scheduleMicrotask(() => tell(false));
+    }
+    if (_writing && widget.onWriting != null) {
+      final tell = widget.onWriting!;
       scheduleMicrotask(() => tell(false));
     }
     _size?.disconnect();
@@ -193,6 +220,14 @@ class _BrowserPageViewState extends State<BrowserPageView> {
       _pullEnd(false);
       _rowEnd(false, e.timeStamp);
     });
+    // The text fields: their keys are theirs alone, never the app's shortcuts.
+    _listen(root, 'beforeinput', (e) => _typed(e, before: true));
+    _listen(root, 'input', _typed);
+    for (final type in ['keydown', 'keypress', 'keyup']) {
+      _listen(root, type, _onKey);
+    }
+    _listen(root, 'focusin', (e) => _setWriting(_fieldAt(e) != null));
+    _listen(root, 'focusout', (_) => _setWriting(false));
     // The ad cards' own sideways scroll ('scroll' does not bubble: capture).
     _listen(inner, 'scroll', (_) => _onAds(), capture: true);
     // A picture that did not come: once more from its original address, then
@@ -238,6 +273,11 @@ class _BrowserPageViewState extends State<BrowserPageView> {
       if (scr.scrollTop != _top) scr.scrollTop = _top;
       _revealType(_in!);
       _showAd();
+    }
+    // The phone's keyboard made the page shorter: the field stays in sight.
+    if (_writing) {
+      final page = scr.getBoundingClientRect(), field = web.document.activeElement?.getBoundingClientRect();
+      if (field != null && field.bottom > page.bottom - 24) scr.scrollTop += field.bottom - page.bottom + 24;
     }
     _fit(_in!);
     _nearEnd();
@@ -507,6 +547,69 @@ class _BrowserPageViewState extends State<BrowserPageView> {
     }
   }
 
+  (web.HTMLInputElement, PageField)? _fieldAt(web.Event e) {
+    final t = e.target;
+    if (t == null || !t.instanceOfString('HTMLInputElement')) return null;
+    final input = t as web.HTMLInputElement, field = widget.fields[input.getAttribute('data-in')];
+    return field == null ? null : (input, field);
+  }
+
+  /// [before] a change: only where the caret stood (a paste's formatter asks).
+  void _typed(web.Event e, {bool before = false}) {
+    if (_fieldAt(e) case (final input, final field)) {
+      final length = input.value.length;
+      final now = TextEditingValue(
+        text: input.value,
+        selection: TextSelection(baseOffset: input.selectionStart ?? length, extentOffset: input.selectionEnd ?? length),
+      );
+      if (before) {
+        field.text.value = now;
+        return;
+      }
+      var value = now;
+      for (final f in field.formats) {
+        value = f.formatEditUpdate(field.text.value, value);
+      }
+      field.text.value = value;
+      if (value.text == input.value) return;
+      input.value = value.text;
+      input.setSelectionRange(value.selection.start, value.selection.end);
+    }
+  }
+
+  void _onKey(web.Event e) {
+    final at = _fieldAt(e);
+    if (at == null) return;
+    e.stopPropagation();
+    final key = e as web.KeyboardEvent;
+    if (e.type != 'keydown' || key.key != 'Enter' || key.isComposing || key.repeat) return;
+    final (input, field) = at;
+    if (field.next != null) return _focusField(field.next!);
+    input.blur();
+    field.onSubmit?.call();
+  }
+
+  void _setWriting(bool on) {
+    if (on == _writing) return;
+    _writing = on;
+    // Not inside a build: the page may lose the focus while it is rebuilt.
+    scheduleMicrotask(() => widget.onWriting?.call(on));
+  }
+
+  void _focusField(String name) => (_in?.querySelector('[data-in="$name"]') as web.HTMLElement?)?.focus();
+
+  /// The fields show what their controllers hold (cleared after saving).
+  void _fillFields() {
+    widget.fields.forEach((name, field) {
+      final input = _in!.querySelector('[data-in="$name"]') as web.HTMLInputElement?;
+      if (input != null && input.value != field.text.text) input.value = field.text.text;
+    });
+    final focus = widget.focus;
+    if (focus == null || focus.$2 == _focused) return;
+    _focused = focus.$2;
+    _focusField(focus.$1);
+  }
+
   /// Back to the newest message; a long way: most of it at once.
   void _toEnd() {
     final scr = _scr!;
@@ -542,6 +645,9 @@ class _BrowserPageViewState extends State<BrowserPageView> {
       if (covered != _covered) {
         _covered = covered;
         _root!.style.pointerEvents = covered ? 'none' : 'auto';
+        // The phone's keyboard goes with what covers the field.
+        final at = web.document.activeElement;
+        if (covered && at != null && _root!.contains(at)) (at as web.HTMLElement).blur();
         // Also stops a page still gliding under what has just opened.
         _scr!.style.overflowY = covered ? 'hidden' : 'auto';
       }
@@ -597,6 +703,16 @@ class _BrowserPageViewState extends State<BrowserPageView> {
       el?.querySelector('[data-text]')?.textContent = at.text;
       (el?.querySelector('[data-fill]') as web.HTMLElement?)?.style.width = '${(at.fill * 100).toStringAsFixed(1)}%';
     });
+    if (widget.fields.isNotEmpty) _fillFields();
+    if (_blocks.isNotEmpty && widget.off != _off) {
+      for (final a in {..._off, ...widget.off}) {
+        final buttons = inner.querySelectorAll('button[data-a="$a"]');
+        for (var i = 0; i < buttons.length; i++) {
+          (buttons.item(i) as web.HTMLButtonElement).disabled = widget.off.contains(a);
+        }
+      }
+      _off = widget.off;
+    }
     _fitAll(fresh);
     if (fresh.isNotEmpty) _listUp();
     _floats();

@@ -12,6 +12,7 @@ import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/birth_date_field.dart' show monthName;
+import '../../browser_work/adbiz_data.dart';
 import '../data/adbiz_repository.dart';
 import '../domain/adbiz_models.dart';
 import 'adbiz_company_screen.dart' show AdbizGlass;
@@ -23,7 +24,10 @@ class AdbizMonthTakenCard extends ConsumerStatefulWidget {
   /// Null = the worker himself; else the owner / Baş admin looks at [userId].
   final String? userId;
   final DateTime? now;
-  const AdbizMonthTakenCard({super.key, this.userId, this.now});
+
+  /// The browser-scrolled page draws the card instead (the same numbers and actions).
+  final Widget Function(AdbTakenView view)? page;
+  const AdbizMonthTakenCard({super.key, this.userId, this.now, this.page});
 
   @override
   ConsumerState<AdbizMonthTakenCard> createState() => _AdbizMonthTakenCardState();
@@ -45,6 +49,16 @@ class _AdbizMonthTakenCardState extends ConsumerState<AdbizMonthTakenCard> {
     final title = '${name.isEmpty ? '' : name[0].toUpperCase() + name.substring(1)} ${_month.year}';
     final now = widget.now ?? DateTime.now();
     final atNow = _month.year == now.year && _month.month == now.month;
+    if (widget.page != null) {
+      return widget.page!(AdbTakenView(
+        title: title,
+        atNow: atNow,
+        m: m,
+        step: _step,
+        add: m != null && m.canEdit && widget.userId != null ? () => _add(s) : null,
+        delete: (it) => _delete(s, it),
+      ));
+    }
     final soft = TextStyle(fontSize: 13, color: AppColors.adbTextSoft);
     return AdbizGlass(
       key: const ValueKey('adb-month-taken'),
@@ -127,15 +141,7 @@ class _AdbizMonthTakenCardState extends ConsumerState<AdbizMonthTakenCard> {
       );
 
   Widget _row(AppStrings s, AdbizMonthTaken m, AdbizTakenItem it, int i) {
-    final what = switch (it.kind) {
-      'salary' => s.t('adb_taken_row_daily'),
-      'payout' => '${s.t('adb_bonus_pay')} · ${s.t(it.method == 'card' ? 'adb_pay_card' : 'adb_pay_cash')}',
-      _ => '${s.t(switch (it.type) {
-          'bonus' => 'adb_taken_bonus',
-          'extra' => 'adb_taken_extra',
-          _ => 'adb_taken_adjust',
-        })} · ${s.t(it.method == 'card' ? 'adb_pay_card' : 'adb_pay_cash')}',
-    };
+    final what = adbizTakenWhat(s, it);
     final adjust = it.kind == 'adjust';
     return Container(
       key: ValueKey('adb-month-taken-row-$i'),
@@ -214,6 +220,17 @@ class _AdbizMonthTakenCardState extends ConsumerState<AdbizMonthTakenCard> {
     ref.invalidate(adbizKassaDetailProvider);
   }
 }
+
+/// What a row of the month is: the daily pay, a payout, a correction.
+String adbizTakenWhat(AppStrings s, AdbizTakenItem it) => switch (it.kind) {
+      'salary' => s.t('adb_taken_row_daily'),
+      'payout' => '${s.t('adb_bonus_pay')} · ${s.t(it.method == 'card' ? 'adb_pay_card' : 'adb_pay_cash')}',
+      _ => '${s.t(switch (it.type) {
+          'bonus' => 'adb_taken_bonus',
+          'extra' => 'adb_taken_extra',
+          _ => 'adb_taken_adjust',
+        })} · ${s.t(it.method == 'card' ? 'adb_pay_card' : 'adb_pay_cash')}',
+    };
 
 /// What the correction window gives back.
 class AdbizAdjustDraft {

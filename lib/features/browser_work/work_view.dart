@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../core/router/floating_nav.dart';
 import '../../core/theme/app_theme.dart';
+import '../cargo/presentation/browser_loads/browser_field.dart';
 import '../cargo/presentation/browser_loads/browser_loads_html.dart';
 import '../cargo/presentation/browser_loads/browser_parts.dart';
 import '../cargo/presentation/browser_loads/browser_view_stub.dart'
@@ -17,6 +19,14 @@ class WorkPageView extends StatelessWidget {
   final void Function(String action, String value) onTap;
   final Future<void> Function()? onRefresh;
   final Map<String, String> vars;
+
+  /// A row held down (its data-sw).
+  final ValueChanged<String>? onHold;
+
+  /// Text fields, the one to write in next and the buttons off now (BrowserPageView).
+  final Map<String, PageField> fields;
+  final (String, int)? focus;
+  final Set<String> off;
   const WorkPageView({
     super.key,
     this.css = '',
@@ -28,7 +38,15 @@ class WorkPageView extends StatelessWidget {
     required this.onTap,
     this.onRefresh,
     this.vars = const {},
+    this.onHold,
+    this.fields = const {},
+    this.focus,
+    this.off = const {},
   });
+
+  // The phone's keyboard shortens the page: the floating bar steps aside, as
+  // it does for the app's own fields.
+  static void _writing(bool on) => ShellOverlayObserver.open.value = (ShellOverlayObserver.open.value + (on ? 1 : -1)).clamp(0, 99);
 
   @override
   Widget build(BuildContext context) {
@@ -60,6 +78,11 @@ class WorkPageView extends StatelessWidget {
       onScrolling: (_) {},
       onRefresh: onRefresh,
       onTap: onTap,
+      onHold: onHold,
+      fields: fields,
+      focus: focus,
+      onWriting: _writing,
+      off: off,
       blocks: blocks,
     );
   }

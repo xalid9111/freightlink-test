@@ -2,6 +2,7 @@ import '../../adbiz/domain/adbiz_models.dart' show AdbizMe;
 import '../../adbiz/presentation/adbiz_providers.dart';
 import '../../notices/notices.dart' show NoticeBell;
 import '../../adbiz/presentation/adbiz_widgets.dart';
+import '../../browser_work/adbiz_part.dart' show warmBrowserAdbiz;
 import '../../favorites/favorites.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -455,6 +456,7 @@ List<_MenuRow> _activityRows(BuildContext context, WidgetRef ref, AppStrings str
 /// rows are the classic ones' own state and actions.
 Widget _browserBody(BuildContext context, WidgetRef ref, AppStrings strings, AppUser user) {
   final me = ref.watch(adbizMeProvider).valueOrNull;
+  if (me != null && (me.chief || me.isMember)) warmBrowserAdbiz();
   final head = ref.watch(isHeadAdminProvider).valueOrNull == true;
   List<ProfileRowView> views(List<_MenuRow> rows) => [for (final r in rows) r.view];
   return SafeArea(

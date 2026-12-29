@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/whatsapp_open.dart';
+import '../../browser_work/adbiz_data.dart';
 import '../../finance/domain/finance_models.dart';
 import '../data/adbiz_repository.dart';
 import '../domain/adbiz_models.dart';
@@ -35,6 +36,9 @@ class AdbizDebtsCard extends ConsumerStatefulWidget {
   /// A note is required to delete (the worker himself).
   final bool noteRequired;
   final VoidCallback? onChanged;
+
+  /// The browser-scrolled page draws the card instead (the same list and actions).
+  final Widget Function(AdbDebtsView view)? page;
   const AdbizDebtsCard(
       {super.key,
       required this.s,
@@ -42,7 +46,8 @@ class AdbizDebtsCard extends ConsumerStatefulWidget {
       this.userId,
       this.workers = const [],
       this.noteRequired = false,
-      this.onChanged});
+      this.onChanged,
+      this.page});
 
   @override
   ConsumerState<AdbizDebtsCard> createState() => _AdbizDebtsCardState();
@@ -161,6 +166,24 @@ class _AdbizDebtsCardState extends ConsumerState<AdbizDebtsCard> {
   @override
   Widget build(BuildContext context) {
     final names = {for (final w in widget.workers) w.id: w.name};
+    if (widget.page != null) {
+      return widget.page!(AdbDebtsView(
+        debts: widget.debts,
+        names: names,
+        workers: widget.userId == null && widget.workers.length > 1 ? widget.workers : const [],
+        worker: _worker,
+        error: _error,
+        busy: _busy,
+        title: _title,
+        amount: _amount,
+        phone: _phone,
+        add: _add,
+        delete: _delete,
+        call: adbizCallDebt,
+        chat: (d) => adbizChatDebt(context, s, d),
+        pick: (v) => setState(() => _worker = v),
+      ));
+    }
     final total = adbizDebtTotal(widget.debts);
     final soft = TextStyle(fontSize: 12, color: AppColors.textSoft);
     return Container(
@@ -279,6 +302,23 @@ String adbizPhoneText(String phone) {
   return m == null ? phone : '+994 ${m[1]} ${m[2]} ${m[3]} ${m[4]}';
 }
 
+void adbizCallDebt(AdbizDebt debt) => launchUrl(Uri(scheme: 'tel', path: debt.phone!));
+
+/// WhatsApp opens the chat with the debt's number (the app itself on a phone).
+void adbizChatDebt(BuildContext context, AppStrings s, AdbizDebt debt) {
+  final digits = debt.phone!.replaceAll(RegExp(r'[^0-9]'), '');
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  openWhatsAppChat(digits, onNotOpened: () {
+    messenger?.showSnackBar(SnackBar(
+      content: Text(s.t('chat_whatsapp_not_opened')),
+      action: SnackBarAction(
+        label: s.t('chat_whatsapp_open_web'),
+        onPressed: () => launchUrl(whatsAppWebUri(digits), mode: LaunchMode.externalApplication),
+      ),
+    ));
+  });
+}
+
 /// Under a debt: the number (a tap calls) and the WhatsApp logo (a tap opens
 /// the chat with it, the app itself on a phone — openWhatsAppChat).
 class _DebtPhoneLine extends StatelessWidget {
@@ -289,14 +329,13 @@ class _DebtPhoneLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final phone = debt.phone!;
-    final digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
     return Padding(
       padding: const EdgeInsets.only(top: 2, bottom: 1),
       child: Row(children: [
         Flexible(
           child: InkWell(
             key: ValueKey('adb-debt-call-${debt.id}'),
-            onTap: () => launchUrl(Uri(scheme: 'tel', path: phone)),
+            onTap: () => adbizCallDebt(debt),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 3),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -316,18 +355,7 @@ class _DebtPhoneLine extends StatelessWidget {
           child: InkResponse(
             key: ValueKey('adb-debt-wa-${debt.id}'),
             radius: 18,
-            onTap: () {
-              final messenger = ScaffoldMessenger.maybeOf(context);
-              openWhatsAppChat(digits, onNotOpened: () {
-                messenger?.showSnackBar(SnackBar(
-                  content: Text(s.t('chat_whatsapp_not_opened')),
-                  action: SnackBarAction(
-                    label: s.t('chat_whatsapp_open_web'),
-                    onPressed: () => launchUrl(whatsAppWebUri(digits), mode: LaunchMode.externalApplication),
-                  ),
-                ));
-              });
-            },
+            onTap: () => adbizChatDebt(context, s, debt),
             child: const AdbizWhatsAppLogo(size: 24),
           ),
         ),
