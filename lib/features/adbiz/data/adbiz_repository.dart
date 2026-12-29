@@ -223,13 +223,15 @@ class AdbizRepository {
   /// (null = the whole account) and [method] 'cash' (from the kassa) or
   /// 'card' (not from the kassa). Before 0156 is run only the old call
   /// (the whole account, from the kassa) exists.
-  Future<double> bonusPay(String userId, {double? amount, String method = 'cash'}) => _run(() async {
+  /// [salary] (0162): the piled-up daily pay too.
+  Future<double> bonusPay(String userId, {double? amount, String method = 'cash', bool salary = false}) => _run(() async {
         Object? r;
         try {
           r = await _c.rpc('adbiz_bonus_pay',
-              params: {'p_user': userId, 'p_amount': amount, 'p_method': method});
+              params: {'p_user': userId, 'p_amount': amount, 'p_method': method, if (salary) 'p_salary': true});
         } on PostgrestException catch (e) {
           if (!adbizRpcMissing(e)) rethrow;
+          if (salary) rethrow;
           if (method != 'cash' || amount != null) throw const AdbizPayNeedsSql();
           r = await _c.rpc('adbiz_bonus_pay', params: {'p_user': userId});
         }

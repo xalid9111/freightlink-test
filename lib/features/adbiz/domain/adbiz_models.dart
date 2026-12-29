@@ -591,6 +591,10 @@ class AdbizKassaRow {
   final int owedDays;
   /// "Hər gün əlavə" and the account (0150; 0 / false before it is run).
   final double extra, bonusBalance;
+  /// "Ödənildi" also pays [owed] (0162); false before it is run.
+  final bool salaryPay;
+  /// The part of the last payout that was piled-up daily pay (0162).
+  final double lastPayoutSalary;
   /// The Baş admin's bonus set and not taken yet (0151); null = none.
   final double? adminOpen;
   /// The rate is the 0150 kind: Sunday pays the weekday amount, [sunday] is a bonus.
@@ -618,7 +622,14 @@ class AdbizKassaRow {
       this.sundayBonus = false,
       this.lastPayoutAmount,
       this.lastPayoutAt,
-      this.lastPayoutMethod});
+      this.lastPayoutMethod,
+      this.salaryPay = false,
+      this.lastPayoutSalary = 0});
+
+  /// The piled-up daily pay "Ödənildi" settles, and all it can pay — the same
+  /// "Hesabda yığılıb" the worker sees.
+  double get payableSalary => salaryPay ? owed : 0;
+  double get payable => ((bonusBalance + payableSalary) * 100).roundToDouble() / 100;
 
   factory AdbizKassaRow.fromJson(Map<String, dynamic> j) => AdbizKassaRow(
         userId: j['user_id'] as String,
@@ -639,6 +650,8 @@ class AdbizKassaRow {
         lastPayoutAmount: j['last_payout'] is Map ? _d((j['last_payout'] as Map)['amount']) : null,
         lastPayoutAt: j['last_payout'] is Map ? _t((j['last_payout'] as Map)['paid_at']) : null,
         lastPayoutMethod: j['last_payout'] is Map ? (j['last_payout'] as Map)['method'] as String? : null,
+        salaryPay: j['salary_pay'] == true,
+        lastPayoutSalary: j['last_payout'] is Map ? _d((j['last_payout'] as Map)['salary']) : 0,
       );
 }
 

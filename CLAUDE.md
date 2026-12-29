@@ -1424,6 +1424,15 @@ files to the owner separately (they are run by hand in the SQL editor).
   worker sees only the total (no Gündəlik maaş / Kassadan / Kartla chips);
   the owner's / Baş admin's view, the totals and the kassa are unchanged
   (adbiz_month_taken_test, SQL 190).
+  "Ödənildi" pays the piled-up daily pay too (owner, 29.12.2026, SQL 0162:
+  "Pulu ödədim, amma 50 AZN yazılıb" → "Hazırla"): "Hesabda yığılıb" on the
+  worker's card = the account + closed days whose pay he did not take, but
+  "Ödənildi" settled only the account. Now the window shows both parts and
+  pays both by default (less = the daily pay first, the rest stays); the Baş
+  admin's row shows the same total as the worker's card. The kassa: that pay
+  had already left it — cash never takes it twice, by card it comes back into
+  the kassa; "Geri qaytar" undoes both. adbiz_bonus_pay p_salary; before 0162
+  is run everything is as before (adbiz_kassa_card_payout_test, SQL 194).
 - Sounds and counts (owner, 13.11.2026): the message sound plays once per
   NEW unread message id (never per count change), and the received list is
   realtime + a server read every 20 s (liveWithResync), so a late / lost

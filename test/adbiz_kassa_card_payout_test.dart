@@ -11,7 +11,7 @@ import 'package:freightlink/features/adbiz/presentation/adbiz_salary.dart';
 
 const _s = AppStrings({});
 
-Future<(double, String)?> _open(WidgetTester t, double balance, Future<void> Function() act) async {
+Future<(double, String)?> _open(WidgetTester t, double balance, Future<void> Function() act, {double salary = 0}) async {
   (double, String)? result;
   var closed = false;
   await t.pumpWidget(MaterialApp(
@@ -20,7 +20,7 @@ Future<(double, String)?> _open(WidgetTester t, double balance, Future<void> Fun
         onPressed: () async {
           result = await showDialog<(double, String)>(
             context: context,
-            builder: (_) => AdbizPayBonusDialog(s: _s, name: 'FƏXRI ABIYEV', balance: balance),
+            builder: (_) => AdbizPayBonusDialog(s: _s, name: 'FƏXRI ABIYEV', balance: balance, salary: salary, salaryDays: 2),
           );
           closed = true;
         },
@@ -77,6 +77,34 @@ void main() {
     expect(r, isNull, reason: 'Xeyr pays nothing');
   });
 
+  // 0162 (owner, 29.12.2026: "Pulu ödədim, amma 50 AZN yazılıb"): the
+  // piled-up daily pay is shown apart and paid too.
+  testWidgets('both parts shown, all paid by default; the notes tell the kassa', (t) async {
+    final r = await _open(t, 50.11, () async {
+      String txt(String k) => t.widget<Text>(find.byKey(ValueKey(k))).data!;
+      expect(txt('adb-pay-part-account'), '10.11 AZN');
+      expect(txt('adb-pay-part-salary'), contains('40'));
+      expect(t.widget<TextField>(find.byKey(const ValueKey('adb-bonus-pay-amount'))).controller!.text, '50.11');
+      expect(find.text('adb_pay_salary_cash_note'), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('adb-bonus-pay-card')));
+      await t.pump();
+      expect(find.text('adb_pay_salary_card_note'), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('adb-kassa-ask-yes')));
+    }, salary: 40);
+    expect(r, (50.11, 'card'));
+  });
+
+  test('the piled-up pay is payable only once SQL 0162 is run', () {
+    AdbizKassaRow row(bool ready) => AdbizKassaRow.fromJson({
+          'user_id': 'w1', 'name': 'W', 'cash': 0, 'expenses': 0, 'salary': 0, 'amount': 0, 'weekday': 20, 'sunday': 20,
+          'owed': 40, 'owed_days': 2, 'bonus_balance': 10.11, if (ready) 'salary_pay': true,
+          'last_payout': {'id': 'p', 'amount': 50.11, 'salary': 40, 'paid_at': '2026-12-21T10:00:00Z', 'method': 'cash'},
+        });
+    expect(row(false).payable, 10.11);
+    expect(row(true).payable, 50.11);
+    expect(row(true).lastPayoutSalary, 40);
+  });
+
   test('the panel row reads how the last payout was paid', () {
     final row = AdbizKassaRow.fromJson({
       'user_id': 'w1', 'name': 'W', 'cash': 0, 'expenses': 0, 'salary': 0, 'amount': 0, 'weekday': 20, 'sunday': 20,
@@ -90,7 +118,7 @@ void main() {
 
   test('the server call: amount + method; before SQL 0156 only the old whole-account cash call', () {
     final repo = File('lib/features/adbiz/data/adbiz_repository.dart').readAsStringSync();
-    expect(repo, contains("params: {'p_user': userId, 'p_amount': amount, 'p_method': method}"));
+    expect(repo, contains("params: {'p_user': userId, 'p_amount': amount, 'p_method': method, if (salary) 'p_salary': true}"));
     expect(repo, contains("if (method != 'cash' || amount != null) throw const AdbizPayNeedsSql();"));
     final sql = File('supabase/migrations/0156_ad_business_kassa_card_payout.sql').readAsStringSync();
     expect(sql, contains("where company_id = p_company and user_id = p_user and method = 'cash';"));

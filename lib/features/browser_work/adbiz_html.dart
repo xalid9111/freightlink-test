@@ -155,10 +155,10 @@ String salaryCard(AppStrings s, AdbizKassa k, AdbActions a, AdbAdminData d, {Str
       rowOf([
         grow([
           tx(s.t('adb_bonus_balance'), s: 12, c: aSoft),
-          tx(adbizAmount(r.bonusBalance), s: 18, b: true, c: aGold),
+          tx(adbizAmount(r.payable), s: 18, b: true, c: aGold),
           tx(s.t('adb_bonus_leaves_kassa'), s: 12, c: aSoft),
         ].join()),
-        outBtn(a, 'sal-pay$key', s.t('adb_bonus_pay'), r.bonusBalance > 0 ? () => d.onPay(r) : null, r.bonusBalance > 0 ? aTeal : aLine),
+        outBtn(a, 'sal-pay$key', s.t('adb_bonus_pay'), r.payable > 0 ? () => d.onPay(r) : null, r.payable > 0 ? aTeal : aLine),
       ], cls: 'm10', style: 'padding:8px 8px 8px 10px;border-radius:10px;background:${cssColor(AppColors.adbGold, 0.08)}'),
       if (r.lastPayoutAmount != null)
         rowOf([
