@@ -2,9 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:record/record.dart';
@@ -16,6 +14,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/phone_utils.dart';
 import '../../../../core/utils/whatsapp_open.dart';
 import 'location_message.dart';
+import 'voice/voice_file_native.dart' if (dart.library.js_interop) 'voice/voice_file_web.dart' as voice_file;
 
 typedef SendAttachment = Future<void> Function({
   required Uint8List bytes,
@@ -224,11 +223,6 @@ class _ChatInputBarState extends State<ChatInputBar> {
 
   Future<void> _startRecording() async {
     if (_busy || _recording) return;
-    if (!kIsWeb) {
-      // Native builds need a file path (path_provider) — not wired yet.
-      _toast('chat_voice_unsupported');
-      return;
-    }
     final rec = AudioRecorder();
     try {
       if (!await rec.hasPermission()) {
@@ -252,7 +246,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
           noiseSuppress: true,
           echoCancel: true,
         ),
-        path: '',
+        path: await voice_file.newVoicePath(),
       );
       _encoder = enc;
       _recStart = DateTime.now();
@@ -299,7 +293,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
       // Safari sometimes never resolves stop(); don't hang the composer.
       final blobUrl = await rec.stop().timeout(const Duration(seconds: 10));
       if (blobUrl != null && blobUrl.isNotEmpty) {
-        bytes = (await http.get(Uri.parse(blobUrl)).timeout(const Duration(seconds: 15))).bodyBytes;
+        bytes = await voice_file.readVoice(blobUrl);
       }
     } catch (_) {
       bytes = null;

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/config/store_app.dart';
 import '../../core/config/supabase_config.dart';
 import '../../core/localization/app_strings.dart';
 import '../../core/theme/app_theme.dart';
@@ -185,7 +186,7 @@ class _VerifiedAccountBlockState extends ConsumerState<VerifiedAccountBlock> {
     final st = ref.watch(verifiedStatusProvider(widget.userId)).valueOrNull;
     final verified = st?.verified ?? widget.legacyVerified;
     if (widget.builder case final draw?) {
-      final plan = verified || !widget.own ? null : ref.watch(verifiedPlanProvider).valueOrNull;
+      final plan = verified || !widget.own || isStoreApp ? null : ref.watch(verifiedPlanProvider).valueOrNull;
       return draw(VerifiedView(
         verified: verified,
         busy: _busy,
@@ -203,7 +204,7 @@ class _VerifiedAccountBlockState extends ConsumerState<VerifiedAccountBlock> {
         bg: blue.withValues(alpha: 0.14),
       );
     }
-    final plan = widget.own ? ref.watch(verifiedPlanProvider).valueOrNull : null;
+    final plan = widget.own && !isStoreApp ? ref.watch(verifiedPlanProvider).valueOrNull : null;
     return Column(key: const ValueKey('vf-offer'), crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
       // Pale, passive: not verified yet.
       _pill(

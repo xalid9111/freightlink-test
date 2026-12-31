@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../autofix/autofix_platform_stub.dart' if (dart.library.js_interop) '../autofix/autofix_platform_web.dart' as platform;
+import '../startup/app_restart_native.dart' if (dart.library.js_interop) '../autofix/autofix_platform_web.dart' as platform;
 import 'app_theme.dart';
 import 'night_theme.dart';
 import 'night_theme_remote.dart';

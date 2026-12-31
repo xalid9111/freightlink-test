@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/config/store_app.dart';
+import '../../../services/share_link.dart' show appPageLink;
 import '../../../core/widgets/phone_hidden_note.dart';
 import '../../../core/layout/desktop_layout.dart';
 import '../../../core/localization/app_strings.dart';
@@ -192,8 +194,7 @@ class _MarketDetailScreenState extends ConsumerState<MarketDetailScreen> {
   }
 
   Future<void> _share(AppStrings s, MarketListing l) async {
-    final base = Uri.base;
-    final link = '${base.origin}${base.path}#/market/l/${l.id}';
+    final link = appPageLink('/market/l/${l.id}');
     await Clipboard.setData(ClipboardData(text: '${l.title} — ${marketPrice(l.price, l.currency)}\n$link'));
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('mk_link_copied'))));
   }
@@ -468,7 +469,7 @@ class _MarketDetailScreenState extends ConsumerState<MarketDetailScreen> {
       [
             // Owner, 16.11.2026 (0125): on every active ad, anybody signed in
             // may promote it — e.g. a friend pays for the seller.
-            if (signedIn && l.status == MarketStatus.active) ...[
+            if (signedIn && !isStoreApp && l.status == MarketStatus.active) ...[
               const SizedBox(height: 16),
               if (!isOwner) ...[
                 Text(s.t('mk_promo_friend_hint'),
@@ -602,7 +603,7 @@ class _MarketDetailScreenState extends ConsumerState<MarketDetailScreen> {
               deleteTooltip: s.t('mk_delete'),
               onDelete: () => _delete(s, l),
             ),
-            if (active) ...[const SizedBox(height: 8), _vipButton(s, l)],
+            if (active && !isStoreApp) ...[const SizedBox(height: 8), _vipButton(s, l)],
           ]),
         ),
       );
@@ -633,7 +634,7 @@ class _MarketDetailScreenState extends ConsumerState<MarketDetailScreen> {
           onPressed: () => _delete(s, l),
           icon: Icon(Icons.delete_outline, color: AppColors.danger),
         ),
-      ], below: l.status == MarketStatus.active ? _vipButton(s, l) : null);
+      ], below: l.status == MarketStatus.active && !isStoreApp ? _vipButton(s, l) : null);
     }
     if (l.status == MarketStatus.sold) {
       return bar([

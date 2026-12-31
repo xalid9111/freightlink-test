@@ -102,7 +102,7 @@ void main() {
       // 15.12.2026: started after the first frame, the cards' flags came
       // first and the engine downloaded Google's emoji font as well.
       final load = main.indexOf('  unawaited(loadFlagFont());');
-      expect(load > 0 && load < main.indexOf('runApp(\n    ProviderScope('), isTrue);
+      expect(load > 0 && load < main.indexOf('runApp(\n    AppRestartScope('), isTrue);
       expect(main.contains('await loadFlagFont'), isFalse);
     });
   });

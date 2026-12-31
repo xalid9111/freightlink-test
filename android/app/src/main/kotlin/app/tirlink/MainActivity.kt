@@ -1,4 +1,4 @@
-package app.freightlink.freightlink
+package app.tirlink
 
 import io.flutter.embedding.android.FlutterActivity
 

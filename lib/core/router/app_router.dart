@@ -1,3 +1,4 @@
+import '../config/store_app.dart';
 import '../../features/empty_trucks/presentation/empty_truck_detail_screen.dart';
 import '../../features/empty_trucks/presentation/empty_truck_form_screen.dart';
 import '../../features/fleet/presentation/fleet_screen.dart' show FleetScreen;
@@ -122,6 +123,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (signedIn && recovery.value) return '/reset-password';
       final onAuthScreen = loc == '/login' || loc == '/role-select' || loc.startsWith('/register');
 
+      // The stores' apps sell nothing: no banner ad orders there.
+      if (isStoreApp && (loc == '/ads' || loc.startsWith('/ad-'))) return '/profile';
       // The bare address opens Yüklər.
       if (state.uri.path == '/' || state.uri.path.isEmpty) return '/cargo';
       // A visitor may look at the public pages (guest_access.dart).

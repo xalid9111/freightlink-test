@@ -19,7 +19,7 @@ class MapTiles {
 
   static const osm = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
   static const backup = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png';
-  static const userAgent = 'az.freightlink.app';
+  static const userAgent = 'app.tirlink';
 
   /// True after OpenStreetMap failed on this device.
   static final ValueNotifier<bool> useBackup = ValueNotifier(false);

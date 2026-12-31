@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/store_app.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/mouse_drag_scroll.dart';
@@ -225,7 +226,8 @@ Future<void> showMarketPromoChooser(BuildContext context, AppStrings s, MarketLi
     showPromoChooser(context, s, MarketPromoTarget(l));
 
 /// The same chooser for any [PromoTarget] (a load: 0067).
-Future<void> showPromoChooser(BuildContext context, AppStrings s, PromoTarget target) {
+Future<void> showPromoChooser(BuildContext context, AppStrings s, PromoTarget target) async {
+  if (isStoreApp) return; // nothing is sold in the stores' apps
   final outer = context;
   return showModalBottomSheet<void>(
     context: context,
@@ -252,7 +254,8 @@ Future<void> showPromoChooser(BuildContext context, AppStrings s, PromoTarget ta
 Future<void> showMarketPromoSheet(BuildContext context, AppStrings s, MarketListing l, MarketPromoKind kind) =>
     showPromoSheet(context, s, MarketPromoTarget(l), kind);
 
-Future<void> showPromoSheet(BuildContext context, AppStrings s, PromoTarget target, MarketPromoKind kind) {
+Future<void> showPromoSheet(BuildContext context, AppStrings s, PromoTarget target, MarketPromoKind kind) async {
+  if (isStoreApp) return; // nothing is sold in the stores' apps
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,

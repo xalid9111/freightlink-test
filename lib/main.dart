@@ -29,6 +29,7 @@ import 'core/localization/localization_service.dart';
 import 'core/site/site_access.dart';
 import 'features/cargo/presentation/providers/category_providers.dart';
 import 'core/config/env.dart';
+import 'core/startup/app_restart_scope.dart';
 import 'core/startup/splash.dart';
 import 'core/widgets/page_hero.dart';
 import 'features/cargo/data/cargo_feed_prefetch.dart';
@@ -114,10 +115,13 @@ Future<void> main() async {
 
   StartupMeter.mark('runApp');
   runApp(
-    ProviderScope(
-      observers: [AutoFixObserver()],
-      overrides: [localeCatalogProvider.overrideWith((ref) => catalog)],
-      child: const FreightLinkApp(),
+    AppRestartScope(
+      beforeRestart: loadSavedTheme,
+      builder: (location) => ProviderScope(
+        observers: [AutoFixObserver()],
+        overrides: [localeCatalogProvider.overrideWith((ref) => catalog)],
+        child: FreightLinkApp(openAt: location),
+      ),
     ),
   );
   // TIR Bazarı / TIRPark / Servislər / Mağazalar: their banner request leaves
@@ -174,11 +178,14 @@ Locale? _startLocale(SharedPreferences? prefs) {
 }
 
 class FreightLinkApp extends ConsumerWidget {
-  const FreightLinkApp({super.key});
+  /// Phone apps only: the page to go back to after a day / night change.
+  final String? openAt;
+  const FreightLinkApp({super.key, this.openAt});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(appRouterProvider);
+    AppRestartScope.attach(router, openAt);
     final locale = ref.watch(currentLocaleProvider);
     final uiScale = ref.watch(uiScaleProvider);
     final desktopPreview = ref.watch(desktopPreviewProvider);
