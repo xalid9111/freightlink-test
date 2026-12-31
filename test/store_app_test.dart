@@ -30,6 +30,8 @@ void main() {
     expect(s, contains('id("com.android.application") version "9.3.1"'));
     expect(s, contains('id("org.jetbrains.kotlin.android") version "2.4.20"'));
     expect(src('android/gradle/wrapper/gradle-wrapper.properties'), contains('gradle-9.5.0-all.zip'));
+    // Without it the build stops (file_picker 8 asks for Android 34).
+    expect(src('android/build.gradle.kts'), contains('"compileSdkVersion"(36)'));
     final m = src('android/app/src/main/AndroidManifest.xml');
     expect(m, contains('android:label="Tirlink"'));
     expect(m, contains('android.permission.ACCESS_FINE_LOCATION'));
