@@ -66,6 +66,7 @@ permission first.
 | Edge Functions | repo `.github/workflows/supabase-functions.yml` ("Supabase functions") | deploys one function from `supabase/functions/` to Supabase, **only by hand** (Actions → Run workflow, works from a phone); needs the secret `SUPABASE_ACCESS_TOKEN` |
 | OSM truck parks | repo `.github/workflows/osm-truck-parks.yml` ("OSM truck parks") | TIRPark map data (0117): once a month (+ by hand) downloads Geofabrik's country extracts, filters lorry parking with osmium (`scripts/osm_truck_parks`) and upserts `osm_truck_parks` through the Supabase SQL API (secret `SUPABASE_ACCESS_TOKEN`); never AZ, never Overpass, never Pages |
 | Android test app | repo `.github/workflows/android-build.yml` ("Android test app") | **only by hand** (owner, 31.12.2026, store stage 2): builds the Android app `app.tirlink` ("Tirlink", `--dart-define=STORE_APP=true`) as an artifact to install on a phone; test key only, never Google Play, the site or the database |
+| iPhone test app | repo `.github/workflows/ios-build.yml` ("iPhone test app") | **only by hand** (owner, 31.12.2026, store stage 4): builds the iPhone app `app.tirlink` on a GitHub Mac without a signature (no Apple account; cannot be put on a phone yet) and opens it on a simulated iPhone with pictures of the screen; never the App Store, the site or the database |
 | Auth e-mail | repo `.github/workflows/supabase-auth-email.yml` ("Supabase auth email") | **only by hand** (Actions → Run workflow, from a phone; owner, 21.11.2026: "kompüterim yoxdur, sən et"): writes ONLY the "Reset password" e-mail's subject + body (`supabase/auth/recovery_subject.txt`, `recovery_email.html` = the token_hash link) into Supabase Auth through the Management API (secret `SUPABASE_ACCESS_TOKEN`) and checks it was saved |
 | Agent gate | **removed** (owner, 29.11.2026, option A: focus on the platform, minimum cost) | the workflow ran with `checks: write` and accepted a manual run on any branch (Copilot audit, HIGH); it was switched off in Actions and its file removed. `scripts/agent_gate` stays only as code + unit tests; the hardened version waits in draft PR #274 (`claude/agent-gate-hotfix`). Tests and audits are manual: TEST_REPORT / AUDIT_REPORT comments (`docs/agents/`). Bringing a gate back needs the owner |
 | Database | Supabase project `jqdqtfmxnqezlsetelpi` | changed **only** by forward-only migrations in `supabase/migrations/` that the owner runs in the SQL editor |
@@ -74,7 +75,7 @@ permission first.
 Only `deploy.yml`, `autofix-ci.yml`, the manual `supabase-functions.yml`,
 the monthly / manual data job `osm-truck-parks.yml` (owner, 11.11.2026),
 the manual `supabase-auth-email.yml` (owner, 21.11.2026) and the manual
-`android-build.yml` (owner, 31.12.2026) are active
+`android-build.yml` and `ios-build.yml` (owner, 31.12.2026) are active
 workflows (`agent-gate.yml` removed, owner 29.11.2026). Never add a second Pages deploy workflow (the old `ci.yml` / `deploy-web.yml` from the
 ZIP era were intentionally not carried over).
 
