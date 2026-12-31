@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/config/store_app.dart';
 import '../../core/config/supabase_config.dart';
 import '../../core/localization/app_strings.dart';
 import '../../core/theme/app_theme.dart';
@@ -254,6 +255,7 @@ class PlacePromoSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (isStoreApp) return const SizedBox.shrink();
     final promo = watchPlacePromos(ref, target, [id])[id];
     final area = s.t(target == PlaceTarget.service ? 'pp_area_service' : 'pp_area_tirpark');
     return Container(

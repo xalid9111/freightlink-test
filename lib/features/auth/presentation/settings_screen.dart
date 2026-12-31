@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -180,8 +181,9 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                 ),
                 // "FPS artırıcı" (owner, 16.11.2026): sharpness 1x · 2x · 3x and
-                // frame rate 30 · (40) · Maks, kept on this device.
-                DisplaySpeedSettings(s: s),
+                // frame rate 30 · (40) · Maks, kept on this device. Only the site
+                // (web/index.html applies it); in a phone app it would do nothing.
+                if (kIsWeb) DisplaySpeedSettings(s: s),
               ],
             ),
           ],

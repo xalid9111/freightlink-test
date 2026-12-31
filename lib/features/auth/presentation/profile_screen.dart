@@ -1,3 +1,4 @@
+import '../../../core/config/store_app.dart';
 import '../../adbiz/domain/adbiz_models.dart' show AdbizMe;
 import '../../adbiz/presentation/adbiz_providers.dart';
 import '../../notices/notices.dart' show NoticeBell;
@@ -441,7 +442,7 @@ List<_MenuRow> _activityRows(BuildContext context, WidgetRef ref, AppStrings str
     // The old banner ads are no longer offered in Profil (owner, 06.11.2026:
     // services / shops use "Önə çıxar"); only a user who already has ad orders
     // keeps the row, to pay / follow them.
-    if (hasOrders)
+    if (hasOrders && !isStoreApp)
       _MenuRow(
         icon: Icons.campaign_outlined,
         iconColor: AppColors.accent,

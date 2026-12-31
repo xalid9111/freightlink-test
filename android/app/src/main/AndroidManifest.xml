@@ -7,8 +7,15 @@
          for release builds — without this explicit declaration here, a
          release APK/AAB has no network access at all. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- "My place" on the maps and "Olduğum məkan" in a chat: asked only when
+         used, never in the background. The microphone (voice messages) comes
+         from the record plugin; the camera opens as the phone's own app. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <application
-        android:label="TırLink"
+        android:label="Tirlink"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
@@ -31,6 +38,15 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- Back from the Google sign-in page (core/config/app_base_url_stub.dart).
+                 supabase_flutter reads it, not the router. -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="app.tirlink" android:host="login-callback" />
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.

@@ -176,7 +176,7 @@ void main() {
 
   test('start-up: independent work at the same time; everything the first screen uses before runApp', () {
     final m = src('lib/main.dart');
-    final run = m.indexOf('runApp(\n    ProviderScope(');
+    final run = m.indexOf('runApp(\n    AppRestartScope(');
     for (final s in ['final catalog = LocaleCatalog(await texts);', 'await dates;', 'await local;', 'await supabaseReady;']) {
       expect(m.indexOf(s), greaterThan(0), reason: s);
       expect(m.indexOf(s) < run, isTrue, reason: s);

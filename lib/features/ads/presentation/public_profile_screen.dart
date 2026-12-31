@@ -31,6 +31,7 @@ import '../../auth/data/activities_repository.dart';
 import '../../auth/domain/activities.dart';
 import '../../../core/router/guest_access.dart';
 import '../../../core/utils/light_image.dart' show LightNetworkImage;
+import '../../../services/share_link.dart' show appPageLink;
 
 /// A user's / company's FreightLink page, in the same design language as
 /// the Profile tab (title row, rounded cards, the same profile card, menu
@@ -82,8 +83,9 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
     ref.invalidate(profileCatalogProvider(widget.userId));
   }
 
-  /// Link to this profile (the web app uses #/ routes).
-  String _shareLink() => '${Uri.base.origin}${Uri.base.path}#/user/${widget.userId}';
+  /// Link to this profile (the web app uses #/ routes; a phone app has no
+  /// page address of its own — appPageLink gives the site's).
+  String _shareLink() => appPageLink('/user/${widget.userId}');
 
   Future<void> _share(AppStrings s) async {
     await Clipboard.setData(ClipboardData(text: _shareLink()));

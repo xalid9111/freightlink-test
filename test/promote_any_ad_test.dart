@@ -11,12 +11,12 @@ String src(String p) => File(p).readAsStringSync();
 void main() {
   test('the cards are on every active ad page, for signed-in users', () {
     final page = src('lib/features/market/presentation/market_detail_screen.dart');
-    expect(page, contains('if (signedIn && l.status == MarketStatus.active) ...['));
+    expect(page, contains('if (signedIn && !isStoreApp && l.status == MarketStatus.active) ...['));
     expect(page, contains("MarketPromoOptions(key: const ValueKey('mk-promo-on-page'), s: s, target: MarketPromoTarget(l))"));
     expect(page, contains("if (!isOwner) ...[\n                Text(s.t('mk_promo_friend_hint'),"));
     expect(page, contains('signedIn: me != null'));
     // The owner keeps his own button under his actions, as before.
-    expect(page, contains('below: l.status == MarketStatus.active ? _vipButton(s, l) : null'));
+    expect(page, contains('below: l.status == MarketStatus.active && !isStoreApp ? _vipButton(s, l) : null'));
   });
 
   test('the server lets anybody signed in order, never a visitor (0125)', () {

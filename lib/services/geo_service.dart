@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
@@ -21,6 +22,10 @@ class RouteInfo {
 }
 
 class GeoService {
+  /// The OpenStreetMap services want to know which app is asking; a browser
+  /// says it itself (and refuses to have this header set).
+  static const _headers = kIsWeb ? null : {'User-Agent': 'app.tirlink'};
+
   static double straightKm(LatLng a, LatLng b) {
     const r = 6371.0;
     double rad(double d) => d * math.pi / 180;
@@ -39,7 +44,7 @@ class GeoService {
         'accept-language': 'en',
         'q': query,
       });
-      final res = await http.get(uri).timeout(const Duration(seconds: 10));
+      final res = await http.get(uri, headers: _headers).timeout(const Duration(seconds: 10));
       if (res.statusCode != 200) return null;
       final list = jsonDecode(res.body) as List<dynamic>;
       if (list.isEmpty) return null;
@@ -64,7 +69,7 @@ class GeoService {
         'lat': '${p.latitude}',
         'lon': '${p.longitude}',
       });
-      final res = await http.get(uri).timeout(const Duration(seconds: 10));
+      final res = await http.get(uri, headers: _headers).timeout(const Duration(seconds: 10));
       if (res.statusCode != 200) return null;
       final a = (jsonDecode(res.body) as Map<String, dynamic>)['address'] as Map<String, dynamic>?;
       if (a == null) return null;
@@ -84,7 +89,7 @@ class GeoService {
         '${a.longitude},${a.latitude};${b.longitude},${b.latitude}'
         '?overview=simplified&geometries=geojson',
       );
-      final res = await http.get(uri).timeout(const Duration(seconds: 12));
+      final res = await http.get(uri, headers: _headers).timeout(const Duration(seconds: 12));
       if (res.statusCode == 200) {
         final body = jsonDecode(res.body) as Map<String, dynamic>;
         final routes = body['routes'] as List<dynamic>?;
@@ -128,7 +133,7 @@ extension GeoCitySearch on GeoService {
         'accept-language': 'en',
         'q': q,
       });
-      final res = await http.get(uri).timeout(const Duration(seconds: 10));
+      final res = await http.get(uri, headers: GeoService._headers).timeout(const Duration(seconds: 10));
       if (res.statusCode != 200) return const [];
       final list = jsonDecode(res.body) as List<dynamic>;
       final out = <PlaceHit>[];
@@ -175,7 +180,7 @@ extension GeoPlaceSearch on GeoService {
         'accept-language': '$lang,en',
         'q': q,
       });
-      final res = await http.get(uri).timeout(const Duration(seconds: 10));
+      final res = await http.get(uri, headers: GeoService._headers).timeout(const Duration(seconds: 10));
       if (res.statusCode != 200) return const [];
       final out = <PlaceSuggestion>[];
       for (final item in jsonDecode(res.body) as List<dynamic>) {

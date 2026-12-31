@@ -68,6 +68,8 @@ dependencies:
   web: ^1.1.0
   # Reads a recorded voice note (a blob: URL on web) back as bytes.
   http: ^1.2.0
+  # Phone apps: where a voice note is written while it is recorded.
+  path_provider: ^2.1.5
   # "Send my location" in chat (browser geolocation on web).
   geolocator: ^13.0.1
   # Cargo route map (OpenStreetMap tiles, no API key).
@@ -121,6 +123,8 @@ flutter:
     - assets/images/jobs/
     - assets/images/tirpark/
     - assets/images/utep/
+    # The phone apps' message / load sounds (the site plays web/sounds).
+    - assets/sounds/
     - assets/images/brand/
     - assets/images/market/
     # Country flags for the web (loaded at run time, see
