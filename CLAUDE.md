@@ -1433,6 +1433,12 @@ files to the owner separately (they are run by hand in the SQL editor).
   had already left it — cash never takes it twice, by card it comes back into
   the kassa; "Geri qaytar" undoes both. adbiz_bonus_pay p_salary; before 0162
   is run everything is as before (adbiz_kassa_card_payout_test, SQL 194).
+  Its addresses open for nobody else (owner, 31.12.2026: "səhifə ümumiyyətlə
+  açılmasa, daha düzgündür"): AdbizGate (adbiz_gate.dart) stands before every
+  /profile/adbiz… page — an account that is neither the Baş admin nor added
+  by him lands on Profil; the notebook's address takes a Baş admin who is no
+  worker to "Reklam idarəetməsi"; no internet never throws a worker out. The
+  people he added: unchanged, no SQL (adbiz_gate_test.dart).
 - Sounds and counts (owner, 13.11.2026): the message sound plays once per
   NEW unread message id (never per count change), and the received list is
   realtime + a server read every 20 s (liveWithResync), so a late / lost
