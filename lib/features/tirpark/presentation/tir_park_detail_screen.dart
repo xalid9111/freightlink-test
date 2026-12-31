@@ -17,6 +17,7 @@ import '../domain/tir_park.dart';
 import 'tir_park_booking.dart';
 import 'tir_park_widgets.dart';
 import '../../promo/place_promo.dart';
+import '../../reports/report_user.dart';
 import '../../covers/profile_covers.dart';
 import '../../chat/presentation/widgets/location_message.dart' show ChatLocation, showNavigationPicker;
 import '../../../services/geo_service.dart';
@@ -294,6 +295,11 @@ class _TirParkDetailScreenState extends ConsumerState<TirParkDetailScreen> {
                       canDelete: r.userId == me?.id || isAdmin,
                       onDelete: () => _deleteReview(r, s),
                     ),
+                if (!(me != null && (park.managerId == me.id || park.createdBy == me.id))) ...[
+                  const SizedBox(height: 8),
+                  ReportButton(
+                      key: const ValueKey('tp-report'), s: s, onPressed: () => reportPark(context, s, parkId: park.id, name: park.name)),
+                ],
               ],
             ),
       ),

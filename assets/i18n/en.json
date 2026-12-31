@@ -684,6 +684,8 @@
   "register_title_prefix": "Register — {role}",
   "rpt_user": "Report this user",
   "rpt_msg": "Report this message",
+  "rpt_ad": "Report this ad",
+  "rpt_park": "Report this truck park",
   "rpt_sub": "The admins will review the report",
   "rpt_abuse": "Insult, swearing or threat",
   "rpt_inappropriate": "Inappropriate picture or content",

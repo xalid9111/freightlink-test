@@ -19,7 +19,7 @@ import '../jobs/domain/job_models.dart';
 import '../jobs/presentation/job_applications_screen.dart' show actOnJobApplication, jobAppColor, jobAppFacts, jobNoticeIcon, jobNoticeTime;
 import '../jobs/presentation/job_center_screen.dart' show deleteJobVacancy, kJobFeedStep, refreshJobCenter, refreshMyJobAds, sayJobTabLocked, setJobSeeking, setJobVacancyActive;
 import '../jobs/presentation/job_feed_widgets.dart';
-import '../jobs/presentation/job_item_screen.dart' show applyToJob, jobApplyState, jobItemMatch, jobItemRows, offerJob;
+import '../jobs/presentation/job_item_screen.dart' show applyToJob, jobApplyState, jobItemMatch, jobItemRows, offerJob, reportJobItem;
 import '../jobs/presentation/job_results_screen.dart' show JobResult, checkLabel, jobInitials, setJobAdHidden;
 import '../jobs/presentation/job_widgets.dart';
 import '../jobs/presentation/jobs_providers.dart';
@@ -656,6 +656,8 @@ class _BrowserJobItemState extends ConsumerState<BrowserJobItem> with _Contacts 
             once('apply', () => apply?.offer == null
                 ? applyToJob(context, ref, s, item.id, hasProfile: profile != null)
                 : offerJob(context, ref, s, item.id, apply!.offer!));
+          case 'report':
+            reportJobItem(context, s, item, specs);
           case 'hide':
             setJobAdHidden(context, ref, s, item.isVacancy ? 'vacancy' : 'seeker', item.id, !hidden);
         }
@@ -722,6 +724,9 @@ class _BrowserJobItemState extends ConsumerState<BrowserJobItem> with _Contacts 
               'match',
               section('SmartMatch',
                   '${[for (final ch in match.checks) _check(ch, checkLabel(s, ch, specs, skills, against, lang), s)].join()}${gap(4)}${tx(s.t('job_declared'), s: 11.5, c: _soft)}')),
+        if (!own)
+          PageBlock('report',
+              '<div class="rw">${workButton('tb', 'report', s.t('report_button'), icon: Icons.flag_outlined.codePoint, style: 'color:$_soft!important')}</div>'),
         if (admin)
           PageBlock('admin',
               '<div class="rw" style="justify-content:flex-end">${workButton('tb', 'hide', hidden ? s.t('job_show') : s.t('job_hide'), icon: (hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined).codePoint)}</div>'),

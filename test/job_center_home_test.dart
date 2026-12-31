@@ -315,6 +315,7 @@ void main() {
     expect(find.byKey(const ValueKey('job-message-e1')), findsOneWidget);
     expect(find.byKey(const ValueKey('job-call-e1')), findsNothing, reason: 'phone not shown by its owner');
     expect(find.byKey(const ValueKey('job-item-match')), findsOneWidget);
+    expect(find.byKey(const ValueKey('job-item-report')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -326,6 +327,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('job-item-edit')), findsOneWidget);
     expect(find.byKey(const ValueKey('job-item-contact')), findsNothing);
+    expect(find.byKey(const ValueKey('job-item-report')), findsNothing);
   });
 
   test('wired: routes for the ad page', () {

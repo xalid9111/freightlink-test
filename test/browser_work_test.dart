@@ -125,6 +125,7 @@ void main() {
     expect(h, isNot(contains('<img src=x')));
     expect(h, contains('data-a="apply"'));
     expect(h, contains('data-a="msg"'));
+    expect(h, contains('data-a="report"'));
     expect(h, isNot(contains('data-a="call"')));
     expect(h, isNot(contains('data-a="wa"')));
     expect(h, contains('SmartMatch'));
@@ -137,7 +138,7 @@ void main() {
     // One's own ad: only the edit button.
     h = html(await show(t, BrowserJobItem(item: JobFeedItem.vacancy(vacancy('v1', 'me')), s: az)));
     expect(h, contains('data-v="/jobs/vacancy/v1"'));
-    for (final a in ['apply', 'msg', 'hide']) {
+    for (final a in ['apply', 'msg', 'hide', 'report']) {
       expect(h, isNot(contains('data-a="$a"')), reason: a);
     }
   });

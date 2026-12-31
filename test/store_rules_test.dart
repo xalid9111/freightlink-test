@@ -91,6 +91,17 @@ void main() {
     expect('${userReportRow(userId: 'u', reason: 'x', messageId: 'm', messageText: 'a' * 4000)['details']}'.length, lessThan(560));
   });
 
+  test('an ad is reported as its owner\'s with its link, a TIR park as itself (owner, 31.12.2026)', () {
+    final ad = userReportRow(userId: 'u', reason: 'Spam', details: ' saxta ', about: reportAbout('Elan', 'Bakı → İstanbul', '/trucks/t1'));
+    expect(ad['target_type'], 'user');
+    expect(ad['target_id'], 'u');
+    expect(ad['details'], 'saxta\nElan: Bakı → İstanbul\nhttps://tirlink.app/#/trucks/t1');
+    final park = userReportRow(userId: 'p1', reason: 'x', targetType: 'other', about: reportAbout('TIR parkı', 'Utep', '/tirpark/p/p1'));
+    expect(park['target_type'], 'other', reason: 'allowed by reports_target_type_check since 0012');
+    expect(park['target_id'], 'p1');
+    expect(park['details'], contains('https://tirlink.app/#/tirpark/p/p1'));
+  });
+
   testWidgets('the complaint window: reasons, cancel sends nothing', (t) async {
     await t.pumpWidget(MaterialApp(
       home: Builder(

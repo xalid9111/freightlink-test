@@ -789,6 +789,8 @@ class BrowserParkPage extends ConsumerWidget {
       case 'review-delete':
         final r = (reviews.valueOrNull ?? const <TirParkReview>[]).where((r) => r.id == value).firstOrNull;
         if (r != null) onDelete(r);
+      case 'report':
+        reportPark(context, s, parkId: park.id, name: park.name);
     }
   }
 
@@ -898,6 +900,8 @@ class BrowserParkPage extends ConsumerWidget {
                           delete: r.userId == me || isAdmin ? (icon: Icons.delete_outline.codePoint, label: s.t('tp_delete')) : null,
                         ),
                   ].join()}</div>'),
+        if (!(me != null && (park.managerId == me || park.createdBy == me)))
+          PageBlock('report', cls: 't6', signButtonHtml('tb', 'report', Icons.flag_outlined.codePoint, s.t('report_button'), color: 'var(--soft)')),
       ],
     );
   }

@@ -2262,9 +2262,13 @@ files to the owner separately (they are run by hand in the SQL editor).
   (voice_file_native.dart) and the two sounds (assets/sounds) work, no "FPS
   artırıcı". STORE_APP=true (isStoreApp, core/config/store_app.dart) hides
   every buy button (Önə çıxar, the blue badge's "Aktiv et", Reklam sifarişi) —
-  never set for the site. Still open: "Şikayət et" on İş Mərkəzi / empty truck
-  / TIR park pages, Apple sign-in, native push, the map services' terms, the
-  store key (store_app_test.dart).
+  never set for the site. "Şikayət et" also ends an İş Mərkəzi ad, an empty
+  truck ad and a TIR park page (owner, 31.12.2026; site and apps, never on
+  one's own; a visitor signs in first; reportAd / reportPark in
+  features/reports/report_user.dart: an ad = target 'user' (its owner), a park
+  = 'other', with the name and link in the details; no SQL). Still open: Apple
+  sign-in, native push, the map services' terms, the store key
+  (store_app_test.dart).
 - Lists move by whole pixels (owner's screen recording, 27.12.2026: "saytda
   titrəmə var"): the engine draws a line of text on a whole pixel, cards and
   pictures at the exact broken place, so while a list glided each text jumped

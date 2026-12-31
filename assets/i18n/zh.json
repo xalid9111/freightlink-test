@@ -684,6 +684,8 @@
   "register_title_prefix": "注册 — {role}",
   "rpt_user": "举报该用户",
   "rpt_msg": "举报此消息",
+  "rpt_ad": "举报该信息",
+  "rpt_park": "举报该停车场",
   "rpt_sub": "管理员将审核您的举报",
   "rpt_abuse": "侮辱、辱骂或威胁",
   "rpt_inappropriate": "不当图片或内容",

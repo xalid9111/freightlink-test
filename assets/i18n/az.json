@@ -684,6 +684,8 @@
   "register_title_prefix": "Qeydiyyat — {role}",
   "rpt_user": "Bu istifadəçi barədə şikayət",
   "rpt_msg": "Bu mesaj barədə şikayət",
+  "rpt_ad": "Bu elan barədə şikayət",
+  "rpt_park": "Bu TIR parkı barədə şikayət",
   "rpt_sub": "Şikayəti adminlər yoxlayacaq",
   "rpt_abuse": "Təhqir, söyüş və ya hədə",
   "rpt_inappropriate": "Uyğunsuz şəkil və ya məzmun",

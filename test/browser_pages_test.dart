@@ -140,6 +140,7 @@ void main() {
       for (final u in ['me', 'other']) TirParkReview.fromJson({'id': 'r-$u', 'user_id': u, 'rating': 4, 'comment': bad, 'name': bad})
     ];
     v = await show(t, parkPage(park(), log, reviews: reviews, me: 'me'));
+    expect(html(v), contains('data-a="report"'));
     expect('data-a="review-delete"'.allMatches(html(v)), hasLength(1));
     expect(html(v), isNot(contains('<img src=x')));
     v.onTap('review-delete', 'r-me');
