@@ -63,6 +63,7 @@ import '../../features/adbiz/presentation/adbiz_company_screen.dart' deferred as
 import '../../features/adbiz/presentation/adbiz_notebook_screen.dart' deferred as ab_notebook_screen;
 import '../../features/adbiz/presentation/adbiz_kassa.dart' deferred as ab_kassa;
 import '../../features/adbiz/presentation/adbiz_salary.dart' deferred as ab_salary;
+import '../../features/adbiz/presentation/adbiz_gate.dart';
 import '../../features/support/support.dart';
 
 /// TIR Bazarı's part, read quietly once the first screen is done and the
@@ -511,25 +512,25 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 // server decides who sees what (Baş admin / owner / worker).
                 GoRoute(
                   path: 'adbiz',
-                  builder: (context, state) => NavRoom(child: DeferredPage(load: ab_notebook_screen.loadLibrary, builder: (_) => ab_notebook_screen.AdbizNotebookScreen())),
+                  builder: (context, state) => NavRoom(child: AdbizGate(notebook: true, load: ab_notebook_screen.loadLibrary, builder: (_) => DeferredPage(load: ab_notebook_screen.loadLibrary, builder: (_) => ab_notebook_screen.AdbizNotebookScreen()))),
                   routes: [
-                    GoRoute(path: 'admin', builder: (context, state) => NavRoom(child: DeferredPage(load: ab_admin_screen.loadLibrary, builder: (_) => ab_admin_screen.AdbizAdminScreen()))),
+                    GoRoute(path: 'admin', builder: (context, state) => NavRoom(child: AdbizGate(load: ab_admin_screen.loadLibrary, builder: (_) => DeferredPage(load: ab_admin_screen.loadLibrary, builder: (_) => ab_admin_screen.AdbizAdminScreen())))),
                     GoRoute(
                         path: 'company/:id',
-                        builder: (context, state) => NavRoom(child: DeferredPage(load: ab_company_screen.loadLibrary, builder: (_) => ab_company_screen.AdbizCompanyScreen(companyId: state.pathParameters['id']!)))),
+                        builder: (context, state) => NavRoom(child: AdbizGate(load: ab_company_screen.loadLibrary, builder: (_) => DeferredPage(load: ab_company_screen.loadLibrary, builder: (_) => ab_company_screen.AdbizCompanyScreen(companyId: state.pathParameters['id']!))))),
                     // Kassa page of one worker (owner's picture, 05.12.2026; 0145).
                     GoRoute(
                         path: 'kassa/:uid',
                         builder: (context, state) => NavRoom(
-                            child: DeferredPage(load: ab_kassa.loadLibrary, builder: (_) => ab_kassa.AdbizKassaScreen(
-                                userId: state.pathParameters['uid']!, userName: state.uri.queryParameters['name'])))),
+                            child: AdbizGate(load: ab_kassa.loadLibrary, builder: (_) => DeferredPage(load: ab_kassa.loadLibrary, builder: (_) => ab_kassa.AdbizKassaScreen(
+                                userId: state.pathParameters['uid']!, userName: state.uri.queryParameters['name']))))),
                     // "Mənim hesabım" (owner, 05.12.2026, 0150): the worker's account.
-                    GoRoute(path: 'account', builder: (context, state) => NavRoom(child: DeferredPage(load: ab_salary.loadLibrary, builder: (_) => ab_salary.AdbizAccountScreen()))),
+                    GoRoute(path: 'account', builder: (context, state) => NavRoom(child: AdbizGate(load: ab_salary.loadLibrary, builder: (_) => DeferredPage(load: ab_salary.loadLibrary, builder: (_) => ab_salary.AdbizAccountScreen())))),
                     GoRoute(
                         path: 'worker/:uid',
                         builder: (context, state) => NavRoom(
-                            child: DeferredPage(load: ab_notebook_screen.loadLibrary, builder: (_) => ab_notebook_screen.AdbizNotebookScreen(
-                                userId: state.pathParameters['uid']!, userName: state.uri.queryParameters['name'])))),
+                            child: AdbizGate(load: ab_notebook_screen.loadLibrary, builder: (_) => DeferredPage(load: ab_notebook_screen.loadLibrary, builder: (_) => ab_notebook_screen.AdbizNotebookScreen(
+                                userId: state.pathParameters['uid']!, userName: state.uri.queryParameters['name']))))),
                   ],
                 ),
               ],
