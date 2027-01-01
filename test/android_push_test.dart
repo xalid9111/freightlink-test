@@ -101,6 +101,8 @@ void main() {
     expect(src('android/.gitignore'), contains('google-services.json'));
     expect(File('android/app/google-services.json').existsSync() && Process.runSync('git', ['ls-files', 'android/app/google-services.json']).stdout != '', isFalse);
     expect(src('.github/workflows/android-build.yml'), contains(r'${{ secrets.GOOGLE_SERVICES_JSON }}'));
+    // With Java 17 the build in GitHub stopped in Android's own check (02.01.2027).
+    expect(src('.github/workflows/android-build.yml'), contains("java-version: '21'"));
     for (final l in ['', '-tr', '-en', '-ru', '-ka', '-zh']) {
       expect(src('android/app/src/main/res/values$l/push.xml'), contains('push_channel'));
     }
