@@ -32,7 +32,10 @@ void pushBadge(int n) {
   } catch (_) {}
 }
 
-String pushState() {
+/// The site opens a tapped notification itself (web/push.js).
+void pushOpened(void Function(String url) open) {}
+
+Future<String> pushState() async {
   try {
     return _state()?.toDart ?? 'unsupported';
   } catch (_) {

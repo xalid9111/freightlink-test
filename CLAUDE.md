@@ -2268,8 +2268,19 @@ files to the owner separately (they are run by hand in the SQL editor).
   one's own; a visitor signs in first; reportAd / reportPark in
   features/reports/report_user.dart: an ad = target 'user' (its owner), a park
   = 'other', with the name and link in the details; no SQL). Still open: Apple
-  sign-in, native push, the map services' terms, the store key
+  sign-in, the iPhone app's push, the map services' terms, the store key
   (store_app_test.dart).
+  Notifications of the Android app (owner, 01.01.2027: "Android uygulamada
+  bildirişlərə icazə vermir" → "Başla"; docs/WEB_PUSH.md): the site's events,
+  texts and choices, sent by push-send through Firebase (secret
+  FCM_SERVICE_ACCOUNT in Supabase; GOOGLE_SERVICES_JSON in GitHub for the
+  build; neither in the repository). Written in Kotlin (PushChannel.kt,
+  PushService.kt), NOT with the firebase_* Flutter packages: those would make
+  the site's main.dart.js bigger. Asked only by "Bildirişləri aktiv et" in
+  Ayarlar; one notification per chat "(+n)"; a tap opens the chat / page over
+  the open one. No SQL: the device code is kept as
+  https://fcm.googleapis.com/app/<code>. The site's push is unchanged
+  (android_push_test.dart, push_test.ts).
 - Lists move by whole pixels (owner's screen recording, 27.12.2026: "saytda
   titrəmə var"): the engine draws a line of text on a whole pixel, cards and
   pictures at the exact broken place, so while a list glided each text jumped

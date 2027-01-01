@@ -13,6 +13,8 @@ import 'web_push_stub.dart' if (dart.library.js_interop) 'web_push_web.dart' as 
 /// closed. The browser part is web/push.js + web/push_sw.js; the server part
 /// is the outbox triggers + the Edge Function push-send. Nothing here runs
 /// on start-up except a quiet re-check a few seconds after the first frame.
+/// The Android app answers the same calls itself (owner, 01.01.2027:
+/// web_push_stub.dart, PushChannel.kt, Firebase).
 
 /// This device: on / off / why not.
 enum PushDevice { on, off, ask, denied, iosInstall, unsupported, notReady, tapAgain, failed }
@@ -25,6 +27,7 @@ PushDevice pushDeviceOf(String state, {required bool subscribed}) => switch (sta
       'default' => PushDevice.ask,
       'denied' => PushDevice.denied,
       'ios_install' => PushDevice.iosInstall,
+      'not_ready' => PushDevice.notReady,
       _ => PushDevice.unsupported,
     };
 
@@ -111,7 +114,7 @@ final pushPrefsProvider = FutureProvider.autoDispose<PushPrefs>((ref) => ref.wat
 
 /// This device's state, read without any prompt.
 final pushDeviceProvider = FutureProvider.autoDispose<PushDevice>((ref) async {
-  final state = impl.pushState();
+  final state = await impl.pushState();
   final sub = state == 'granted' ? PushSub.parse(await impl.pushCurrent()) : null;
   return pushDeviceOf(state, subscribed: sub != null);
 });
@@ -166,11 +169,23 @@ Future<void> pushLeaveOnSignOut() async {
 Future<void> pushResync() async {
   try {
     if (SupabaseConfig.client.auth.currentSession == null) return;
-    if (impl.pushState() != 'granted') return;
+    if (await impl.pushState() != 'granted') return;
     final sub = PushSub.parse(await impl.pushCurrent());
     if (sub != null) await PushRepository().save(sub);
   } catch (_) {}
 }
+
+/// The page of a tapped notification ("/#/chat/…" → "/chat/…"); null for
+/// anything that is not one of the app's own pages.
+String? pushPathOf(String url) =>
+    RegExp(r'^/#/[A-Za-z0-9/_-]{1,180}$').hasMatch(url) ? url.substring(2) : null;
+
+/// The phone app: a tapped notification opens its page (the site does it in
+/// web/push.js).
+void pushListenOpened(void Function(String path) open) => impl.pushOpened((url) {
+      final path = pushPathOf(url);
+      if (path != null) open(path);
+    });
 
 /// Read messages leave the phone (owner, 14.11.2026): Android counts the
 /// notifications still in the shade on the app icon, so "1" stayed after the

@@ -26,6 +26,24 @@
 5. PR birləşdikdən sonra: iPhone-da TırLink **ana ekrandan** → Ayarlar →
    Bildirişlər → "Bildirişləri aktiv et" → İcazə ver.
 
+## Android tətbiqi (01.01.2027) — Firebase
+Brauzer yolu tətbiqdə işləmir; `push-send` tətbiqin cihazlarına Firebase ilə
+göndərir. SQL dəyişmir: cihaz kodu `push_subscriptions`-da
+`https://fcm.googleapis.com/app/<kod>` kimi saxlanılır. Tətbiqdə bildirişi
+`PushService.kt` göstərir, icazəni `PushChannel.kt` yalnız Ayarlar →
+Bildirişlər → "Bildirişləri aktiv et" basılanda istəyir.
+
+1. https://console.firebase.google.com — "Tirlink" layihəsi (Analytics lazım
+   deyil) → Android tətbiqi, paket adı `app.tirlink` → `google-services.json`.
+2. GitHub → Settings → Secrets → Actions: `GOOGLE_SERVICES_JSON` = həmin faylın
+   bütün mətni.
+3. Firebase → Project settings → Service accounts → "Generate new private key"
+   (GİZLİ) → Supabase → Edge Functions → Secrets: `FCM_SERVICE_ACCOUNT` = həmin
+   faylın bütün mətni.
+4. GitHub → Actions → "Supabase functions" → `push-send`. Yoxlama: funksiyanın
+   ünvanında `"android":true`.
+5. GitHub → Actions → "Android test app" → yeni fayl telefona qurulur.
+
 ## Cihazlar
 - iPhone / iPad: iOS 16.4+, yalnız ana ekrana əlavə olunmuş TırLink.
 - Android: Chrome / Edge / Samsung / Firefox.

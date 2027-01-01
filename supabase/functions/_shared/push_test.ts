@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { endpointOk, isGone, parseJob, payloadOf, safeUrl, topicOf } from './push.ts';
+import { generateKeyPairSync, createVerify } from 'node:crypto';
+import { accountJwt, appToken, endpointOk, fcmMessage, isGone, parseAccount, parseJob, payloadOf, safeUrl, topicOf } from './push.ts';
 
 test('only the real push services are called', () => {
   assert.equal(endpointOk('https://fcm.googleapis.com/fcm/send/abc'), true);
@@ -75,4 +76,37 @@ test('web/push.js turns the VAPID public key into 65 bytes (padding)', () => {
   assert.equal(k.length, 65);
   assert.equal(k[0], 4);
   for (const n of [86, 87, 88]) assert.doesNotThrow(() => key('A'.repeat(n)), `length ${n}`);
+});
+
+test('the Android app: its devices told apart from browsers', () => {
+  const code = 'cAbC_12-xyz:APA91b' + 'x'.repeat(120);
+  assert.equal(appToken(`https://fcm.googleapis.com/app/${code}`), code);
+  assert.equal(endpointOk(`https://fcm.googleapis.com/app/${code}`), true);
+  assert.equal(appToken(`https://fcm.googleapis.com/fcm/send/${code}`), null);
+  assert.equal(appToken(`https://fcm.googleapis.com/wp/${code}`), null);
+  assert.equal(appToken(`https://fcm.googleapis.com/app/${code}/../x`), null);
+});
+
+test('the Android app: the Firebase account and the signed request', async () => {
+  const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const pem = privateKey.export({ type: 'pkcs8', format: 'pem' }) as string;
+  const a = parseAccount(JSON.stringify({ project_id: 'tirlink-1', client_email: 'x@y.iam.gserviceaccount.com', private_key: pem }));
+  assert.ok(a);
+  assert.equal(parseAccount(undefined), null);
+  assert.equal(parseAccount('not json'), null);
+  assert.equal(parseAccount('{"project_id":"a/b","client_email":"x","private_key":"y"}'), null);
+  const [h, c, sig] = (await accountJwt(a!, 1000)).split('.');
+  assert.equal(createVerify('RSA-SHA256').update(`${h}.${c}`).verify(publicKey, sig, 'base64url'), true);
+  const claims = JSON.parse(Buffer.from(c, 'base64url').toString());
+  assert.equal(claims.exp - claims.iat, 3600);
+  assert.equal(claims.iss, 'x@y.iam.gserviceaccount.com');
+});
+
+test('the Android app: data only, all texts, high priority', () => {
+  const j = parseJob({ id: '0b0e9d7e-3f2a-4f1b-9a1d-2c3b4a5d6e7f', kind: 'message', title: 'Əli', body: 'Yeni mesajınız var', url: '/#/messages', tag: 'chat-1' })!;
+  const m = JSON.parse(fcmMessage('dev', j)).message;
+  assert.equal(m.token, 'dev');
+  assert.equal(m.notification, undefined);
+  assert.equal(m.android.priority, 'HIGH');
+  assert.deepEqual(m.data, { title: 'Əli', body: 'Yeni mesajınız var', url: '/#/messages', tag: 'chat-1', kind: 'message' });
 });
