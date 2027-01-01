@@ -219,6 +219,14 @@ void main() {
     expect(find.byKey(const ValueKey('et-call')), findsOneWidget);
     expect(find.byKey(const ValueKey('et-message')), findsOneWidget);
     expect(find.byKey(const ValueKey('et-edit')), findsNothing);
+    // "Şikayət et" (owner, 31.12.2026): the ad's own window.
+    await t.ensureVisible(find.byKey(const ValueKey('et-report')));
+    await t.pumpAndSettle();
+    await t.tap(find.text(_az.t('report_button')));
+    await t.pumpAndSettle();
+    expect(find.text('Bu elan barədə şikayət'), findsOneWidget);
+    await t.tap(find.text(_az.t('common_cancel')));
+    await t.pumpAndSettle(const Duration(seconds: 2));
 
     await t.pumpWidget(host(const EmptyTruckDetailScreen(id: 't1'),
         uid: 'o1', extra: [emptyTruckProvider('t1').overrideWith((ref) async => ad)]));
@@ -226,6 +234,7 @@ void main() {
     expect(find.byKey(const ValueKey('et-edit')), findsOneWidget);
     expect(find.byKey(const ValueKey('et-pause')), findsOneWidget);
     expect(find.byKey(const ValueKey('et-filled')), findsOneWidget);
+    expect(find.byKey(const ValueKey('et-report')), findsNothing, reason: 'my own ad');
     expect(find.byKey(const ValueKey('et-call')), findsNothing);
   });
 

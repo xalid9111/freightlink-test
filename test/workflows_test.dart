@@ -38,7 +38,7 @@ void main() {
     expect(py.toLowerCase().contains('overpass-api'), isFalse);
     // Only these workflows exist (CLAUDE.md §1): one Pages deploy, CI, two manual / scheduled data jobs, the auth e-mail job.
     final names = Directory('.github/workflows').listSync().map((e) => e.uri.pathSegments.last).toSet();
-    expect(names, {'deploy.yml', 'autofix-ci.yml', 'supabase-functions.yml', 'osm-truck-parks.yml', 'supabase-auth-email.yml', 'android-build.yml'});
+    expect(names, {'deploy.yml', 'autofix-ci.yml', 'supabase-functions.yml', 'osm-truck-parks.yml', 'supabase-auth-email.yml', 'android-build.yml', 'ios-build.yml'});
   });
 
   test('Android test app (owner, 31.12.2026): manual only, reads only, no Pages, no Google Play, no key in the repository', () {
@@ -47,6 +47,16 @@ void main() {
     expect(RegExp(r'^\s*(push|pull_request|schedule):', multiLine: true).hasMatch(f), isFalse);
     expect(RegExp(r'permissions:\s*\n\s*contents: read\s*\n\s*\n').hasMatch(f), isTrue);
     expect(RegExp(r'deploy-pages|upload-pages|upload-google-play|SUPABASE_ACCESS_TOKEN|supabase db').hasMatch(f), isFalse);
+  });
+
+  test('iPhone test app (owner, 31.12.2026): manual only, reads only, unsigned, no Pages, no App Store, no key in the repository', () {
+    final f = File('.github/workflows/ios-build.yml').readAsStringSync();
+    expect(RegExp(r'on:\s*\n\s*workflow_dispatch:\s*\n').hasMatch(f), isTrue);
+    expect(RegExp(r'^\s*(push|pull_request|schedule):', multiLine: true).hasMatch(f), isFalse);
+    expect(RegExp(r'permissions:\s*\n\s*contents: read\s*\n\s*\n').hasMatch(f), isTrue);
+    expect(f.contains('--no-codesign'), isTrue);
+    expect('--dart-define=STORE_APP=true'.allMatches(f).length, 2);
+    expect(RegExp(r'deploy-pages|upload-pages|altool|testflight|P12|SUPABASE_ACCESS_TOKEN|supabase db', caseSensitive: false).hasMatch(f), isFalse);
   });
 
   test('Agent gate workflow removed (owner, 29.11.2026, option A): only the owner brings it back', () {

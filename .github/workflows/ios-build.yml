@@ -1,0 +1,118 @@
+name: iPhone test app
+
+# Only by hand (Actions → iPhone test app → Run workflow, works from a
+# phone; owner, 31.12.2026, store stage 4). Builds the Tirlink iPhone app
+# (app.tirlink) WITHOUT a signature — no Apple account is used, so the file
+# cannot be put on a phone yet — and opens the app once on a simulated iPhone,
+# with a picture of the screen. It never touches the site, the database or the
+# App Store.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-test-app
+  cancel-in-progress: true
+
+env:
+  FL_URL: ${{ secrets.SUPABASE_URL }}
+  FL_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+  FL_TOMTOM: ${{ secrets.TOMTOM_KEY }}
+
+jobs:
+  phone:
+    name: The app for a real iPhone (unsigned)
+    # Xcode 26 — what the App Store asks for.
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+
+      - name: Build
+        run: |
+          xcodebuild -version
+          printf 'APP_ENV=production\n' > .env
+          flutter pub get
+          flutter build ios --release --no-codesign \
+            --build-number=${{ github.run_number }} \
+            --dart-define=SUPABASE_URL="$FL_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$FL_KEY" \
+            --dart-define=APP_ENV=production \
+            --dart-define=STORE_APP=true \
+            --dart-define=BUILD_ID=${{ github.sha }} \
+            --dart-define=TOMTOM_KEY="$FL_TOMTOM"
+
+      - name: Check what was built
+        run: |
+          APP=build/ios/iphoneos/Runner.app
+          for k in CFBundleIdentifier CFBundleDisplayName MinimumOSVersion DTSDKName; do
+            echo "$k = $(plutil -extract $k raw "$APP/Info.plist")"
+          done
+          test "$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")" = app.tirlink
+          du -sh "$APP"
+          mkdir -p out/Payload
+          cp -R "$APP" out/Payload/
+          (cd out && zip -qry ../tirlink-unsigned.ipa Payload)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tirlink-iphone-unsigned
+          path: tirlink-unsigned.ipa
+          retention-days: 14
+
+  simulator:
+    name: Opens on a simulated iPhone
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+
+      - name: Build for the simulator
+        run: |
+          printf 'APP_ENV=production\n' > .env
+          flutter pub get
+          flutter build ios --simulator --debug \
+            --dart-define=SUPABASE_URL="$FL_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$FL_KEY" \
+            --dart-define=APP_ENV=production \
+            --dart-define=STORE_APP=true \
+            --dart-define=BUILD_ID=${{ github.sha }} \
+            --dart-define=TOMTOM_KEY="$FL_TOMTOM"
+
+      - name: Open it and take pictures
+        run: |
+          mkdir -p shots
+          ID=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl boot "$ID"
+          xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" build/ios/iphonesimulator/Runner.app
+          PID=$(xcrun simctl launch "$ID" app.tirlink | awk '{print $NF}')
+          sleep 20
+          xcrun simctl io "$ID" screenshot shots/1-20s.png
+          sleep 40
+          xcrun simctl io "$ID" screenshot shots/2-60s.png
+          xcrun simctl spawn "$ID" log show --last 2m --style compact --predicate 'process == "Runner"' | grep -iE 'flutter|exception|fatal|error' | tail -200 > shots/log.txt || true
+          # A simulated app is a process of this Mac: gone = it crashed.
+          kill -0 "$PID"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tirlink-iphone-pictures
+          path: shots
+          retention-days: 14

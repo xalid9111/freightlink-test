@@ -15,6 +15,7 @@ import '../../chat/data/group_repository.dart';
 import '../../chat/presentation/providers/chat_providers.dart';
 import '../../chat/presentation/widgets/call_options.dart';
 import '../../favorites/favorites.dart';
+import '../../reports/report_user.dart';
 import '../data/empty_truck_repository.dart';
 import '../domain/empty_truck.dart';
 import 'empty_truck_widgets.dart';
@@ -157,6 +158,13 @@ class _EmptyTruckDetailScreenState extends ConsumerState<EmptyTruckDetailScreen>
                       label: Text(s.t('et_message')),
                     ),
                   ],
+                  const SizedBox(height: 8),
+                  ReportButton(
+                    key: const ValueKey('et-report'),
+                    s: s,
+                    onPressed: () => reportAd(context, s,
+                        ownerId: t.ownerId, name: t.routeLabel(lang, anyLabel: s.t('et_any_direction_short')), path: '/trucks/${t.id}'),
+                  ),
                 ] else ...[
                   // The owner's controls.
                   OutlinedButton.icon(

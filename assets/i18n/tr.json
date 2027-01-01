@@ -684,6 +684,8 @@
   "register_title_prefix": "Kayıt — {role}",
   "rpt_user": "Bu kullanıcıyı şikayet et",
   "rpt_msg": "Bu mesajı şikayet et",
+  "rpt_ad": "Bu ilanı şikayet et",
+  "rpt_park": "Bu TIR parkını şikayet et",
   "rpt_sub": "Şikayeti yöneticiler inceleyecek",
   "rpt_abuse": "Hakaret, küfür veya tehdit",
   "rpt_inappropriate": "Uygunsuz görsel veya içerik",

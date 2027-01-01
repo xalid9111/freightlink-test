@@ -9,6 +9,7 @@ import '../../../core/router/safe_navigation.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../../auth/presentation/providers/auth_providers.dart';
+import '../../reports/report_user.dart';
 import '../../browser_pages/pages_part.dart' show browserPagesOn;
 import '../../browser_work/jobs_part.dart';
 import '../data/jobs_repository.dart';
@@ -55,6 +56,12 @@ class JobItemScreen extends ConsumerWidget {
     );
   }
 }
+
+/// "Şikayət et" on this ad (owner, 31.12.2026).
+Future<void> reportJobItem(BuildContext context, AppStrings s, JobFeedItem item, List<JobCatalogItem> specs) => reportAd(context, s,
+    ownerId: item.ownerId,
+    name: '${jobFeedTitle(s, item, specs)} · ${item.vacancy?.companyName ?? item.seeker!.fullName}',
+    path: '/jobs/${item.isVacancy ? 'v' : 'd'}/${item.id}');
 
 /// What the ad says: sign, name, value (null = not given, not shown).
 List<(IconData, String, String?)> jobItemRows(
@@ -333,6 +340,7 @@ class _Body extends ConsumerWidget {
             const SizedBox(height: 4),
             Text(s.t('job_declared'), style: TextStyle(fontSize: 11.5, color: AppColors.textSoft)),
           ]),
+        if (!own) ReportButton(key: const ValueKey('job-item-report'), s: s, onPressed: () => reportJobItem(context, s, item, specs)),
         if (isAdmin)
           Align(
             alignment: Alignment.centerRight,

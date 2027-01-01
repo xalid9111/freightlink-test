@@ -78,6 +78,7 @@ void main() {
     expect(find.byKey(const ValueKey('tp-review-delete-r2')), findsOneWidget, reason: 'mine');
     expect(find.byKey(const ValueKey('tp-review-delete-r1')), findsNothing, reason: 'not mine');
     expect(find.byKey(const ValueKey('tp-photo-add')), findsNothing, reason: 'not the author');
+    expect(find.byKey(const ValueKey('tp-report')), findsOneWidget);
 
     // Change my comment: the stars are required, the text is optional.
     await tester.tap(find.byKey(const ValueKey('tp-write')));
