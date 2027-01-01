@@ -78,3 +78,66 @@ export function topicOf(tag: string): string {
 export function isGone(status: unknown): boolean {
   return status === 404 || status === 410;
 }
+
+// --- The Android app (owner, 01.01.2027): Firebase Cloud Messaging --------
+
+/** The app's own devices (lib/core/notify/web_push_stub.dart), not a browser's. */
+const APP_DEVICE = /^https:\/\/fcm\.googleapis\.com\/app\/([A-Za-z0-9_:-]{20,900})$/;
+
+/** The phone's device code; null = a browser's address. */
+export function appToken(endpoint: string): string | null {
+  return APP_DEVICE.exec(endpoint)?.[1] ?? null;
+}
+
+export interface FcmAccount {
+  project_id: string;
+  client_email: string;
+  private_key: string;
+}
+
+/** The service account file kept in the secret FCM_SERVICE_ACCOUNT (null = not set / broken). */
+export function parseAccount(raw: string | undefined): FcmAccount | null {
+  try {
+    const o = JSON.parse(raw ?? '');
+    const ok = [o.project_id, o.client_email, o.private_key].every((x) => typeof x === 'string' && x) &&
+      /^[a-z0-9-]+$/.test(o.project_id);
+    return ok ? { project_id: o.project_id, client_email: o.client_email, private_key: o.private_key } : null;
+  } catch {
+    return null;
+  }
+}
+
+function b64url(x: string | ArrayBuffer): string {
+  const bytes = typeof x === 'string' ? new TextEncoder().encode(x) : new Uint8Array(x);
+  let s = '';
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/** The signed request for Google's one-hour access key (RS256). */
+export async function accountJwt(a: FcmAccount, nowSeconds: number): Promise<string> {
+  const head = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const claims = b64url(JSON.stringify({
+    iss: a.client_email,
+    scope: 'https://www.googleapis.com/auth/firebase.messaging',
+    aud: 'https://oauth2.googleapis.com/token',
+    iat: nowSeconds,
+    exp: nowSeconds + 3600,
+  }));
+  const pem = a.private_key.replace(/-----[A-Z ]+-----/g, '').replace(/\s+/g, '');
+  const der = Uint8Array.from(atob(pem), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(`${head}.${claims}`));
+  return `${head}.${claims}.${b64url(sig)}`;
+}
+
+/** Data only: the app itself draws it (one per chat, "(+n)"; PushService.kt). */
+export function fcmMessage(token: string, job: PushJob): string {
+  return JSON.stringify({
+    message: {
+      token,
+      data: { title: job.title, body: job.body, url: job.url, tag: job.tag, kind: job.kind },
+      android: { priority: 'HIGH', ttl: '86400s' },
+    },
+  });
+}

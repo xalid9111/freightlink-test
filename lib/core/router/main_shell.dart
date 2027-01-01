@@ -423,6 +423,13 @@ class _ResumeRefresherState extends ConsumerState<ResumeRefresher> {
     _listener = AppLifecycleListener(onResume: _refresh, onShow: _refresh);
     // Web Push: a quiet re-check well after the first screen (never asks).
     Future<void>.delayed(const Duration(seconds: 8), pushResync);
+    // The phone app: a tapped notification opens its chat / page over the one
+    // that is open, so "back" returns there. TIRPark's pages live in their tab.
+    final router = GoRouter.of(context);
+    pushListenOpened((path) {
+      if (router.routerDelegate.currentConfiguration.last.matchedLocation == path) return;
+      path.startsWith('/tirpark') ? router.go(path) : router.push(path);
+    });
   }
 
   @override

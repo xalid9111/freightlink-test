@@ -45,7 +45,14 @@ jobs:
           FL_URL: ${{ secrets.SUPABASE_URL }}
           FL_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           FL_TOMTOM: ${{ secrets.TOMTOM_KEY }}
+          GOOGLE_SERVICES: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
+          # Firebase's values for the notifications (without them they stay off).
+          if [ -n "$GOOGLE_SERVICES" ]; then
+            printf '%s' "$GOOGLE_SERVICES" > android/app/google-services.json
+          else
+            echo "::warning::No secret GOOGLE_SERVICES_JSON: this file has no notifications."
+          fi
           printf 'APP_ENV=production\n' > .env
           flutter pub get
           flutter build apk --release \
